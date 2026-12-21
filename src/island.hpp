@@ -1,5 +1,6 @@
 #pragma once
 #include "glass.hpp"
+#include "bridge.hpp"
 namespace island::v1 {
 inline Config cfg;
 inline Canvas panel,prefs;
@@ -54,13 +55,16 @@ inline void drawAudio(Canvas& c,float x,float y,float width,float height,int cou
 inline void drawPlayer(Canvas& c){
     auto& m=data.media;
     if(m.art)c.flare(78,128,200,170,m.art->color,.38f);
+    float previousAlpha=c.alpha;
+    if(m.playing)c.alpha*=.2f+.8f*float(std::clamp(activity.trackFade.x,0.,1.));
     c.cover(m.art,22,72,98);
     c.text(m.title.empty()?tr(L"Нет медиасессии",L"No media session"):m.title,138,69,316,32,21,c.ink,1);
     c.text(m.artist.empty()?tr(L"Медиаплеер Windows",L"Windows media"):m.artist,139,102,309,22,14,c.muted);
     c.text(m.source+(m.album.empty()?L"":L"   ·   "+m.album),139,128,304,20,12,c.muted);
+    c.alpha=previousAlpha;
     drawAudio(c,139,166,305,34,mode==4?16:64);
     c.box(23,197,426,5,2,c.ink,.15f);
-    if(m.length>0){
+    if(m.length>0&&m.length<2147483647.){
         c.box(23,197,float(std::clamp(m.position/m.length,0.,1.))*426,5,2,c.accent);
         if(m.seek)c.hit(23,186,426,24,[&c]{transport(7,std::clamp(int((c.mx-23)/4.26f),0,100));});
         c.text(duration(int(std::clamp(m.position,0.,m.length))),23,207,80,20,11,c.muted);
@@ -208,9 +212,30 @@ inline void drawPanel(){
         if(page==5)homeView(c);
         if(page==6)calendarView(c);
         if(page==7){
-            c.text(tr(L"Устройства",L"Devices"),24,72,416,42,24,c.ink,1);
-            c.text(L"Jarvis Display Control",25,118,415,26,15,c.muted);
-            c.button(tr(L"Управление устройствами",L"Manage devices"),24,200,424,47,[]{section=10;settings();},true);
+            std::vector<Device> devices;
+            {std::lock_guard lock(bridge.guard);devices=bridge.devices;}
+            static size_t selected=0;
+            if(devices.empty()){
+                c.text(L"Jarvis Display Control",24,87,424,40,23,c.ink,1,true);
+                c.text(tr(L"Нет подключения к JDC/1",L"JDC/1 disconnected"),24,134,424,32,15,c.muted,0,true);
+                c.button(tr(L"Настройки устройств",L"Device settings"),47,210,378,46,[]{section=10;settings();},true);
+            }else{
+                auto d=devices[selected%devices.size()];
+                c.text(d.name,24,71,249,37,21,c.ink,1);
+                c.button(number(selected%devices.size()+1)+L" / "+number(devices.size())+L"   ›",345,72,100,34,[]{++selected;});
+                c.text(d.online?tr(L"В сети",L"Online"):tr(L"Нет связи",L"Offline"),25,109,365,25,14,c.muted);
+                auto adjust=[&](Str title,Str key,int value,float y){
+                    c.text(title,25,y,196,39,16,c.ink,1);
+                    c.text(metric(value),268,y,74,39,15,c.accent,1,true);
+                    if(value>=0&&d.online)for(int delta:{-5,5})c.button(delta<0?L"−":L"+",delta<0?216.f:352.f,y,49,39,[=]{
+                        bridge.send(L"SET\t"+d.id+L"\t"+key+L"\t"+number(std::clamp(value+delta,0,100)));
+                    });
+                };
+                adjust(tr(L"Яркость",L"Brightness"),L"brightness",d.brightness,144);
+                adjust(tr(L"Громкость",L"Volume"),L"volume",d.volume,195);
+                if(d.mute>=0&&d.online)c.button(tr(L"Без звука",L"Mute"),25,254,178,38,[d]{bridge.send(L"SET\t"+d.id+L"\tmute\t"+number(!d.mute));},d.mute!=0);
+                c.button(tr(L"Входы и настройки",L"Inputs and settings"),218,254,226,38,[]{section=10;settings();});
+            }
         }
         c.target->SetTransform(Matrix3x2F::Identity());
         if(tooltip>=0&&GetTickCount64()-tooltipSince>450){

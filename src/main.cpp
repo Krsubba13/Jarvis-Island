@@ -66,24 +66,25 @@ inline int tick(){
     if(deadline && seconds>=deadline){deadline=0;cfg.set(L"deadline",0);signal();}
     if(alarm&&seconds>=alarm){alarm=daily?nextAlarm(seconds,alarmMinute):0;cfg.set(L"alarm",alarm);signal();}
     if(ringing && seconds>=popupUntil)stopSignal();
-    if(ms-sample>=250 || visual || dirty){
+    if(ms-sample>=(visual?30u:250u) || dirty){
         bool playing=data.media.playing;int unread=data.unread;
         {std::lock_guard lock(mutex);data=shared;}
         if(gameView!=data.system.game || (gameView&&profile!=data.system.app)){
             gameView=data.system.game;profile=gameView?data.system.app:L"";refresh();selectPage(gameView?3:mediaEnabled&&data.media.playing?0:5);dirty=true;
         }
+        if(data.media.playing && !playing)dirty=true;
         if(!ringing && !dnd && !(gameView&&quietGame) && data.unread>unread){
             selectPage(4);popupUntil=seconds+timeout;noticeIndex=0;
         }else if(!playing&&data.media.playing&&mediaEnabled&&autoMusic&&!gameView&&!ringing)selectPage(0);
         sample=ms;
     }
     if(dirty){
-        bridge.enabled=IsWindowVisible(prefs.hwnd)&&section==10;
+        bridge.enabled=(IsWindowVisible(prefs.hwnd)&&section==10)||(page==7&&spring.x>.5&&!hidden);
         if(IsWindowVisible(prefs.hwnd)&&(section==10||section==15||section==13||section==7||section==5))InvalidateRect(prefs.hwnd,nullptr,FALSE);
         auto r=monitors[monitorIndex%monitors.size()];
         HMONITOR display=MonitorFromRect(&r,2);UINT dx=96,dy=96;
         GetDpiForMonitor(display,MDT_EFFECTIVE_DPI,&dx,&dy);
-        dpi=std::min({dx*scale/100.f,(r.right-r.left-30)*96.f/472,(r.bottom-r.top-30)*96.f/322});
+        dpi=std::min({dx*scale/100.f,(r.right-r.left-30)*96.f/602,(r.bottom-r.top-30)*96.f/322});
         MONITORINFOEXW info{};info.cbSize=sizeof(info);GetMonitorInfoW(display,&info);
         DEVMODEW dm{};dm.dmSize=sizeof(dm);
         if(EnumDisplaySettingsW(info.szDevice,ENUM_CURRENT_SETTINGS,&dm))refreshRate=std::clamp(int(dm.dmDisplayFrequency),60,360);
@@ -97,6 +98,7 @@ inline int tick(){
     if(over!=hovering){hovering=over;hoverChanged=ms;if(!over){panel.mx=panel.my=-1;dirty=true;}}
     if(ms-hoverChanged>=ULONGLONG(over?delayIn:delayOut))expanded=over;
     bool open=expanded||pinned||popupUntil>seconds;
+    if(open&&page==7)bridge.enabled=true;
     auto oldX=spring.x;auto oldFade=fade.x;
     bool moving=spring.step(open,dt,speed/100.,bounce/100.);
     moving|=activity.update(dt);
@@ -107,7 +109,7 @@ inline int tick(){
     moving=fade.step(1,dt,1.35)||moving;
     visual=mediaEnabled&&data.media.playing&&((open&&page==0)||(!open&&musicBlock&&!lite))?mode:0;
     if(IsWindowVisible(prefs.hwnd)&&prefs.animating)InvalidateRect(prefs.hwnd,nullptr,FALSE);
-    if((tooltip>=0&&ms-tooltipSince>=450&&lastDraw<tooltipSince+450)||panel.animating||dirty||moving||oldX!=spring.x||oldFade!=fade.x||visual||ms-lastDraw>1000){
+    if((tooltip>=0&&ms-tooltipSince>=450&&lastDraw<tooltipSince+450)||panel.animating||dirty||moving||oldX!=spring.x||oldFade!=fade.x||(visual&&ms-lastDraw>=32)||ms-lastDraw>1000){
         arrange();InvalidateRect(panel.hwnd,nullptr,FALSE);UpdateWindow(panel.hwnd);lastDraw=ms;
     }
     return (moving||panel.animating||(IsWindowVisible(prefs.hwnd)&&prefs.animating))?(lite?25:std::max(2,1000/refreshRate)):visual?33:50;
@@ -176,6 +178,7 @@ LRESULT CALLBACK procedure(HWND w,UINT msg,WPARAM key,LPARAM param){
         if(param==WM_LBUTTONUP)settings();
         if(param==WM_RBUTTONUP||param==WM_CONTEXTMENU)trayMenu();
         return 0;
+    case WM_POWERBROADCAST:if(key==PBT_APMRESUMEAUTOMATIC){++generation;++mediaEvents;}return TRUE;
     case WM_DISPLAYCHANGE:case WM_DWMCOLORIZATIONCOLORCHANGED:displays();refresh();return 0;
     case WM_DPICHANGED:
         if(!main){auto r=reinterpret_cast<RECT*>(param);SetWindowPos(w,nullptr,r->left,r->top,r->right-r->left,r->bottom-r->top,SWP_NOZORDER|SWP_NOACTIVATE);

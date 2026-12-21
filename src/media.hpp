@@ -62,7 +62,6 @@ struct MediaStateManager {
     std::vector<std::unique_ptr<Source>> sources;
     uint64_t sequence{},chosen{},missingSince{},lastCover{};
     Media last;
-    static void changed(auto const&,auto const&){++mediaEvents;}
     void connect(){
         auto signal=[](auto const&,auto const&){++mediaEvents;};
         if(!manager){
@@ -153,7 +152,7 @@ struct MediaStateManager {
             else if(key.starts_with(L"msedge"))m.source=L"Microsoft Edge";
             else if(key.starts_with(L"chrome"))m.source=L"Google Chrome";
             else if(key.find(L"firefox")!=Str::npos)m.source=L"Firefox";
-            auto info=session.GetPlaybackInfo();if(!info)return;
+            auto info=session.GetPlaybackInfo();if(!info)throw winrt::hresult_error(E_PENDING);
             m.playing=info.PlaybackStatus()==Status::Playing;
             auto controls=info.Controls();
             if(controls){
@@ -172,9 +171,9 @@ struct MediaStateManager {
             }catch(...){}
             m.updated=GetTickCount64();
             auto props=session.TryGetMediaPropertiesAsync().get();
-            if(!props)return;
+            if(!props)throw winrt::hresult_error(E_PENDING);
             m.title=props.Title();m.artist=props.Artist();m.album=props.AlbumTitle();
-            if(m.title.empty())m.title=m.source;
+            if(m.title.empty())m.title=m.source.empty()?L"Audio":m.source;
             bool same=last.id==m.id&&last.title==m.title&&last.artist==m.artist&&last.album==m.album;
             if(same&&(last.art||m.updated-lastCover<5000))m.art=last.art;
             else try{lastCover=m.updated;m.art=artwork(props);}catch(...){log("thumbnail unavailable");}

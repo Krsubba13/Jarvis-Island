@@ -41,7 +41,7 @@ struct Counters {
         MEMORYSTATUSEX m{}; m.dwLength=sizeof(m);
         s.ram=GlobalMemoryStatusEx(&m)?int(m.dwMemoryLoad):-1;
         s.cpu=int(sample(0)); s.gpu=std::min(100,int(sample(1))); s.vram=int(sample(2,1048576));
-        s.read=sample(3,1048576); s.write=sample(4,1048576); s.net=sample(5,1048576);
+        s.read=sample(3,1048576); s.write=sample(4,1048576); 
         int idle=int(sample(6)); s.disk=idle<0?-1:100-idle; s.mhz=int(sample(7));
         SYSTEM_POWER_STATUS p{}; s.battery=GetSystemPowerStatus(&p)&&p.BatteryLifePercent<=100?p.BatteryLifePercent:-1;
         s.history.push_back(s.cpu); if(s.history.size()>90)s.history.pop_front();
@@ -146,6 +146,7 @@ inline void monitorLoop(std::stop_token stop){
             if(trace){
                 auto batch=trace->drain();
                 if(!batch.empty()||state.etw){
+                    if(!state.etw)stream={};
                     state.etw=true;
                     for(auto value:batch)stream.frames.add(value);
                     stream.summarize(state,int(batch.size()),std::accumulate(batch.begin(),batch.end(),0.));

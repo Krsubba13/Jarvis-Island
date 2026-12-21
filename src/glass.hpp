@@ -21,6 +21,9 @@ struct Canvas {
     float w{},h{},mx=-1,my=-1,alpha=1,glow=.8f,radius=24;
     unsigned ink{},muted{},accent{},base{}; bool pressed{},light{},lite{};
     int backdrop=-1;
+    // Градиентные кисти принадлежат конкретной цели Direct2D. При смене
+    // геометрии обновляются только параметры, без повторного создания стопов.
+    std::map<uint64_t,com_ptr<ID2D1RadialGradientBrush>> gradients;
     struct Hover {float intensity{};ULONGLONG stamp{};};
     std::map<int,Hover> effects;
     bool animating{};
@@ -53,7 +56,7 @@ struct Canvas {
         target->SetDpi(dpi,dpi);w=rc.right*96/dpi;h=rc.bottom*96/dpi;alpha=1;hits.clear();animating=false;
         target->BeginDraw();target->Clear(ColorF(0u,0.f));
     }
-    void reset(){brush=nullptr;bitmap=nullptr;cached.reset();target=nullptr;}
+    void reset(){gradients.clear();brush=nullptr;bitmap=nullptr;cached.reset();target=nullptr;}
     void end(){if(FAILED(target->EndDraw()))reset();}
     ID2D1Brush* color(unsigned rgb,float opacity=1){
         brush->SetColor(ColorF(rgb,std::clamp(opacity*alpha,0.f,1.f)));return brush.get();
@@ -84,12 +87,17 @@ struct Canvas {
     }
     void flare(float x,float y,float rx,float ry,unsigned rgb,float opacity){
         if(lite)return;
-        D2D1_GRADIENT_STOP stops[]={{0,ColorF(rgb,opacity*glow)},{1,ColorF(rgb,0.f)}};
-        com_ptr<ID2D1GradientStopCollection> collection;
-        com_ptr<ID2D1RadialGradientBrush> gradient;
-        if(SUCCEEDED(target->CreateGradientStopCollection(stops,2,collection.put())) &&
-           SUCCEEDED(target->CreateRadialGradientBrush(RadialGradientBrushProperties(Point2F(x,y),Point2F(),rx,ry),collection.get(),gradient.put())))
-            target->FillEllipse(Ellipse(Point2F(x,y),rx,ry),gradient.get());
+        if(gradients.size()>32)gradients.clear();
+        auto& gradient=gradients[(uint64_t(rgb)<<8)|unsigned(opacity*255)];
+        if(!gradient){
+            D2D1_GRADIENT_STOP stops[]={{0,ColorF(rgb,1.f)},{1,ColorF(rgb,0.f)}};
+            com_ptr<ID2D1GradientStopCollection> collection;
+            if(FAILED(target->CreateGradientStopCollection(stops,2,collection.put())) ||
+               FAILED(target->CreateRadialGradientBrush(RadialGradientBrushProperties(Point2F(x,y),Point2F(),rx,ry),collection.get(),gradient.put())))return;
+        }
+        gradient->SetCenter(Point2F(x,y));gradient->SetRadiusX(rx);gradient->SetRadiusY(ry);
+        gradient->SetOpacity(opacity*glow*alpha);
+        target->FillEllipse(Ellipse(Point2F(x,y),rx,ry),gradient.get());
     }
     void glass(int theme,unsigned tint,float opacity,bool blur,bool compact=false){
         DWORD appsLight=0,bytes=sizeof(appsLight);

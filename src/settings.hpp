@@ -181,12 +181,35 @@ inline void drawSettings(){
         toggle(tr(L"История сессий",L"Session history"),L"stats",stats);
         row(tr(L"История",L"History"),tr(L"Очистить",L"Clear"),[]{DeleteFileW((home/L"sessions.tsv").c_str());});
         cycle(tr(L"Показатели",L"Metrics"),L"metrics",metrics,2,metrics==0?tr(L"Все",L"All"):metrics==1?L"FPS":L"CPU / GPU",true);
-        row(tr(L"Пропускать клики",L"Click through"),pass?L"✓":L"—",[]{setPass(!pass);});break;
+        row(tr(L"Пропускать клики",L"Click through"),pass?L"✓":L"—",[]{setPass(!pass);});
+        row(L"sessions.tsv",tr(L"Открыть журнал",L"Open log"),[]{
+            auto file=home/L"sessions.tsv";if(fs::exists(file)){
+                wchar_t folder[MAX_PATH]{};GetSystemDirectoryW(folder,MAX_PATH);
+                ShellExecuteW(nullptr,L"open",(fs::path(folder)/L"notepad.exe").c_str(),(L"\""+file.wstring()+L"\"").c_str(),nullptr,SW_SHOW);
+            }
+        });break;
     case 9:{
         auto app=cfg.read(L"selected",L"FortniteClient-Win64-Shipping.exe");
         row(tr(L"Добавить игру",L"Add game"),tr(L"Выбрать EXE",L"Choose EXE"),[]{addGame(false);});
         row(tr(L"Исключить",L"Exclude"),tr(L"Выбрать EXE",L"Choose EXE"),[]{addGame(true);});
-        row(tr(L"Профиль",L"Profile"),app);
+        static bool advanced=false;
+        row(tr(L"Профиль",L"Profile"),app,[app]{
+            auto list=cfg.read(L"games")+L";";auto pos=list.find(app+L";");
+            auto begin=pos==Str::npos?0:pos+app.size()+1;if(begin>=list.size())begin=0;
+            cfg.set(L"selected",list.substr(begin,list.find(L';',begin)-begin));
+        });
+        row(tr(L"Параметры",L"Options"),advanced?tr(L"Основные",L"Basic"):tr(L"Дополнительно",L"Advanced"),[]{advanced=!advanced;});
+        if(advanced){
+            auto numberField=[&](Str key,Str label,int def,int low,int high,int step){
+                int v=std::max(low,int(cfg.get(key,def,high,app)));
+                row(label,number(v),[=]{cfg.set(key,v+step>high?low:v+step,app);refresh();});
+            };
+            numberField(L"metrics",tr(L"Все / FPS / Датчики",L"All / FPS / Sensors"),0,0,2,1);
+            numberField(L"interval",tr(L"Интервал, с",L"Interval, s"),2,1,10,1);
+            numberField(L"opacity",tr(L"Непрозрачность, %",L"Opacity, %"),90,40,100,5);
+            numberField(L"scale",tr(L"Масштаб, %",L"Scale, %"),100,65,150,5);
+            break;
+        }
         auto local=[&](Str label,Str key,int def,int max,Str* choices=nullptr){
             int v=int(cfg.get(key,def,max,app));
             row(label,choices?choices[v]:number(v),[=]{cfg.set(key,(v+1)%(max+1),app);refresh();});
@@ -194,7 +217,8 @@ inline void drawSettings(){
         local(tr(L"Автоматически",L"Automatic"),L"auto",1,1);
         local(tr(L"Позиция",L"Position"),L"position",position,5,places);
         local(tr(L"Тема",L"Theme"),L"skin",theme,5,themes);
-        local(tr(L"Тишина",L"Quiet"),L"quiet",1,1); local(tr(L"Музыка",L"Music"),L"media",1,1);break;}
+        c.button(tr(L"Тишина",L"Quiet"),272,y,239,42,[app]{cfg.set(L"quiet",!cfg.get(L"quiet",1,1,app),app);refresh();},cfg.get(L"quiet",1,1,app)!=0);
+        c.button(tr(L"Музыка",L"Music"),524,y,242,42,[app]{cfg.set(L"media",!cfg.get(L"media",1,1,app),app);refresh();},cfg.get(L"media",1,1,app)!=0);break;}
     case 10:{
         static size_t selected=0;
         bridge.enabled=true;
