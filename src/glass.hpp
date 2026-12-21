@@ -91,28 +91,33 @@ struct Canvas {
            SUCCEEDED(target->CreateRadialGradientBrush(RadialGradientBrushProperties(Point2F(x,y),Point2F(),rx,ry),collection.get(),gradient.put())))
             target->FillEllipse(Ellipse(Point2F(x,y),rx,ry),gradient.get());
     }
-    void glass(int theme,unsigned tint,float opacity,bool blur){
+    void glass(int theme,unsigned tint,float opacity,bool blur,bool compact=false){
         DWORD appsLight=0,bytes=sizeof(appsLight);
         if(theme==3)RegGetValueW(HKEY_CURRENT_USER,LR"(Software\Microsoft\Windows\CurrentVersion\Themes\Personalize)",L"AppsUseLightTheme",RRF_RT_REG_DWORD,nullptr,&appsLight,&bytes);
         light=theme==0 || (theme==3&&appsLight); ink=light?0x171933:0xf9f8ff;muted=light?0x515371:0xc2c3dc;
-        base=light?0xf7f8ff:theme==2?0x211638:0x10121e;
-        accent=blend(tint,light?0x311264:0xe4dfff,light?.44f:.36f);
+        base=light?0xf7f8ff:theme==2?0x211638:theme==5?0x08090b:0x10151c;
+        accent=blend(tint,light?0x132335:0xe3f4ff,light?.44f:.36f);
         int effect=blur&&!lite?3:1;
         if(backdrop!=effect){
             MARGINS margins{-1,-1,-1,-1};DwmExtendFrameIntoClientArea(hwnd,&margins);
             DwmSetWindowAttribute(hwnd,DWMWA_SYSTEMBACKDROP_TYPE,&effect,sizeof(effect));backdrop=effect;
         }
-        box(0,0,w,h,radius,base,opacity);
-        flare(w*.12f,0,w*.76f,h*1.1f,tint,.49f);
-        flare(w*.97f,h,w*.55f,h*.93f,0x528fea,.29f);
-        flare(w*.3f,-h*.19f,w*.58f,h*.46f,0xffffff,.19f);
-        box(.6f,.6f,w-1.2f,h-1.2f,radius,0xffffff,.36f,true);
-        box(2,2,w-4,h-4,std::max(1.f,radius-2),0xffffff,.08f,true);
+        if(compact){
+            light=false;ink=0xf8f9fa;muted=0xb6bec8;
+            box(0,0,w,h,radius,0x050608,.98f);
+            return;
+        }
+        box(0,0,w,h,radius,base,theme==5?std::min(1.f,opacity+.09f):opacity);
+        flare(w*.12f,0,w*.76f,h*1.1f,tint,theme==5?.075f:.32f);
+        flare(w*.97f,h,w*.55f,h*.93f,theme==5?0x90b4ce:0x528fea,theme==5?.055f:.22f);
+        flare(w*.3f,-h*.19f,w*.58f,h*.46f,0xffffff,.125f);
+        box(.6f,.6f,w-1.2f,h-1.2f,radius,0xffffff,.14f,true);
+        box(2,2,w-4,h-4,std::max(1.f,radius-2),0xffffff,.035f,true);
         if(!lite){
             // Тонкие отражения двух противоположных кромок следуют за указателем.
             float focus=mx<0?.29f:std::clamp(mx/w,.14f,.86f);
-            flare(w*focus,1,w*.26f,3.8f,0xffffff,.57f);
-            flare(w*(1-focus),h-1,w*.32f,4.4f,accent,.46f);
+            flare(w*focus,1,w*.26f,3.8f,0xffffff,.27f);
+            flare(w*(1-focus),h-1,w*.32f,4.4f,accent,.18f);
             box(3,3,w-6,h-6,std::max(1.f,radius-3),0x060514,.10f,true);
         }
     }

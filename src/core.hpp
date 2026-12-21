@@ -10,11 +10,11 @@ namespace island::v1 {
 // накопленный интервал, чтобы длинная пауза не разогнала панель.
 struct Spring {
     double x{}, velocity{};
-    bool step(double target, double seconds, double speed=1) {
+    bool step(double target, double seconds, double speed=1,double bounce=.5) {
         double remaining=std::min(seconds,.08)*speed;
         while(remaining>0){
             double dt=std::min(remaining,.004);
-            velocity+=((target-x)*640-42*velocity)*dt;
+            velocity+=((target-x)*640-(52-20*std::clamp(bounce,0.,1.))*velocity)*dt;
             x+=velocity*dt;
             remaining-=dt;
         }

@@ -1,4 +1,5 @@
 #include "monitor.hpp"
+#include "network.hpp"
 #include "media.hpp"
 #include "notifications.hpp"
 #include "settings.hpp"
@@ -41,10 +42,10 @@ inline void arrange(){
     auto r=monitors[monitorIndex%monitors.size()];
     float t=float(std::clamp(spring.x,0.,1.));
     float factor=dpi/96;
-    int width=int((232+240*t)*factor+.5f),height=int((44+278*t)*factor+.5f);
+    int width=int((activity.total+(472-activity.total)*t)*factor+.5f),height=int((34+288*t)*factor+.5f);
     int x=position%3==0?r.left+14:position%3==1?(r.left+r.right-width)/2:r.right-width-14;
     int y=position<3?r.top+12:r.bottom-height-12;
-    int radius=int(std::min(height, int(2*rounding*factor)));
+    int radius=int(std::min(height, int(2*shapeRadius(t)*factor)));
     static RECT previous{};static int lastRadius{};
     RECT next{x,y,x+width,y+height};
     if(!EqualRect(&next,&previous)||radius!=lastRadius){
@@ -69,7 +70,7 @@ inline int tick(){
         bool playing=data.media.playing;int unread=data.unread;
         {std::lock_guard lock(mutex);data=shared;}
         if(gameView!=data.system.game || (gameView&&profile!=data.system.app)){
-            gameView=data.system.game;profile=gameView?data.system.app:L"";refresh();selectPage(gameView?3:mediaEnabled&&data.media.playing?0:1);dirty=true;
+            gameView=data.system.game;profile=gameView?data.system.app:L"";refresh();selectPage(gameView?3:mediaEnabled&&data.media.playing?0:5);dirty=true;
         }
         if(!ringing && !dnd && !(gameView&&quietGame) && data.unread>unread){
             selectPage(4);popupUntil=seconds+timeout;noticeIndex=0;
@@ -78,7 +79,7 @@ inline int tick(){
     }
     if(dirty){
         bridge.enabled=IsWindowVisible(prefs.hwnd)&&section==10;
-        if(IsWindowVisible(prefs.hwnd)&&(section==10||section==13||section==7||section==5))InvalidateRect(prefs.hwnd,nullptr,FALSE);
+        if(IsWindowVisible(prefs.hwnd)&&(section==10||section==15||section==13||section==7||section==5))InvalidateRect(prefs.hwnd,nullptr,FALSE);
         auto r=monitors[monitorIndex%monitors.size()];
         HMONITOR display=MonitorFromRect(&r,2);UINT dx=96,dy=96;
         GetDpiForMonitor(display,MDT_EFFECTIVE_DPI,&dx,&dy);
@@ -97,17 +98,49 @@ inline int tick(){
     if(ms-hoverChanged>=ULONGLONG(over?delayIn:delayOut))expanded=over;
     bool open=expanded||pinned||popupUntil>seconds;
     auto oldX=spring.x;auto oldFade=fade.x;
-    bool moving=spring.step(open,dt,speed/100.);
+    bool moving=spring.step(open,dt,speed/100.,bounce/100.);
+    moving|=activity.update(dt);
+    if(data.media.playing&&data.media.updated&&ms>data.media.updated){
+        data.media.position+=(ms-data.media.updated)*data.media.rate/1000.;
+        data.media.updated=ms;
+    }
     moving=fade.step(1,dt,1.35)||moving;
-    visual=mediaEnabled&&data.media.playing&&page==0&&(!lite||open)?mode:0;
+    visual=mediaEnabled&&data.media.playing&&((open&&page==0)||(!open&&musicBlock&&!lite))?mode:0;
     if(IsWindowVisible(prefs.hwnd)&&prefs.animating)InvalidateRect(prefs.hwnd,nullptr,FALSE);
-    if(panel.animating||dirty||moving||oldX!=spring.x||oldFade!=fade.x||visual||ms-lastDraw>1000){
+    if((tooltip>=0&&ms-tooltipSince>=450&&lastDraw<tooltipSince+450)||panel.animating||dirty||moving||oldX!=spring.x||oldFade!=fade.x||visual||ms-lastDraw>1000){
         arrange();InvalidateRect(panel.hwnd,nullptr,FALSE);UpdateWindow(panel.hwnd);lastDraw=ms;
     }
     return (moving||panel.animating||(IsWindowVisible(prefs.hwnd)&&prefs.animating))?(lite?25:std::max(2,1000/refreshRate)):visual?33:50;
 }
+inline bool restartRequested{};
+inline UINT explorerReady=RegisterWindowMessageW(L"TaskbarCreated");
+inline void trayCommand(int id){
+    switch(id){
+    case 101:hidden=false;setPass(false);pinned=true;selectPage(5);break;
+    case 102:hidden=!hidden;break;
+    case 103:settings();break;
+    case 104:change(L"gaming",!games);break;
+    case 105:case 106:restartRequested=id==105;PostQuitMessage(0);break;
+    }
+}
+// Системное контекстное меню получает фокус только по явному вызову из трея.
+// Закрытие окна настроек никогда не передаёт команду выхода приложению.
+inline void trayMenu(){
+    auto menu=CreatePopupMenu();if(!menu)return;
+    AppendMenuW(menu,MF_STRING,101,tr(L"Открыть остров",L"Open island").c_str());
+    AppendMenuW(menu,MF_STRING,102,(hidden?tr(L"Показать",L"Show"):tr(L"Скрыть",L"Hide")).c_str());
+    AppendMenuW(menu,MF_STRING,103,tr(L"Настройки",L"Settings").c_str());
+    AppendMenuW(menu,MF_STRING|(games?MF_CHECKED:0),104,tr(L"Игровой режим",L"Game mode").c_str());
+    AppendMenuW(menu,MF_SEPARATOR,0,nullptr);
+    AppendMenuW(menu,MF_STRING,105,tr(L"Перезапустить",L"Restart").c_str());
+    AppendMenuW(menu,MF_STRING,106,tr(L"Выход",L"Exit").c_str());
+    POINT pt{};GetCursorPos(&pt);SetForegroundWindow(panel.hwnd);
+    auto command=TrackPopupMenu(menu,TPM_RETURNCMD|TPM_RIGHTBUTTON|TPM_NONOTIFY,pt.x,pt.y,0,panel.hwnd,nullptr);
+    DestroyMenu(menu);PostMessageW(panel.hwnd,WM_NULL,0,0);trayCommand(command);
+}
 LRESULT CALLBACK procedure(HWND w,UINT msg,WPARAM key,LPARAM param){
     bool main=w==panel.hwnd;auto& c=main?panel:prefs;
+    if(main&&msg==explorerReady){Shell_NotifyIconW(NIM_ADD,&tray);return 0;}
     switch(msg){
     case WM_MOUSEACTIVATE:if(main)return MA_NOACTIVATE;break;
     case WM_ERASEBKGND:return 1;
@@ -141,7 +174,7 @@ LRESULT CALLBACK procedure(HWND w,UINT msg,WPARAM key,LPARAM param){
     case WM_KEYDOWN:if(key==VK_ESCAPE&&!main)ShowWindow(w,SW_HIDE);return 0;
     case WM_APP+1:
         if(param==WM_LBUTTONUP)settings();
-        if(param==WM_RBUTTONUP){hidden=false;setPass(false);pinned=!pinned;}
+        if(param==WM_RBUTTONUP||param==WM_CONTEXTMENU)trayMenu();
         return 0;
     case WM_DISPLAYCHANGE:case WM_DWMCOLORIZATIONCOLORCHANGED:displays();refresh();return 0;
     case WM_DPICHANGED:
@@ -169,12 +202,12 @@ int run(HINSTANCE instance){
     panel.hwnd=CreateWindowExW(WS_EX_TOPMOST|WS_EX_NOACTIVATE|WS_EX_TOOLWINDOW,wc.lpszClassName,L"Jarvis Island",WS_POPUP,0,0,232,44,nullptr,nullptr,instance,nullptr);
     prefs.hwnd=CreateWindowExW(WS_EX_APPWINDOW,wc.lpszClassName,L"Jarvis Island Settings",WS_POPUP,0,0,792,640,nullptr,nullptr,instance,nullptr);
     if(!panel.hwnd||!prefs.hwnd)return 3;
-    refresh();selectPage(1);arrange();ShowWindow(panel.hwnd,SW_SHOWNOACTIVATE);
+    refresh();selectPage(5);arrange();ShowWindow(panel.hwnd,SW_SHOWNOACTIVATE);
     tray.cbSize=sizeof(tray);tray.hWnd=panel.hwnd;tray.uID=1;tray.uFlags=NIF_ICON|NIF_MESSAGE|NIF_TIP;
     tray.uCallbackMessage=WM_APP+1;tray.hIcon=wc.hIcon;wcscpy_s(tray.szTip,L"Jarvis Island");Shell_NotifyIconW(NIM_ADD,&tray);
     for(int i=0;i<3;i++)if(!RegisterHotKey(panel.hwnd,i+2,MOD_CONTROL|MOD_ALT|MOD_SHIFT|MOD_NOREPEAT,L"PSU"[i]))log("hotkey unavailable");
     std::jthread display([](std::stop_token stop){bridge.run(stop);});
-    std::jthread monitor(monitorLoop),media(mediaLoop),audio(loopback),notices(noticeLoop);
+    std::jthread network(networkLoop),monitor(monitorLoop),media(mediaLoop),audio(loopback),notices(noticeLoop);
     auto timer=CreateWaitableTimerExW(nullptr,nullptr,CREATE_WAITABLE_TIMER_HIGH_RESOLUTION,TIMER_ALL_ACCESS);
     bool running=true;
     while(running){
@@ -183,13 +216,17 @@ int run(HINSTANCE instance){
             if(message.message==WM_QUIT){running=false;break;}
             TranslateMessage(&message);DispatchMessageW(&message);
         }
+        if(!running)break;
         int delay=tick();LARGE_INTEGER due{};due.QuadPart=-10000LL*delay;
         if(timer)SetWaitableTimer(timer,&due,0,nullptr,nullptr,FALSE);
         MsgWaitForMultipleObjectsEx(timer?1:0,&timer,delay+2,QS_ALLINPUT,MWMO_INPUTAVAILABLE);
     }
-    monitor.request_stop();media.request_stop();audio.request_stop();notices.request_stop();
+    display.request_stop();network.request_stop();monitor.request_stop();media.request_stop();audio.request_stop();notices.request_stop();
     if(timer)CloseHandle(timer);Shell_NotifyIconW(NIM_DELETE,&tray);stopSignal();
-    panel.reset();prefs.reset();DestroyWindow(prefs.hwnd);DestroyWindow(panel.hwnd);return 0;
+    for(int i=1;i<=4;i++)UnregisterHotKey(panel.hwnd,i);
+    media.join();audio.join();display.join();network.join();monitor.join();notices.join();
+    panel.reset();prefs.reset();panel.styles.clear();prefs.styles.clear();fonts=nullptr;factory=nullptr;
+    DestroyWindow(prefs.hwnd);DestroyWindow(panel.hwnd);return 0;
 }
 }
 int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR,int){
@@ -197,5 +234,13 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR,int){
     if(!guard || GetLastError()==ERROR_ALREADY_EXISTS)return 0;
     int result=1;
     try{result=island::v1::run(instance);}catch(...){island::v1::log("startup failure");}
-    CloseHandle(guard);return result;
+    CloseHandle(guard);
+    if(result==0&&island::v1::restartRequested){
+        wchar_t file[32768]{};GetModuleFileNameW(nullptr,file,32768);
+        STARTUPINFOW start{};start.cb=sizeof(start);PROCESS_INFORMATION process{};
+        if(CreateProcessW(file,nullptr,nullptr,nullptr,FALSE,0,nullptr,nullptr,&start,&process)){
+            CloseHandle(process.hThread);CloseHandle(process.hProcess);
+        }else island::v1::log("restart failed");
+    }
+    return result;
 }

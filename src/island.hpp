@@ -50,12 +50,14 @@ inline void drawAudio(Canvas& c,float x,float y,float width,float height,int cou
         }
     }
 }
+#include "activity.hpp"
 inline void drawPlayer(Canvas& c){
     auto& m=data.media;
+    if(m.art)c.flare(78,128,200,170,m.art->color,.38f);
     c.cover(m.art,22,72,98);
     c.text(m.title.empty()?tr(L"Нет медиасессии",L"No media session"):m.title,138,69,316,32,21,c.ink,1);
     c.text(m.artist.empty()?tr(L"Медиаплеер Windows",L"Windows media"):m.artist,139,102,309,22,14,c.muted);
-    c.text(m.source,139,128,304,20,12,c.muted);
+    c.text(m.source+(m.album.empty()?L"":L"   ·   "+m.album),139,128,304,20,12,c.muted);
     drawAudio(c,139,166,305,34,mode==4?16:64);
     c.box(23,197,426,5,2,c.ink,.15f);
     if(m.length>0){
@@ -64,13 +66,16 @@ inline void drawPlayer(Canvas& c){
         c.text(duration(int(std::clamp(m.position,0.,m.length))),23,207,80,20,11,c.muted);
         c.text(duration(int(m.length)),397,207,65,20,11,c.muted);
     }
+    c.box(23,234,124,3,1.5f,c.ink,.16f);
+    if(m.volume>=0)c.box(23,234,m.volume*1.24f,3,1.5f,c.accent);
+    c.hit(22,225,126,18,[&c]{transport(8,int((c.mx-23)/1.24f));});
     c.button(L"\xE7F5",22,245,40,40,[]{transport(5);},false,17);
     c.text(metric(m.volume),62,245,47,40,13,c.ink,1,true);
     c.button(L"\xE995",109,245,40,40,[]{transport(6);},false,17);
     c.button(L"\xE892",174,244,42,42,[]{transport(2);},false,17);
     c.button(m.playing?L"\xE769":L"\xE768",224,237,56,56,[]{transport(1);},true,22);
     c.button(L"\xE893",288,244,42,42,[]{transport(3);},false,17);
-    c.button(tr(L"Источник",L"Source"),354,245,96,40,[]{transport(4);});
+    c.button((m.manual?tr(L"Вручную",L"Manual"):tr(L"Авто",L"Auto"))+Str(L" · ")+number(m.count),354,245,96,40,[]{transport(4);});
 }
 inline void drawClock(Canvas& c){
     auto now=time(nullptr);
@@ -117,7 +122,7 @@ inline void drawSystem(Canvas& c,bool game){
         cells.insert(cells.end(),{{L"CPU",metric(s.cpu)},{L"GPU",metric(s.gpu)},{L"RAM",metric(s.ram)},{L"VRAM MiB",metric(s.vram,L"")},{L"CPU MHz",metric(s.mhz,L"")}});
     }
     if(!game || (monitoring&&metrics==2))cells.insert(cells.end(),{{L"GPU °C",metric(s.edge,L"°")},{L"HOT SPOT",metric(s.hot,L"°")},{L"GPU MHz",metric(s.clock,L"")},{L"GPU W",metric(s.watts,L"")},{L"FAN RPM",metric(s.fan,L"")}});
-    if(!game)cells.insert(cells.end(),{{L"DISK",metric(s.disk)},{L"R  MiB/s",decimal(s.read)},{L"W  MiB/s",decimal(s.write)},{L"NET  MiB/s",decimal(s.net)},{L"BAT",metric(s.battery)}});
+    if(!game)cells.insert(cells.end(),{{L"DISK",metric(s.disk)},{L"R  MiB/s",decimal(s.read)},{L"W  MiB/s",decimal(s.write)},{L"NET  MiB/s",networkEnabled&&!data.network.name.empty()?decimal((data.network.up+data.network.down)/1048576.):L"—"},{L"BAT",metric(s.battery)}});
     int i=0;
     for(auto& [label,value]:cells){
         float x=21+(i%4)*109.f,y=(game?107:65)+(i/4)*(game?51.f:44.f);++i;
@@ -152,42 +157,66 @@ inline void drawNotices(Canvas& c){
         c.button(tr(L"Скрыть источник",L"Block source"),247,240,202,36,[source=item.source]{cfg.set(L"blocked",cfg.read(L"blocked")+L";"+source);});
     }else c.text(noticeMode==1?tr(L"Нет новых уведомлений",L"No new notifications"):tr(L"Нет доступа к уведомлениям",L"Notification access unavailable"),24,123,414,60,17,c.muted);
 }
+inline int tooltip=-1;
+inline ULONGLONG tooltipSince{};
+inline float shapeRadius(float progress){return 17+(rounding-17)*progress;}
 inline void drawPanel(){
-    auto& c=panel;auto& m=data.media;auto& s=data.system;
-    c.begin(dpi);c.radius=std::min(float(rounding),c.h/2);c.lite=lite;c.glow=shine/100.f;
-    auto color=m.art&&page==0?m.art->color:tint;
-    c.glass(theme,blend(0x858597,color,saturation/100.f),opacity/100.f,blur);
-    float progress=std::clamp(float(spring.x),0.f,1.f);
-    if(progress<.52f){
-        c.alpha=1-progress/.52f;
-        bool music=mediaEnabled&&!m.title.empty()&&!gameView&&!deadline;
-        if(music)c.cover(m.art,9,7,30);
-        else{
-            for(int i=0;i<5;i++){
-                float h=std::array<float,5>{7,16,11,21,9}[i];
-                c.box(16+4.4f*i,22-h/2,2.9f,h,1.4f,c.accent);
-            }
-        }
-        Str title=ringing?tr(L"Сигнал",L"Alarm"):deadline?duration(std::max<time_t>(0,deadline-time(nullptr))):gameView?fps(s.current)+L" FPS":music?m.title:formatTime(time(nullptr),clock12?L"%I:%M %p":L"%H:%M");
-        c.text(title,48,0,124,44,music?14:17,c.ink,1);
-        if(music&&data.sound&&visual)drawAudio(c,174,22,43,23,8);
-        else if(gameView&&monitoring)c.text(metric(s.gpu),164,0,58,44,13,c.accent,1,true);
-        else if(data.unread)c.text(number(data.unread),177,0,44,44,15,c.accent,1,true);
-        else c.text(formatTime(time(nullptr),L"%d.%m"),163,0,58,44,13,c.muted,1,true);
+    auto& c=panel;c.begin(dpi);
+    float t=std::clamp(float(spring.x),0.f,1.f);
+    c.radius=shapeRadius(t);c.lite=lite;c.glow=shine/100.f;
+    auto color=data.media.art&&page==0?data.media.art->color:tint;
+    c.glass(theme,blend(0x89939b,color,saturation/100.f),opacity/100.f,blur,t<.12f);
+    if(t<.36f){
+        c.alpha=1-t/.36f;
+        c.target->SetTransform(Matrix3x2F::Translation((c.w-activity.total)/2,(c.h-34)/2));
+        compactView(c);c.target->SetTransform(Matrix3x2F::Identity());
     }else{
-        c.alpha=std::min(1.f,(progress-.52f)*2.1f);
-        float x=19;
-        for(int i=0;i<5;i++){
-            if((i==0&&!mediaEnabled)||(i==2&&!monitoring)||(i==3&&!games))continue;
-            c.button(Str(1,L"\xE8D6\xE823\xE9D9\xE7FC\xEA8F"[i]),x,13,44,37,[i]{
-                selectPage(i);if(i==4){std::lock_guard lock(mutex);shared.unread=0;}
-            },page==i,17);x+=50;
+        c.alpha=std::clamp((t-.36f)*1.6f,0.f,1.f);
+        // Порядок постоянен. Отключённые модули ведут к собственным настройкам.
+        constexpr int pages[]={5,0,4,6,1,2,3,7,-1,-2};
+        Str labels[]={tr(L"Главная",L"Home"),tr(L"Музыка",L"Music"),tr(L"Уведомления",L"Notifications"),
+            tr(L"Календарь",L"Calendar"),tr(L"Таймеры",L"Timers"),tr(L"Система",L"System"),tr(L"Игры",L"Games"),
+            tr(L"Устройства",L"Devices"),tr(L"Закрепить",L"Pin"),tr(L"Настройки",L"Settings")};
+        int hovered=-1;
+        for(int i=0;i<10;i++){
+            int index=pages[i];float x=15+43.f*i+(i>=8?13:0);
+            bool active=index==page||(index==-1&&pinned);
+            c.hit(x,12,41,35,[index]{
+                if(index==-1){pinned=!pinned;return;}
+                if(index==-2){settings();return;}
+                if((index==0&&!mediaEnabled)||(index==2&&!monitoring)||(index==3&&!games)){
+                    section=index==0?4:index==2?7:8;settings();return;
+                }
+                if(page!=index)selectPage(index);
+                if(index==4){std::lock_guard lock(mutex);shared.unread=0;}
+            });
+            bool over=inside(c.hits.back().rect,c.mx,c.my);if(over)hovered=i;
+            float amount=c.animate(x,12,over);
+            c.box(x,12,41,35,17,c.ink,(active?.155f:0.f)+amount*.09f);
+            c.text(Str(1,L"\xE80F\xE8D6\xEA8F\xE787\xE916\xE9D9\xE7FC\xE7F8\xE718\xE713"[i]),x,12+(over&&c.pressed?1.f:0.f),41,35,17,active||over?c.ink:c.muted,2,true);
+            if(index==4&&data.unread)c.box(x+28,17,6,6,3,0xff9459);
         }
-        c.button(L"\xE718",361,13,42,37,[]{pinned=!pinned;},pinned,16);
-        c.button(L"\xE713",410,13,42,37,settings,false,17);
-        c.alpha*=std::clamp(float(fade.x),0.f,1.f);
-        if(page==0)drawPlayer(c);if(page==1)drawClock(c);
-        if(page==2||page==3)drawSystem(c,page==3);if(page==4)drawNotices(c);
+        c.line(364,21,364,39,c.ink,1,.16f);
+        c.line(23,57,449,57,c.ink,1,.08f);
+        if(hovered!=tooltip){tooltip=hovered;tooltipSince=GetTickCount64();}
+        float appear=std::clamp(float(fade.x),0.f,1.f);c.alpha*=appear;
+        c.target->SetTransform(Matrix3x2F::Translation(0,8*(1-appear)));
+        if(page==0)drawPlayer(c);
+        if(page==1)drawClock(c);
+        if(page==2||page==3)drawSystem(c,page==3);
+        if(page==4)drawNotices(c);
+        if(page==5)homeView(c);
+        if(page==6)calendarView(c);
+        if(page==7){
+            c.text(tr(L"Устройства",L"Devices"),24,72,416,42,24,c.ink,1);
+            c.text(L"Jarvis Display Control",25,118,415,26,15,c.muted);
+            c.button(tr(L"Управление устройствами",L"Manage devices"),24,200,424,47,[]{section=10;settings();},true);
+        }
+        c.target->SetTransform(Matrix3x2F::Identity());
+        if(tooltip>=0&&GetTickCount64()-tooltipSince>450){
+            float x=std::clamp(tooltip*43.f-26,12.f,330.f);
+            c.box(x,51,130,29,12,c.ink,.98f);c.text(labels[tooltip],x,51,130,29,12,c.base,1,true);
+        }
     }
     c.end();
 }
