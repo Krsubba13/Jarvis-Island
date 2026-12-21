@@ -31,7 +31,7 @@ inline void refresh(){
     hotkey=get(L"key",0,2);
     if(panel.hwnd){
         UnregisterHotKey(panel.hwnd,1);
-        if(!RegisterHotKey(panel.hwnd,1,MOD_CONTROL|MOD_ALT|MOD_NOREPEAT,L"IJO"[hotkey]))log("hotkey unavailable");
+        if(!RegisterHotKey(panel.hwnd,1,MOD_CONTROL|MOD_ALT|MOD_SHIFT|MOD_NOREPEAT,L"IJO"[hotkey]))log("hotkey unavailable");
     }
     tint=theme==4?unsigned(get(L"tint",0x34b6bd,0xffffff)):theme==2?0xa476ff:systemTint;
     if((!mediaEnabled&&page==0)||(!monitoring&&page==2)||(!games&&page==3))selectPage(1);
@@ -160,7 +160,7 @@ inline void drawSettings(){
     case 7:
         toggle(tr(L"Счётчики Windows",L"Windows counters"),L"monitor",monitoring);
         range(tr(L"Интервал",L"Interval"),L"interval",interval,1,10,1,L" s",true);
-        row(L"CPU / GPU °C",tr(L"Нет провайдера",L"No provider"));break;
+        row(L"GPU / Hot Spot",metric(data.system.edge,L"°")+L" / "+metric(data.system.hot,L"°"));break;
     case 8:
         toggle(tr(L"Обнаружение игр",L"Game detection"),L"gaming",games);
         toggle(tr(L"История сессий",L"Session history"),L"stats",stats);
@@ -182,10 +182,10 @@ inline void drawSettings(){
         local(tr(L"Тишина",L"Quiet"),L"quiet",1,1); local(tr(L"Музыка",L"Music"),L"media",1,1);break;}
     case 10:row(L"Jarvis Display Control",tr(L"Нужен сервер IPC",L"IPC server needed"));break;
     case 11:
-        cycle(tr(L"Скрыть остров",L"Hide island"),L"key",hotkey,2,Str(L"Ctrl + Alt + ")+L"IJO"[hotkey]);
-        row(tr(L"Пропуск кликов",L"Click through"),L"Ctrl + Alt + P");
-        row(tr(L"Настройки",L"Settings"),L"Ctrl + Alt + S");
-        row(tr(L"Закрепить",L"Pin"),L"Ctrl + Alt + U");break;
+        cycle(tr(L"Скрыть остров",L"Hide island"),L"key",hotkey,2,Str(L"Ctrl + Alt + Shift + ")+L"IJO"[hotkey]);
+        row(tr(L"Пропуск кликов",L"Click through"),L"Ctrl + Alt + Shift + P");
+        row(tr(L"Настройки",L"Settings"),L"Ctrl + Alt + Shift + S");
+        row(tr(L"Закрепить",L"Pin"),L"Ctrl + Alt + Shift + U");break;
     case 12:
         toggle(tr(L"Облегчённый режим",L"Lightweight mode"),L"lite",cfg.get(L"lite"));
         toggle(tr(L"Экономия в игре",L"Lightweight in games"),L"gameLite",cfg.get(L"gameLite",1));break;

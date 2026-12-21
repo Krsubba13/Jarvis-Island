@@ -1,6 +1,7 @@
 #pragma once
 #include "platform.hpp"
 #include <sstream>
+#include "hardware.hpp"
 namespace island::v1 {
 // Английские пути PDH одинаковы для русской и английской локализации.
 // Суммируем процессы одного движка GPU, затем выбираем наиболее занятый движок.
@@ -108,32 +109,32 @@ inline void foreground(System& s){
         && !listed(c.read(L"exclude"),s.app) && c.get(L"auto",1,1,s.app);
 }
 inline void monitorLoop(std::stop_token stop){
-    System state; Config c; PresentStream stream; std::unique_ptr<Counters> counters;
-    long long cpu=0,gpu=0; int samples=0;
+    System state; Hardware hardware; PresentStream stream; std::unique_ptr<Counters> counters;
+    long long cpu=0,gpu=0; int samples=0,peak=-1;
     auto finish=[&]{
         if(state.game && stats && samples){
             std::wofstream file(home/L"sessions.tsv",std::ios::app);
-            file<<state.start<<L"\t"<<state.app<<L"\t"<<time(nullptr)-state.start<<L"\t"<<state.average<<L"\t"<<state.low<<L"\t"<<cpu/samples<<L"\t"<<gpu/samples<<L"\n";
+            file<<state.start<<L"\t"<<state.app<<L"\t"<<time(nullptr)-state.start<<L"\t"<<state.average<<L"\t"<<state.low<<L"\t"<<cpu/samples<<L"\t"<<gpu/samples<<L"\t"<<peak<<L"\n";
         }
     };
     while(!stop.stop_requested()){
         System next=state; foreground(next);
         if(next.pid!=state.pid || next.game!=state.game){
-            finish(); cpu=gpu=samples=0; stream={};
+            finish(); peak=-1;cpu=gpu=samples=0; stream={};
             next.start=time(nullptr); next.graph.clear();
             next.current=next.average=next.minimum=next.maximum=next.low=next.tail=0;
         }
         state=next;
         if(monitoring){
             if(!counters)counters=std::make_unique<Counters>();
-            counters->update(state);
+            counters->update(state);hardware.update(state);
         }else counters.reset();
         if(state.game){
             stream.poll(state);
-            if(stats && monitoring && state.cpu>=0 && state.gpu>=0){cpu+=state.cpu;gpu+=state.gpu;samples++;}
+            if(stats && monitoring && state.cpu>=0 && state.gpu>=0){peak=std::max(peak,state.edge);cpu+=state.cpu;gpu+=state.gpu;samples++;}
         }
         {std::lock_guard lock(mutex);shared.system=state;}
-        pauseWorker(stop,1000*std::max(1,state.game?int(c.get(L"interval",interval,10,state.app)):interval.load()));
+        pauseWorker(stop,1000*std::max(1,state.game?interval.load():interval.load()));
     }
     finish();
 }

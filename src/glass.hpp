@@ -77,7 +77,9 @@ struct Canvas {
             target->FillEllipse(Ellipse(Point2F(x,y),rx,ry),gradient.get());
     }
     void glass(int theme,unsigned tint,float opacity,bool blur){
-        light=theme==0; ink=light?0x171933:0xf9f8ff;muted=light?0x515371:0xc2c3dc;
+        DWORD appsLight=0,bytes=sizeof(appsLight);
+        if(theme==3)RegGetValueW(HKEY_CURRENT_USER,LR"(Software\Microsoft\Windows\CurrentVersion\Themes\Personalize)",L"AppsUseLightTheme",RRF_RT_REG_DWORD,nullptr,&appsLight,&bytes);
+        light=theme==0 || (theme==3&&appsLight); ink=light?0x171933:0xf9f8ff;muted=light?0x515371:0xc2c3dc;
         base=light?0xf7f8ff:theme==2?0x211638:0x10121e;
         accent=blend(tint,light?0x311264:0xe4dfff,light?.44f:.36f);
         int effect=blur&&!lite?3:1;

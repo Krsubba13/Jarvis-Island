@@ -81,6 +81,7 @@ struct Media {
     std::shared_ptr<Cover> art;
 };
 struct System {
+    int edge=-1,hot=-1,clock=-1,fan=-1,watts=-1;
     int cpu=-1,ram=-1,gpu=-1,vram=-1,mhz=-1,battery=-1,disk=-1;
     double read=-1,write=-1,net=-1;
     Str app; bool full{},game{}; DWORD pid{};
