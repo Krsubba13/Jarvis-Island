@@ -103,7 +103,7 @@ struct Canvas {
         DWORD appsLight=0,bytes=sizeof(appsLight);
         if(theme==3)RegGetValueW(HKEY_CURRENT_USER,LR"(Software\Microsoft\Windows\CurrentVersion\Themes\Personalize)",L"AppsUseLightTheme",RRF_RT_REG_DWORD,nullptr,&appsLight,&bytes);
         light=theme==0 || (theme==3&&appsLight); ink=light?0x171933:0xf9f8ff;muted=light?0x515371:0xc2c3dc;
-        base=light?0xf7f8ff:theme==2?0x211638:theme==5?0x08090b:0x10151c;
+        base=light?0xf7f8ff:theme==2?0x211638:theme==5?0x030406:0x10151c;
         accent=blend(tint,light?0x132335:0xe3f4ff,light?.44f:.36f);
         int effect=blur&&!lite?3:1;
         if(backdrop!=effect){
@@ -115,8 +115,8 @@ struct Canvas {
             box(0,0,w,h,radius,0x050608,.98f);
             return;
         }
-        box(0,0,w,h,radius,base,theme==5?std::min(1.f,opacity+.09f):opacity);
-        flare(w*.12f,0,w*.76f,h*1.1f,tint,theme==5?.075f:.32f);
+        box(0,0,w,h,radius,base,theme==5?std::min(1.f,opacity+.115f):opacity);
+        flare(w*.12f,0,w*.76f,h*1.1f,tint,theme==5?.038f:.32f);
         flare(w*.97f,h,w*.55f,h*.93f,theme==5?0x90b4ce:0x528fea,theme==5?.055f:.22f);
         flare(w*.3f,-h*.19f,w*.58f,h*.46f,0xffffff,.125f);
         box(.6f,.6f,w-1.2f,h-1.2f,radius,0xffffff,.14f,true);

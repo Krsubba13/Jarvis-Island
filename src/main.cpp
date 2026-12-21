@@ -63,14 +63,20 @@ inline int tick(){
     auto now=std::chrono::steady_clock::now();auto ms=GetTickCount64();auto seconds=time(nullptr);
     double dt=std::chrono::duration<double>(now-previous).count();previous=now;
     bool dirty=clock!=seconds || generation!=seen;clock=seconds;seen=generation;
-    if(deadline && seconds>=deadline){deadline=0;cfg.set(L"deadline",0);signal();}
-    if(alarm&&seconds>=alarm){alarm=daily?nextAlarm(seconds,alarmMinute):0;cfg.set(L"alarm",alarm);signal();}
+    if(quietUntil&&seconds>=quietUntil)quietFor(0);
+    dayLog.update(seconds);
+    if(deadline && seconds>=deadline){
+        deadline=pausedSeconds=timerSpan=0;saveTimer();timerFinished=true;
+        if(summaryEnabled){++dayLog.completed;dayLog.persist();}
+        signal();
+    }
+    if(alarm&&seconds>=alarm){alarm=daily?nextAlarm(seconds,alarmMinute):0;cfg.set(L"alarm",alarm);timerFinished=false;signal();}
     if(ringing && seconds>=popupUntil)stopSignal();
     if(ms-sample>=(visual?30u:250u) || dirty){
         bool playing=data.media.playing;int unread=data.unread;
         {std::lock_guard lock(mutex);data=shared;}
         if(gameView!=data.system.game || (gameView&&profile!=data.system.app)){
-            gameView=data.system.game;profile=gameView?data.system.app:L"";refresh();selectPage(gameView?3:mediaEnabled&&data.media.playing?0:5);dirty=true;
+            gameView=data.system.game;profile=gameView?data.system.app:L"";refresh();selectPage(gameView?3:mediaEnabled&&autoMusic&&data.media.playing?0:5);dirty=true;
         }
         if(data.media.playing && !playing)dirty=true;
         if(!ringing && !dnd && !(gameView&&quietGame) && data.unread>unread){
@@ -96,7 +102,9 @@ inline int tick(){
     POINT cursor{};GetCursorPos(&cursor);
     bool over=!pass && WindowFromPoint(cursor)==panel.hwnd;
     if(over!=hovering){hovering=over;hoverChanged=ms;if(!over){panel.mx=panel.my=-1;dirty=true;}}
-    if(ms-hoverChanged>=ULONGLONG(over?delayIn:delayOut))expanded=over;
+    if(!over)foldUntilLeave=false;
+    if(foldUntilLeave)expanded=false;
+    else if(ms-hoverChanged>=ULONGLONG(over?delayIn:delayOut))expanded=over;
     bool open=expanded||pinned||popupUntil>seconds;
     if(open&&page==7)bridge.enabled=true;
     auto oldX=spring.x;auto oldFade=fade.x;
@@ -144,6 +152,11 @@ LRESULT CALLBACK procedure(HWND w,UINT msg,WPARAM key,LPARAM param){
     bool main=w==panel.hwnd;auto& c=main?panel:prefs;
     if(main&&msg==explorerReady){Shell_NotifyIconW(NIM_ADD,&tray);return 0;}
     switch(msg){
+    case WM_MOUSEWHEEL:
+        if(main && (page==0||page==5) && spring.x>.9 && mediaEnabled){
+            transport(GET_WHEEL_DELTA_WPARAM(key)>0?6:5);return 0;
+        }
+        break;
     case WM_MOUSEACTIVATE:if(main)return MA_NOACTIVATE;break;
     case WM_ERASEBKGND:return 1;
     case WM_PAINT:{
@@ -228,6 +241,7 @@ int run(HINSTANCE instance,Str arguments){
         MsgWaitForMultipleObjectsEx(timer?1:0,&timer,delay+2,QS_ALLINPUT,MWMO_INPUTAVAILABLE);
     }
     display.request_stop();network.request_stop();monitor.request_stop();media.request_stop();audio.request_stop();notices.request_stop();
+    dayLog.persist();
     if(timer)CloseHandle(timer);Shell_NotifyIconW(NIM_DELETE,&tray);stopSignal();
     for(int i=1;i<=4;i++)UnregisterHotKey(panel.hwnd,i);
     media.join();audio.join();display.join();network.join();monitor.join();notices.join();

@@ -113,14 +113,16 @@ struct MediaStateManager {
         connect();
         std::deque<TransportCommand> queue;
         {std::lock_guard lock(mutex);queue.swap(commands);}
-        int level=last.volume;
+        int level=last.volume;BOOL muted=FALSE;
         try{
             auto volume=endpoint<IAudioEndpointVolume>();float scalar{};
             for(auto cmd:queue){
+                if(cmd.action==9&&SUCCEEDED(volume->GetMute(&muted)))volume->SetMute(!muted,nullptr);
                 if(cmd.action==5)volume->VolumeStepDown(nullptr);
                 if(cmd.action==6)volume->VolumeStepUp(nullptr);
                 if(cmd.action==8)volume->SetMasterVolumeLevelScalar(std::clamp(cmd.value,0,100)/100.f,nullptr);
             }
+            volume->GetMute(&muted);
             if(SUCCEEDED(volume->GetMasterVolumeLevelScalar(&scalar)))level=int(scalar*100+.5);
         }catch(...){level=-1;}
         for(auto cmd:queue){
@@ -179,7 +181,7 @@ struct MediaStateManager {
             else try{lastCover=m.updated;m.art=artwork(props);}catch(...){log("thumbnail unavailable");}
             if(!same)log("media track updated");
         }
-        m.volume=level;
+        m.volume=level;m.muted=muted!=FALSE;
         if(last.id!=m.id||last.playing!=m.playing)log(m.playing?"media playing":m.id?"media paused":"media empty");
         last=m;
         {std::lock_guard lock(mutex);shared.media=m;}

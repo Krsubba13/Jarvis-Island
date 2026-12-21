@@ -51,7 +51,7 @@ struct Activity {
 inline Activity activity;
 inline void compactView(Canvas& c){
     float alpha=c.alpha;
-    c.text(!networkEnabled||data.network.name.empty()?L"\xE8B7":data.network.wireless?L"\xE701":L"\xE839",11,0,22,34,13,c.muted,2,true);
+    c.text(dnd?L"\xE708":!networkEnabled||data.network.name.empty()?L"\xE8B7":data.network.wireless?L"\xE701":L"\xE839",11,0,22,34,13,c.muted,2,true);
     c.text(formatTime(time(nullptr),clock12?L"%I:%M %p":L"%H:%M"),33,0,82,34,clock12?13:15,c.ink,1,true);
     if(data.system.battery>=0)c.text(metric(data.system.battery),108,0,37,34,11,c.muted,1,true);
     else for(int j=0;j<3;j++){
@@ -95,39 +95,73 @@ inline void networkGraph(Canvas& c,float x,float y,float width,float height){
         for(bool down:{false,true})c.line(x+(i-1)*dx,point(i-1,down),x+i*dx,point(i,down),down?0x43cba3:0x619cfa,1.8f);
     }
 }
+// Контрастная кнопка транспорта и менее заметные соседние действия.
+inline void transportButton(Canvas& c,float x,float y,float side,int command,wchar_t glyph,bool main=false){
+    c.hit(x,y,side,side,[command]{transport(command);});
+    bool over=inside(c.hits.back().rect,c.mx,c.my);
+    float amount=c.animate(x,y,over);
+    float inset=c.pressed&&over?1.5f:0;
+    c.box(x+inset,y+inset,side-2*inset,side-2*inset,side/2,c.ink,main?1:.08f+amount*.12f);
+    c.text(Str(1,glyph),x,y+inset,side,side,main?18:15,main?c.base:c.ink,2,true);
+}
 inline void homeView(Canvas& c){
     auto now=time(nullptr);
-    c.text(formatTime(now,clock12?L"%I:%M %p":L"%H:%M"),23,60,247,77,clock12?44:62,c.ink,1);
+    auto& sys=data.system;auto& m=data.media;
+    c.text(formatTime(now,clock12?L"%I:%M %p":L"%H:%M"),23,55,255,79,clock12?43:63,c.ink,1);
     wchar_t date[96]{};
     GetDateFormatEx(english?L"en-US":L"ru-RU",0,nullptr,english?L"dddd, MMMM d":L"dddd, d MMMM",date,96,nullptr);
-    c.text(date,28,133,244,27,15,c.muted);
-    auto& sys=data.system;
-    int n=0;
-    for(auto label:{L"CPU",L"GPU",L"RAM"}){
-        int value=monitoring?(n==0?sys.cpu:n==1?sys.gpu:sys.ram):-1;
-        float y=77+n*28.f;
-        c.text(label,277,y,45,20,12,c.muted,1);
-        c.box(320,y+8,78,4,2,c.ink,.12f);
-        if(value>0)c.box(320,y+8,std::min(78.f,value*.78f),4,2,n==2?0x65d5bf:c.accent);
-        c.text(metric(value),409,y,46,20,12,c.ink,1);++n;
-    }
-    c.hit(270,69,178,94,[]{if(monitoring)selectPage(2);});
-    c.box(21,179,430,119,20,c.ink,.055f);
-    if(data.media.connected&&mediaEnabled){
-        c.cover(data.media.art,35,191,34);
-        c.text(data.media.title,80,188,253,23,14,c.ink,1);
-        c.text(data.media.artist.empty()?data.media.source:data.media.artist,80,209,253,18,12,c.muted);
-        c.hit(28,181,300,49,[]{selectPage(0);});
-        c.button(data.media.playing?L"\xE769":L"\xE768",392,190,38,36,[]{transport(1);},true,15);
+    c.text(date,27,128,255,27,15,c.muted);
+    c.hit(22,61,239,91,[]{selectPage(6);});
+    if(deadline||dnd||sys.battery>=0){
+        auto heading=deadline?duration(std::max<time_t>(0,deadline-now)):dnd?(quietUntil?formatTime(quietUntil,L"%H:%M"):tr(L"Тишина",L"Quiet")):metric(sys.battery);
+        c.text(heading,278,75,171,41,26,c.ink,1,true);
+        c.text(deadline?tr(L"Осталось",L"Remaining"):dnd?tr(L"Не беспокоить",L"Do not disturb"):tr(L"Аккумулятор",L"Battery"),275,114,177,24,13,c.muted,1,true);
+        c.hit(278,69,166,80,[]{selectPage(deadline?1:dnd?8:2);});
+    }else if(monitoring){
+        for(int i=0;i<3;i++){
+            int v=i==0?sys.cpu:i==1?sys.gpu:sys.ram;
+            float x=286+i*56.f;
+            ring(c,x+23,97,18,std::clamp(v/100.f,0.f,1.f),i==1?0x59d5a5:c.accent);
+            c.text(metric(v,L""),x,82,46,30,12,c.ink,1,true);
+            c.text(i==0?L"CPU":i==1?L"GPU":L"RAM",x,120,46,22,10,c.muted,1,true);
+        }
+        c.hit(277,70,169,79,[]{selectPage(2);});
+    }else c.button(tr(L"Итоги дня",L"Today"),290,86,145,41,[]{selectPage(9);});
+    c.box(19,166,434,138,22,c.ink,c.light?.057f:.065f);
+    if(mediaEnabled&&m.connected){
+        if(m.art)c.flare(71,206,173,110,m.art->color,.15f);
+        c.cover(m.art,33,180,61);
+        c.text(m.title,106,179,309,29,18,c.ink,1);
+        c.text(m.artist.empty()?m.source:m.artist+L"   ·   "+m.source,107,208,310,24,13,c.muted);
+        c.text(L"\xE76C",420,191,21,30,12,c.muted,2,true);
+        c.hit(24,170,422,72,[]{selectPage(0);});
+        c.box(36,250,399,4,2,c.ink,.145f);
+        if(m.length>0){
+            c.box(36,250,399.f*float(std::clamp(m.position/m.length,0.,1.)),4,2,c.ink);
+            if(m.seek)c.hit(36,242,399,17,[&c]{transport(7,std::clamp(int((c.mx-36)/3.99f),0,100));});
+        }
+        transportButton(c,154,263,33,2,L'\xE892');
+        transportButton(c,216,259,40,1,m.playing?L'\xE769':L'\xE768',true);
+        transportButton(c,285,263,33,3,L'\xE893');
+        c.text(m.muted?L"\xE74F":L"\xE767",36,263,24,33,15,c.ink,2,true);
+        c.text(metric(m.volume),67,263,54,33,12,c.muted,1);
+        c.hit(29,260,90,39,[]{transport(9);});
+        if(m.length>0&&m.length<86400)c.text(duration(int(std::clamp(m.position,0.,m.length))).substr(m.length>=3600?0:3),355,261,76,37,12,c.muted,1,true);
     }else{
-        c.text(deadline?tr(L"Таймер",L"Timer"):alarm?tr(L"Будильник",L"Alarm"):tr(L"Сетевая активность",L"Network activity"),37,190,235,29,17,c.ink,1);
-        c.text(deadline?duration(std::max<time_t>(0,deadline-now)):alarm?formatTime(alarm,L"%H:%M"):data.network.name,274,190,156,29,13,c.muted,1,true);
+        c.text(tr(L"Быстрый таймер",L"Quick timer"),35,177,238,28,17,c.ink,1);
+        c.text(data.network.name,282,179,151,23,12,c.muted,1,true);
+        for(int i=0;i<3;i++){
+            auto n=std::array<int,3>{5,25,45}[i];
+            c.button(number(n)+tr(L" мин",L" min"),34+78.f*i,213,72,37,[n]{
+                if(!deadline&&!pausedSeconds)startCountdown(n*60);else selectPage(1);
+            });
+        }
+        if(networkEnabled&&!data.network.name.empty()){
+            networkGraph(c,286,217,146,33);
+            c.text(L"↓  "+rate(data.network.down),36,263,155,25,13,c.light?0x087a5a:0x69e1bd,1);
+            c.text(L"↑  "+rate(data.network.up),224,263,193,25,13,c.light?0x215c9e:0x8cbeff,1,true);
+        }
     }
-    if(networkEnabled&&!data.network.name.empty()){
-        c.text(L"↓  "+rate(data.network.down),38,233,145,22,13,c.light?0x087a5a:0x69e1bd,1);
-        c.text(L"↑  "+rate(data.network.up),38,257,145,22,13,c.light?0x215c9e:0x8cbeff,1);
-        networkGraph(c,191,237,239,40);
-    }else c.text(tr(L"Нет данных сети",L"Network unavailable"),38,236,370,38,14,c.muted);
 }
 inline void calendarView(Canvas& c){
     tm local{};auto now=time(nullptr);localtime_s(&local,&now);int today=local.tm_mday;

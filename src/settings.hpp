@@ -27,9 +27,12 @@ inline void refresh(){
     shine=get(L"shine",85,100);rounding=std::max(10,get(L"radius",30,44));blur=get(L"blur",1,1);
     speed=std::max(25,get(L"speed",100,200));delayIn=get(L"open",130,2000);delayOut=get(L"close",360,3000);
     saturation=get(L"saturation",95,100);scale=std::max(65,get(L"scale",100,150,true));
-    mode=get(L"visual",1,4);mediaEnabled=get(L"media",1,1,true);autoMusic=get(L"follow",1,1);
+    mode=get(L"visual",1,4);mediaEnabled=get(L"media",1,1,true);autoMusic=get(L"follow",0,1);
     monitoring=get(L"monitor",1,1);games=get(L"gaming",1,1);stats=get(L"stats",1,1);
     interval=std::max(1,get(L"interval",2,10,true));metrics=get(L"metrics",0,2,true);
+    autoFold=get(L"foldTimer",1,1);summaryEnabled=get(L"summary",0,1);
+    quietUntil=cfg.get(L"quietUntil");pausedSeconds=cfg.get(L"pausedSeconds",0,10800);
+    timerSpan=cfg.get(L"timerSpan",get(L"minutes",5,180)*60,10800);
     dnd=get(L"dnd",0,1);quietGame=get(L"quiet",1,1,true);timeout=std::max(1,get(L"timeout",5,30));
     clock12=get(L"12h",0,1);daily=get(L"daily",0,1);minutes=std::max(1,get(L"minutes",5,180));
     alarmMinute=get(L"minute",480,1439);sound=get(L"sound",0,2);deadline=cfg.get(L"deadline");alarm=cfg.get(L"alarm");
@@ -157,11 +160,12 @@ inline void drawSettings(){
         row(tr(L"Доступ Windows",L"Windows access"),noticeMode==1?tr(L"Отключить",L"Disable"):noticeMode<0?tr(L"Нет доступа",L"Unavailable"):tr(L"Запросить",L"Request"),[]{
             if(noticeMode==1){noticeMode=0;cfg.set(L"notifications",0);clearHistory=true;}else requestAccess();
         });
-        toggle(tr(L"Не беспокоить",L"Do not disturb"),L"dnd",dnd);
+        row(tr(L"Не беспокоить",L"Do not disturb"),dnd?tr(L"Вкл.",L"On"):tr(L"Выкл.",L"Off"),[]{quietFor(dnd?0:-1);},dnd);
         toggle(tr(L"Тишина в игре",L"Quiet in games"),L"quiet",quietGame,true);
         range(tr(L"Длительность",L"Duration"),L"timeout",timeout,1,30,1,L" s");
         row(tr(L"Фильтр источников",L"Source filter"),tr(L"Сбросить",L"Reset"),[]{cfg.set(L"blocked",L"");});break;
     case 6:
+        toggle(tr(L"Свернуть при старте",L"Fold on timer start"),L"foldTimer",autoFold);
         toggle(tr(L"Таймер в капсуле",L"Compact timer"),L"timerBlock",timerBlock);
         toggle(tr(L"12-часовой формат",L"12-hour format"),L"12h",clock12);
         range(tr(L"Таймер",L"Timer"),L"minutes",minutes,1,180,1,L" min");

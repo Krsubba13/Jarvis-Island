@@ -82,7 +82,7 @@ struct Cover { std::vector<BYTE> pixels; unsigned color=0x9878ff; };
 struct Media {
     Str title,artist,source,album;
     uint64_t id{},updated{}; unsigned count{};
-    bool playing{},seek{},connected{},manual{},play{},pause{},toggle{},next{},previous{};
+    bool muted{},playing{},seek{},connected{},manual{},play{},pause{},toggle{},next{},previous{};
     double rate=1;
     double position{},length{}; int volume=-1;
     std::shared_ptr<Cover> art;

@@ -51,6 +51,7 @@ inline void drawAudio(Canvas& c,float x,float y,float width,float height,int cou
         }
     }
 }
+#include "routines.hpp"
 #include "activity.hpp"
 inline void drawPlayer(Canvas& c){
     auto& m=data.media;
@@ -73,44 +74,14 @@ inline void drawPlayer(Canvas& c){
     c.box(23,234,124,3,1.5f,c.ink,.16f);
     if(m.volume>=0)c.box(23,234,m.volume*1.24f,3,1.5f,c.accent);
     c.hit(22,225,126,18,[&c]{transport(8,int((c.mx-23)/1.24f));});
-    c.button(L"\xE7F5",22,245,40,40,[]{transport(5);},false,17);
+    c.button(m.muted?L"\xE74F":L"\xE767",22,245,40,40,[]{transport(9);},m.muted,17);
     c.text(metric(m.volume),62,245,47,40,13,c.ink,1,true);
-    c.button(L"\xE995",109,245,40,40,[]{transport(6);},false,17);
+    c.button(L"−",107,245,26,40,[]{transport(5);});
+    c.button(L"+",136,245,26,40,[]{transport(6);});
     c.button(L"\xE892",174,244,42,42,[]{transport(2);},false,17);
     c.button(m.playing?L"\xE769":L"\xE768",224,237,56,56,[]{transport(1);},true,22);
     c.button(L"\xE893",288,244,42,42,[]{transport(3);},false,17);
     c.button((m.manual?tr(L"Вручную",L"Manual"):tr(L"Авто",L"Auto"))+Str(L" · ")+number(m.count),354,245,96,40,[]{transport(4);});
-}
-inline void drawClock(Canvas& c){
-    auto now=time(nullptr);
-    c.text(formatTime(now,clock12?L"%I:%M %p":L"%H:%M:%S"),22,63,213,50,34,c.ink,1);
-    c.text(formatTime(now,L"%d.%m.%Y"),24,109,200,25,15,c.muted);
-    tm date{};localtime_s(&date,&now); int today=date.tm_mday;date.tm_mday=1;date.tm_mon+=monthOffset;date.tm_isdst=-1;
-    auto first=mktime(&date);int start=(date.tm_wday+6)%7;date.tm_mon++;date.tm_mday=0;mktime(&date);
-    c.box(235,66,217,208,20,c.ink,.055f);
-    c.button(L"‹",244,74,30,29,[]{monthOffset=std::max(-120,monthOffset-1);});
-    c.text(formatTime(first,L"%m / %Y"),277,74,132,29,15,c.ink,1,true);
-    c.button(L"›",413,74,30,29,[]{monthOffset=std::min(120,monthOffset+1);});
-    for(int i=0;i<7;i++)c.text(Str(1,tr(L"ПВСЧПСВ",L"MTWTFSS")[i]),245+i*28.f,105,26,23,11,c.muted,1,true);
-    for(int i=0;i<date.tm_mday;i++){
-        float x=245+(i+start)%7*28.f,y=128+(i+start)/7*23.f;
-        if(!monthOffset&&i+1==today)c.box(x,y,26,23,10,c.accent,.36f);
-        c.text(number(i+1),x,y,26,23,12,c.ink,0,true);
-    }
-    c.text(tr(L"ТАЙМЕР",L"TIMER"),24,141,103,23,11,c.accent,1);
-    c.text(duration(deadline?std::max<time_t>(0,deadline-now):minutes*60),23,162,140,38,23,c.ink,1);
-    c.button(deadline?L"\xE71A":L"\xE768",166,159,44,40,[]{
-        deadline=deadline?0:time(nullptr)+minutes*60;cfg.set(L"deadline",deadline);
-    },true,17);
-    c.text(tr(L"СЕКУНДОМЕР",L"STOPWATCH"),24,212,150,22,11,c.accent,1);
-    c.text(duration(watchSaved+(watchStart?now-watchStart:0)),23,235,123,33,20,c.ink,1);
-    c.button(watchStart?L"\xE769":L"\xE768",139,234,34,34,[]{
-        if(watchStart){watchSaved+=time(nullptr)-watchStart;watchStart=0;}else watchStart=time(nullptr);
-    },false,14);
-    c.button(L"\xE72C",180,234,34,34,[]{watchStart=watchSaved=0;},false,14);
-    c.button(ringing?tr(L"Остановить сигнал",L"Dismiss"):alarm?formatTime(alarm,L"%H:%M  ✓"):tr(L"Включить будильник",L"Enable alarm"),22,279,430,30,[]{
-        if(ringing)stopSignal();else if(alarm){alarm=0;cfg.set(L"alarm",0);}else schedule();
-    },ringing||alarm!=0);
 }
 inline void drawSystem(Canvas& c,bool game){
     auto& s=data.system;
@@ -166,6 +137,27 @@ inline void drawNotices(Canvas& c){
 inline int tooltip=-1;
 inline ULONGLONG tooltipSince{};
 inline float shapeRadius(float progress){return 17+(rounding-17)*progress;}
+inline void toolView(Canvas& c){
+    Str names[]={tr(L"Итоги дня",L"Daily summary"),tr(L"Календарь",L"Calendar"),tr(L"Устройства",L"Devices"),
+        tr(L"Сеть",L"Network"),tr(L"Оформление",L"Appearance"),tr(L"Снимок области",L"Screen snip")};
+    for(int i=0;i<6;i++){
+        float x=22+i%2*217.f,y=71+i/2*77.f;
+        c.hit(x,y,211,70,[i]{
+            if(i==0)selectPage(9);
+            if(i==1)selectPage(6);
+            if(i==2)selectPage(7);
+            if(i==3||i==4){section=i==3?15:1;settings();}
+            if(i==5){
+                foldUntilLeave=true;expanded=false;pinned=false;
+                ShellExecuteW(nullptr,L"open",L"ms-screenclip:",nullptr,nullptr,SW_SHOW);
+            }
+        });
+        float amount=c.animate(x,y,inside(c.hits.back().rect,c.mx,c.my));
+        c.box(x,y,211,70,18,c.ink,.065f+.08f*amount);
+        c.text(Str(1,L"\xE9D2\xE787\xE7F8\xE839\xE790\xE722"[i]),x+10,y,40,70,21,c.accent,2,true);
+        c.text(names[i],x+58,y,146,70,14,c.ink,1);
+    }
+}
 inline void drawPanel(){
     auto& c=panel;c.begin(dpi);
     float t=std::clamp(float(spring.x),0.f,1.f);
@@ -179,14 +171,13 @@ inline void drawPanel(){
     }else{
         c.alpha=std::clamp((t-.36f)*1.6f,0.f,1.f);
         // Порядок постоянен. Отключённые модули ведут к собственным настройкам.
-        constexpr int pages[]={5,0,4,6,1,2,3,7,-1,-2};
-        Str labels[]={tr(L"Главная",L"Home"),tr(L"Музыка",L"Music"),tr(L"Уведомления",L"Notifications"),
-            tr(L"Календарь",L"Calendar"),tr(L"Таймеры",L"Timers"),tr(L"Система",L"System"),tr(L"Игры",L"Games"),
-            tr(L"Устройства",L"Devices"),tr(L"Закрепить",L"Pin"),tr(L"Настройки",L"Settings")};
+        constexpr int pages[]={5,0,1,8,4,2,3,10,-1,-2};
+        Str labels[]={tr(L"Главная",L"Home"),tr(L"Музыка",L"Music"),tr(L"Таймеры",L"Timers"),tr(L"Не беспокоить",L"Do not disturb"),
+            tr(L"Уведомления",L"Notifications"),tr(L"Система",L"System"),tr(L"Игры",L"Games"),tr(L"Ещё",L"More"),tr(L"Закрепить",L"Pin"),tr(L"Настройки",L"Settings")};
         int hovered=-1;
         for(int i=0;i<10;i++){
             int index=pages[i];float x=15+43.f*i+(i>=8?13:0);
-            bool active=index==page||(index==-1&&pinned);
+            bool active=index==page||(index==10&&(page==6||page==7||page==9));
             c.hit(x,12,41,35,[index]{
                 if(index==-1){pinned=!pinned;return;}
                 if(index==-2){settings();return;}
@@ -198,17 +189,23 @@ inline void drawPanel(){
             });
             bool over=inside(c.hits.back().rect,c.mx,c.my);if(over)hovered=i;
             float amount=c.animate(x,12,over);
-            c.box(x,12,41,35,17,c.ink,(active?.155f:0.f)+amount*.09f);
-            c.text(Str(1,L"\xE80F\xE8D6\xEA8F\xE787\xE916\xE9D9\xE7FC\xE7F8\xE718\xE713"[i]),x,12+(over&&c.pressed?1.f:0.f),41,35,17,active||over?c.ink:c.muted,2,true);
+            bool marked=(index==-1&&pinned)||(index==8&&dnd)||(index==1&&deadline);
+            float press=over&&c.pressed?1.3f:0.f;
+            c.box(x+1+press,12+press,39-press*2,35-press*2,12,c.ink,active?.97f:.066f+.09f*amount);
+            c.text(Str(1,L"\xE80F\xE8D6\xE916\xE708\xEA8F\xE9D9\xE7FC\xE80A\xE718\xE713"[i]),x,12+press,41,35,16,active?c.base:marked?c.accent:over?c.ink:c.muted,2,true);
+            if(marked&&!active)c.box(x+17,42,7,2,1,c.accent);
             if(index==4&&data.unread)c.box(x+28,17,6,6,3,0xff9459);
         }
         c.line(364,21,364,39,c.ink,1,.16f);
-        c.line(23,57,449,57,c.ink,1,.08f);
+        c.box(219,4,34,2,1,c.ink,.16f);
         if(hovered!=tooltip){tooltip=hovered;tooltipSince=GetTickCount64();}
         float appear=std::clamp(float(fade.x),0.f,1.f);c.alpha*=appear;
         c.target->SetTransform(Matrix3x2F::Translation(0,8*(1-appear)));
         if(page==0)drawPlayer(c);
-        if(page==1)drawClock(c);
+        if(page==1)timeView(c);
+        if(page==8)focusView(c);
+        if(page==9)summaryView(c);
+        if(page==10)toolView(c);
         if(page==2||page==3)drawSystem(c,page==3);
         if(page==4)drawNotices(c);
         if(page==5)homeView(c);
