@@ -9,6 +9,7 @@
 #include <dwrite.h>
 #include <wincodec.h>
 #include <pdh.h>
+#include <pdhmsg.h>
 #include <powrprof.h>
 #include <mmdeviceapi.h>
 #include <endpointvolume.h>
@@ -107,3 +108,4 @@ inline bool listed(Str list, Str name){
     return list.find(name)!=Str::npos;
 }
 }
+

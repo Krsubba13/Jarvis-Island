@@ -1,0 +1,120 @@
+#pragma once
+#include "platform.hpp"
+namespace island::v1 {
+using namespace D2D1;
+using RectF32=D2D1_RECT_F;
+using Action=std::function<void()>;
+struct Hit {RectF32 rect;Action action;};
+inline bool inside(RectF32 r,float x,float y){return x>=r.left && x<r.right && y>=r.top && y<r.bottom;}
+inline com_ptr<ID2D1Factory> factory;
+inline com_ptr<IDWriteFactory> fonts;
+inline unsigned blend(unsigned a,unsigned b,float t){
+    unsigned result=0;
+    for(int i:{0,8,16})result|=unsigned(((a>>i)&255)*(1-t)+((b>>i)&255)*t)<<i;
+    return result;
+}
+struct Canvas {
+    HWND hwnd{}; com_ptr<ID2D1HwndRenderTarget> target;com_ptr<ID2D1SolidColorBrush> brush;
+    std::map<int,com_ptr<IDWriteTextFormat>> styles;
+    com_ptr<ID2D1Bitmap> bitmap; std::shared_ptr<Cover> cached;
+    std::vector<Hit> hits;
+    float w{},h{},mx=-1,my=-1,alpha=1,glow=.8f,radius=24;
+    unsigned ink{},muted{},accent{},base{}; bool pressed{},light{},lite{};
+    int backdrop=-1;
+    // Размеры интерфейса заданы в DIP. Растеризацию текста и привязку
+    // пикселей к монитору выполняет Direct2D с текущим DPI окна.
+    void begin(float dpi){
+        RECT rc{}; GetClientRect(hwnd,&rc);
+        auto size=SizeU(rc.right,rc.bottom);
+        if(!target){
+            winrt::check_hresult(factory->CreateHwndRenderTarget(RenderTargetProperties(
+                D2D1_RENDER_TARGET_TYPE_DEFAULT,PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM,D2D1_ALPHA_MODE_PREMULTIPLIED)),
+                HwndRenderTargetProperties(hwnd,size,D2D1_PRESENT_OPTIONS_IMMEDIATELY),target.put()));
+            target->SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
+            winrt::check_hresult(target->CreateSolidColorBrush(ColorF(0u),brush.put()));
+        }
+        auto old=target->GetPixelSize();
+        if(old.width!=size.width || old.height!=size.height)winrt::check_hresult(target->Resize(size));
+        target->SetDpi(dpi,dpi);w=rc.right*96/dpi;h=rc.bottom*96/dpi;alpha=1;hits.clear();
+        target->BeginDraw();target->Clear(ColorF(0u,0.f));
+    }
+    void reset(){brush=nullptr;bitmap=nullptr;cached.reset();target=nullptr;}
+    void end(){if(FAILED(target->EndDraw()))reset();}
+    ID2D1Brush* color(unsigned rgb,float opacity=1){
+        brush->SetColor(ColorF(rgb,std::clamp(opacity*alpha,0.f,1.f)));return brush.get();
+    }
+    void box(float x,float y,float width,float height,float r,unsigned rgb,float opacity=1,bool outline=false){
+        auto shape=RoundedRect(RectF(x,y,x+width,y+height),r,r);
+        if(outline)target->DrawRoundedRectangle(shape,color(rgb,opacity));
+        else target->FillRoundedRectangle(shape,color(rgb,opacity));
+    }
+    void line(float x,float y,float a,float b,unsigned rgb,float thickness=1,float opacity=1){
+        target->DrawLine(Point2F(x,y),Point2F(a,b),color(rgb,opacity),thickness);
+    }
+    void text(Str value,float x,float y,float width,float height,int size,unsigned rgb,int mode=0,bool center=false){
+        if(value.empty()||width<1)return;
+        auto& style=styles[size*10+mode*2+center];
+        if(!style){
+            winrt::check_hresult(fonts->CreateTextFormat(mode==2?L"Segoe Fluent Icons":L"Segoe UI Variable",nullptr,
+                mode==1?DWRITE_FONT_WEIGHT_SEMI_BOLD:DWRITE_FONT_WEIGHT_NORMAL,DWRITE_FONT_STYLE_NORMAL,
+                DWRITE_FONT_STRETCH_NORMAL,float(size),L"",style.put()));
+            style->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
+            style->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
+            if(center)style->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
+            DWRITE_TRIMMING trim{DWRITE_TRIMMING_GRANULARITY_CHARACTER};
+            com_ptr<IDWriteInlineObject> dots;
+            fonts->CreateEllipsisTrimmingSign(style.get(),dots.put());style->SetTrimming(&trim,dots.get());
+        }
+        target->DrawText(value.data(),UINT(value.size()),style.get(),RectF(x,y,x+width,y+height),color(rgb),D2D1_DRAW_TEXT_OPTIONS_CLIP);
+    }
+    void flare(float x,float y,float rx,float ry,unsigned rgb,float opacity){
+        if(lite)return;
+        D2D1_GRADIENT_STOP stops[]={{0,ColorF(rgb,opacity*glow)},{1,ColorF(rgb,0.f)}};
+        com_ptr<ID2D1GradientStopCollection> collection;
+        com_ptr<ID2D1RadialGradientBrush> gradient;
+        if(SUCCEEDED(target->CreateGradientStopCollection(stops,2,collection.put())) &&
+           SUCCEEDED(target->CreateRadialGradientBrush(RadialGradientBrushProperties(Point2F(x,y),Point2F(),rx,ry),collection.get(),gradient.put())))
+            target->FillEllipse(Ellipse(Point2F(x,y),rx,ry),gradient.get());
+    }
+    void glass(int theme,unsigned tint,float opacity,bool blur){
+        light=theme==0; ink=light?0x171933:0xf9f8ff;muted=light?0x515371:0xc2c3dc;
+        base=light?0xf7f8ff:theme==2?0x211638:0x10121e;
+        accent=blend(tint,light?0x311264:0xe4dfff,light?.44f:.36f);
+        int effect=blur&&!lite?3:1;
+        if(backdrop!=effect){
+            MARGINS margins{-1,-1,-1,-1};DwmExtendFrameIntoClientArea(hwnd,&margins);
+            DwmSetWindowAttribute(hwnd,DWMWA_SYSTEMBACKDROP_TYPE,&effect,sizeof(effect));backdrop=effect;
+        }
+        box(0,0,w,h,radius,base,opacity);
+        flare(w*.12f,0,w*.76f,h*1.1f,tint,.49f);
+        flare(w*.97f,h,w*.55f,h*.93f,0x528fea,.29f);
+        flare(w*.3f,-h*.19f,w*.58f,h*.46f,0xffffff,.19f);
+        box(.6f,.6f,w-1.2f,h-1.2f,radius,0xffffff,.36f,true);
+        box(2,2,w-4,h-4,std::max(1.f,radius-2),0xffffff,.08f,true);
+    }
+    void hit(float x,float y,float width,float height,Action action){hits.push_back({RectF(x,y,x+width,y+height),action});}
+    void button(Str title,float x,float y,float width,float height,Action action,bool active=false,int icon=0){
+        hit(x,y,width,height,action);bool over=inside(hits.back().rect,mx,my);
+        float offset=pressed&&over?1.f:0.f;
+        box(x+offset,y+offset,width-2*offset,height-2*offset,std::min(height/2,13.f),active?accent:ink,active?.23f:over?.16f:.055f);
+        if(over||active)box(x+.5f,y+.5f,width-1,height-1,std::min(height/2,13.f),active?accent:ink,.23f,true);
+        text(title,x+3,y+offset,width-6,height,icon?icon:13,active?accent:ink,icon?2:1,true);
+    }
+    void cover(const std::shared_ptr<Cover>& art,float x,float y,float side){
+        if(!art){
+            box(x,y,side,side,side*.26f,accent,.2f);
+            text(L"\xE8D6",x,y,side,side,int(side*.46f),accent,2,true);return;
+        }
+        if(cached!=art){
+            bitmap=nullptr;
+            winrt::check_hresult(target->CreateBitmap(SizeU(160,160),art->pixels.data(),640,
+                BitmapProperties(PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM,D2D1_ALPHA_MODE_PREMULTIPLIED)),bitmap.put()));
+            cached=art;
+        }
+        com_ptr<ID2D1RoundedRectangleGeometry> mask;
+        winrt::check_hresult(factory->CreateRoundedRectangleGeometry(RoundedRect(RectF(x,y,x+side,y+side),side*.23f,side*.23f),mask.put()));
+        target->PushLayer(LayerParameters(InfiniteRect(),mask.get()),nullptr);
+        target->DrawBitmap(bitmap.get(),RectF(x,y,x+side,y+side),alpha);target->PopLayer();
+    }
+};
+}
