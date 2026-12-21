@@ -1,4 +1,194 @@
 #include "monitor.hpp"
 #include "media.hpp"
 #include "notifications.hpp"
-int WINAPI wWinMain(HINSTANCE,HINSTANCE,PWSTR,int){return 0;}
+#include "settings.hpp"
+#include <windowsx.h>
+#include <shellscalingapi.h>
+namespace island::v1 {
+inline bool hovering{},hideFull{},occluded{};
+inline ULONGLONG hoverChanged{};
+inline int refreshRate=60;
+inline NOTIFYICONDATAW tray{};
+inline void displays(){
+    monitors.clear();
+    EnumDisplayMonitors(nullptr,nullptr,[](HMONITOR, HDC, LPRECT rect,LPARAM)->BOOL{
+        if(!rect->left&&!rect->top)monitors.insert(monitors.begin(),*rect);
+        else monitors.push_back(*rect);return TRUE;
+    },0);
+    if(monitors.empty())monitors.push_back({0,0,GetSystemMetrics(0),GetSystemMetrics(1)});
+    DWORD color=0;BOOL opaque=0;DwmGetColorizationColor(&color,&opaque);systemTint=color&0xffffff;
+}
+inline void setPass(bool enabled){
+    pass=enabled;
+    auto style=GetWindowLongPtrW(panel.hwnd,GWL_EXSTYLE);
+    auto mask=WS_EX_TRANSPARENT|WS_EX_LAYERED;
+    SetWindowLongPtrW(panel.hwnd,GWL_EXSTYLE,pass?style|mask:style&~LONG_PTR(mask));
+    if(pass)SetLayeredWindowAttributes(panel.hwnd,0,255,LWA_ALPHA);
+    panel.reset();++generation;
+}
+inline void settings(){
+    auto w=prefs.hwnd;
+    if(!IsWindowVisible(w)){
+        auto r=monitors[monitorIndex%monitors.size()];
+        UINT dx=96,dy=96;GetDpiForMonitor(MonitorFromRect(&r,2),MDT_EFFECTIVE_DPI,&dx,&dy);
+        int width=MulDiv(792,dx,96),height=MulDiv(640,dy,96);
+        SetWindowPos(w,HWND_TOP,(r.right+r.left-width)/2,(r.bottom+r.top-height)/2,width,height,SWP_SHOWWINDOW);
+        SetWindowRgn(w,CreateRoundRectRgn(0,0,width+1,height+1,48,48),TRUE);
+    }
+    SetForegroundWindow(w);InvalidateRect(w,nullptr,FALSE);
+}
+inline void arrange(){
+    auto r=monitors[monitorIndex%monitors.size()];
+    float t=float(std::clamp(spring.x,0.,1.));
+    float factor=dpi/96;
+    int width=int((232+240*t)*factor+.5f),height=int((44+278*t)*factor+.5f);
+    int x=position%3==0?r.left+14:position%3==1?(r.left+r.right-width)/2:r.right-width-14;
+    int y=position<3?r.top+12:r.bottom-height-12;
+    int radius=int(std::min(height, int(2*rounding*factor)));
+    static RECT previous{};static int lastRadius{};
+    RECT next{x,y,x+width,y+height};
+    if(!EqualRect(&next,&previous)||radius!=lastRadius){
+        SetWindowPos(panel.hwnd,HWND_TOPMOST,x,y,width,height,SWP_NOACTIVATE|SWP_NOREDRAW);
+        SetWindowRgn(panel.hwnd,CreateRoundRectRgn(0,0,width+1,height+1,radius,radius),FALSE);
+        previous=next;lastRadius=radius;
+    }
+}
+// Опрос входа замедлен в покое. Во время движения используется отдельный
+// высокоточный таймер, частота выбирается по активному дисплею.
+inline int tick(){
+    static auto previous=std::chrono::steady_clock::now();
+    static ULONGLONG sample{},lastDraw{};
+    static unsigned seen=0;static time_t clock{};
+    auto now=std::chrono::steady_clock::now();auto ms=GetTickCount64();auto seconds=time(nullptr);
+    double dt=std::chrono::duration<double>(now-previous).count();previous=now;
+    bool dirty=clock!=seconds || generation!=seen;clock=seconds;seen=generation;
+    if(deadline && seconds>=deadline){deadline=0;cfg.set(L"deadline",0);signal();}
+    if(alarm&&seconds>=alarm){alarm=daily?nextAlarm(seconds,alarmMinute):0;cfg.set(L"alarm",alarm);signal();}
+    if(ringing && seconds>=popupUntil)stopSignal();
+    if(ms-sample>=250 || visual || dirty){
+        bool playing=data.media.playing;int unread=data.unread;
+        {std::lock_guard lock(mutex);data=shared;}
+        if(gameView!=data.system.game || (gameView&&profile!=data.system.app)){
+            gameView=data.system.game;profile=gameView?data.system.app:L"";refresh();selectPage(gameView?3:mediaEnabled&&data.media.playing?0:1);dirty=true;
+        }
+        if(!ringing && !dnd && !(gameView&&quietGame) && data.unread>unread){
+            selectPage(4);popupUntil=seconds+timeout;noticeIndex=0;
+        }else if(!playing&&data.media.playing&&mediaEnabled&&autoMusic&&!gameView&&!ringing)selectPage(0);
+        sample=ms;
+    }
+    if(dirty){
+        auto r=monitors[monitorIndex%monitors.size()];
+        HMONITOR display=MonitorFromRect(&r,2);UINT dx=96,dy=96;
+        GetDpiForMonitor(display,MDT_EFFECTIVE_DPI,&dx,&dy);
+        dpi=std::min({dx*scale/100.f,(r.right-r.left-30)*96.f/472,(r.bottom-r.top-30)*96.f/322});
+        MONITORINFOEXW info{};info.cbSize=sizeof(info);GetMonitorInfoW(display,&info);
+        DEVMODEW dm{};dm.dmSize=sizeof(dm);
+        if(EnumDisplaySettingsW(info.szDevice,ENUM_CURRENT_SETTINGS,&dm))refreshRate=std::clamp(int(dm.dmDisplayFrequency),60,360);
+        hideFull=cfg.get(L"hideFull",1)&&data.system.full&&!gameView&&MonitorFromWindow(GetForegroundWindow(),2)==display;
+    }
+    bool invisible=hidden||hideFull;
+    if(occluded!=invisible){occluded=invisible;ShowWindow(panel.hwnd,invisible?SW_HIDE:SW_SHOWNOACTIVATE);dirty=true;}
+    if(invisible){visual=0;return 160;}
+    POINT cursor{};GetCursorPos(&cursor);
+    bool over=!pass && WindowFromPoint(cursor)==panel.hwnd;
+    if(over!=hovering){hovering=over;hoverChanged=ms;if(!over){panel.mx=panel.my=-1;dirty=true;}}
+    if(ms-hoverChanged>=ULONGLONG(over?delayIn:delayOut))expanded=over;
+    bool open=expanded||pinned||popupUntil>seconds;
+    bool moving=spring.step(open,dt,speed/100.);
+    moving=fade.step(1,dt,1.35)||moving;
+    visual=mediaEnabled&&data.media.playing&&page==0&&(!lite||open)?mode:0;
+    if(dirty||moving||visual||ms-lastDraw>500){
+        arrange();InvalidateRect(panel.hwnd,nullptr,FALSE);UpdateWindow(panel.hwnd);lastDraw=ms;
+    }
+    return moving?(lite?25:std::max(2,1000/refreshRate)):visual?33:50;
+}
+LRESULT CALLBACK procedure(HWND w,UINT msg,WPARAM key,LPARAM param){
+    bool main=w==panel.hwnd;auto& c=main?panel:prefs;
+    switch(msg){
+    case WM_MOUSEACTIVATE:if(main)return MA_NOACTIVATE;break;
+    case WM_ERASEBKGND:return 1;
+    case WM_PAINT:{
+        PAINTSTRUCT ps{};BeginPaint(w,&ps);
+        if(c.hwnd==w)try{if(main)drawPanel();else drawSettings();}catch(...){log("paint failure");c.reset();}
+        EndPaint(w,&ps);return 0;}
+    case WM_MOUSEMOVE:case WM_LBUTTONDOWN:case WM_LBUTTONUP:{
+        float factor=96/(main?dpi:GetDpiForWindow(w)*1.f);
+        c.mx=GET_X_LPARAM(param)*factor;c.my=GET_Y_LPARAM(param)*factor;
+        if(msg==WM_LBUTTONDOWN){
+            if(!main && c.my<48 && c.mx<719){SendMessageW(w,WM_NCLBUTTONDOWN,HTCAPTION,0);return 0;}
+            c.pressed=true;SetCapture(w);
+        }
+        if(msg==WM_LBUTTONUP&&c.pressed){
+            ReleaseCapture();c.pressed=false;
+            Action action;
+            for(auto& hit:c.hits)if(inside(hit.rect,c.mx,c.my))action=hit.action;
+            if(action)action();else if(main&&spring.x<.5)pinned=true;
+        }
+        InvalidateRect(w,nullptr,FALSE);return 0;}
+    case WM_RBUTTONUP:if(main)settings();return 0;
+    case WM_HOTKEY:
+        if(key==1)hidden=!hidden;
+        if(key==2)setPass(!pass);
+        if(key==3)settings();
+        if(key==4)pinned=!pinned;
+        return 0;
+    case WM_KEYDOWN:if(key==VK_ESCAPE&&!main)ShowWindow(w,SW_HIDE);return 0;
+    case WM_APP+1:
+        if(param==WM_LBUTTONUP)settings();
+        if(param==WM_RBUTTONUP){hidden=false;setPass(false);pinned=!pinned;}
+        return 0;
+    case WM_DISPLAYCHANGE:case WM_DWMCOLORIZATIONCOLORCHANGED:displays();refresh();return 0;
+    case WM_DPICHANGED:
+        if(!main){auto r=reinterpret_cast<RECT*>(param);SetWindowPos(w,nullptr,r->left,r->top,r->right-r->left,r->bottom-r->top,SWP_NOZORDER|SWP_NOACTIVATE);
+            SetWindowRgn(w,CreateRoundRectRgn(0,0,r->right-r->left+1,r->bottom-r->top+1,48,48),TRUE);}
+        ++generation;return 0;
+    case WM_CLOSE:if(main)PostQuitMessage(0);else ShowWindow(w,SW_HIDE);return 0;
+    }
+    return DefWindowProcW(w,msg,key,param);
+}
+int run(HINSTANCE instance){
+    SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+    winrt::init_apartment(winrt::apartment_type::single_threaded);
+    PWSTR local=nullptr;winrt::check_hresult(SHGetKnownFolderPath(FOLDERID_LocalAppData,0,nullptr,&local));
+    home=fs::path(local)/L"JarvisIsland";CoTaskMemFree(local);
+    fs::create_directories(home);cfg.file=home/L"settings.ini";createProfile(cfg.file);cfg.set(L"schema",1);
+    if(cfg.read(L"games").empty())cfg.set(L"games",L"FortniteClient-Win64-Shipping.exe;cs2.exe;dota2.exe;GTA5.exe;RocketLeague.exe");
+    noticeMode=int(cfg.get(L"notifications",0,1));
+    displays();
+    winrt::check_hresult(D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED,factory.put()));
+    winrt::check_hresult(DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED,__uuidof(IDWriteFactory),reinterpret_cast<IUnknown**>(fonts.put_void())));
+    WNDCLASSW wc{};wc.hInstance=instance;wc.hIcon=LoadIconW(instance,MAKEINTRESOURCEW(1));
+    wc.hCursor=LoadCursorW(nullptr,IDC_ARROW);wc.lpfnWndProc=procedure;wc.lpszClassName=L"JarvisIsland.v1";
+    if(!RegisterClassW(&wc))return 2;
+    panel.hwnd=CreateWindowExW(WS_EX_TOPMOST|WS_EX_NOACTIVATE|WS_EX_TOOLWINDOW,wc.lpszClassName,L"Jarvis Island",WS_POPUP,0,0,232,44,nullptr,nullptr,instance,nullptr);
+    prefs.hwnd=CreateWindowExW(WS_EX_APPWINDOW,wc.lpszClassName,L"Jarvis Island Settings",WS_POPUP,0,0,792,640,nullptr,nullptr,instance,nullptr);
+    if(!panel.hwnd||!prefs.hwnd)return 3;
+    refresh();selectPage(1);arrange();ShowWindow(panel.hwnd,SW_SHOWNOACTIVATE);
+    tray.cbSize=sizeof(tray);tray.hWnd=panel.hwnd;tray.uID=1;tray.uFlags=NIF_ICON|NIF_MESSAGE|NIF_TIP;
+    tray.uCallbackMessage=WM_APP+1;tray.hIcon=wc.hIcon;wcscpy_s(tray.szTip,L"Jarvis Island");Shell_NotifyIconW(NIM_ADD,&tray);
+    for(int i=0;i<3;i++)if(!RegisterHotKey(panel.hwnd,i+2,MOD_CONTROL|MOD_ALT|MOD_NOREPEAT,L"PSU"[i]))log("hotkey unavailable");
+    std::jthread monitor(monitorLoop),media(mediaLoop),audio(loopback),notices(noticeLoop);
+    auto timer=CreateWaitableTimerExW(nullptr,nullptr,CREATE_WAITABLE_TIMER_HIGH_RESOLUTION,TIMER_ALL_ACCESS);
+    bool running=true;
+    while(running){
+        MSG message{};
+        while(PeekMessageW(&message,nullptr,0,0,PM_REMOVE)){
+            if(message.message==WM_QUIT){running=false;break;}
+            TranslateMessage(&message);DispatchMessageW(&message);
+        }
+        int delay=tick();LARGE_INTEGER due{};due.QuadPart=-10000LL*delay;
+        if(timer)SetWaitableTimer(timer,&due,0,nullptr,nullptr,FALSE);
+        MsgWaitForMultipleObjectsEx(timer?1:0,&timer,delay+2,QS_ALLINPUT,MWMO_INPUTAVAILABLE);
+    }
+    monitor.request_stop();media.request_stop();audio.request_stop();notices.request_stop();
+    if(timer)CloseHandle(timer);Shell_NotifyIconW(NIM_DELETE,&tray);stopSignal();
+    panel.reset();prefs.reset();DestroyWindow(prefs.hwnd);DestroyWindow(panel.hwnd);return 0;
+}
+}
+int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR,int){
+    auto guard=CreateMutexW(nullptr,FALSE,L"Local\\JarvisIsland.v1");
+    if(!guard || GetLastError()==ERROR_ALREADY_EXISTS)return 0;
+    int result=1;
+    try{result=island::v1::run(instance);}catch(...){island::v1::log("startup failure");}
+    CloseHandle(guard);return result;
+}

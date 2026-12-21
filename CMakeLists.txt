@@ -7,7 +7,8 @@ add_compile_options("$<$<COMPILE_LANGUAGE:CXX>:/utf-8;/W4;/permissive-;/EHsc;/gu
 add_link_options(/guard:cf /DYNAMICBASE /NXCOMPAT)
 add_compile_definitions(UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN ISLAND_VERSION=L"${PROJECT_VERSION}")
 add_executable(JarvisIsland WIN32 src/main.cpp src/resources.rc)
-target_link_libraries(JarvisIsland PRIVATE d2d1 dwrite dwmapi windowsapp windowscodecs pdh powrprof iphlpapi winmm comdlg32 shell32 advapi32 ole32)
+target_link_libraries(JarvisIsland PRIVATE shcore d2d1 dwrite dwmapi windowsapp windowscodecs pdh powrprof iphlpapi winmm comdlg32 shell32 advapi32 ole32)
 enable_testing()
 add_executable(IslandTests tests/core.cpp)
 add_test(NAME Core COMMAND IslandTests)
+
