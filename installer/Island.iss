@@ -43,6 +43,44 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 [Run]
 Filename: "{app}\JarvisIsland.exe"; Description: "{cm:LaunchProgram,Jarvis Island}"; Flags: nowait postinstall skipifsilent
 [Code]
+var
+  Previous, Destination: String;
+  HasPrevious, Committed: Boolean;
+
+// Сохраняем только целевой EXE. Профиль пользователя не входит в пакет.
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  Result := '';
+  Destination := ExpandConstant('{app}\JarvisIsland.exe');
+  Previous := ExpandConstant('{tmp}\Island.previous');
+  HasPrevious := False;
+  if FileExists(Destination) then begin
+    if not FileCopy(Destination, Previous, False) then begin
+      Result := 'Jarvis Island: backup failed';
+      exit;
+    end;
+    HasPrevious := GetSHA256OfFile(Destination) = GetSHA256OfFile(Previous);
+    if not HasPrevious then Result := 'Jarvis Island: invalid backup';
+  end;
+end;
+
+procedure CurStepChanged(Step: TSetupStep);
+begin
+  if Step = ssPostInstall then begin
+    if Lowercase(GetSHA256OfFile(Destination)) <> Lowercase('{#GetSHA256OfFile("..\build\Release\JarvisIsland.exe")}') then
+      RaiseException('Jarvis Island: installed payload check failed');
+    Committed := True;
+  end;
+end;
+
+procedure DeinitializeSetup();
+begin
+  if HasPrevious and not Committed and FileExists(Previous) then begin
+    if not FileCopy(Previous, Destination, False) then Log('Could not restore previous EXE')
+    else Log('Restored previous EXE');
+  end;
+end;
+
 procedure CurUninstallStepChanged(Step: TUninstallStep);
 var
   Folder: String;
