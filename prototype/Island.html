@@ -187,6 +187,62 @@ button:disabled,input:disabled{opacity:.5;cursor:default}
 @keyframes shake{20%,60%{transform:rotate(-15deg)}40%,80%{transform:rotate(12deg)}}
 footer{gap:2px}footer button{padding:8px}footer span{padding:0 5px}
 @media(max-width:415px){.settings .line span{font-size:12px}.settings .card{padding:8px}.settings .line output{font-size:11px}.meters.gauges svg{width:38px}}
+/* Часы и датчики сохраняют читаемость в компактной строке. */
+.splitTime,.railTime,.pixelTime,.sunTime{font:600 36px/1.1 var(--clockfont);font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.04em}
+.splitTime b{color:var(--a)}.splitTime i{font-style:normal;color:var(--muted);font-size:.65em}
+.railTime{font-weight:300;letter-spacing:.015em}.railTime:after{content:'';display:block;margin-top:3px;height:3px;border-radius:4px;background:linear-gradient(to right,var(--a) var(--minute),var(--hair) var(--minute))}
+.pixelTime{display:flex;align-items:center;color:var(--a);gap:.12em;font-size:33px}
+.pixelTime svg{height:1.04em;width:auto;filter:drop-shadow(0 0 4px color-mix(in srgb,var(--a) 25%,transparent))}
+.pixelTime small{font-size:.43em}.sunTime{display:flex;align-items:center;gap:.22em;font-size:31px}
+.sunTime svg{width:1.33em;height:1.33em}
+#mini [data-custom]{font-size:14px}#mini .pixelTime{font-size:16px}
+#mini .face{flex:none}
+.meters.cells,.meters.flasks,.meters.beads,.meters.needles{gap:7px}
+.meter .value{display:block;color:var(--c);font-size:12px}
+.cells .meter i{display:grid;grid-template-columns:repeat(5,5px);gap:2px;margin:0 auto 4px;width:max-content}
+.cells u{height:5px;border-radius:1px}
+.flasks .meter i{display:block;position:relative;overflow:hidden;border-radius:13px;width:39px;height:41px;margin-bottom:4px;background:var(--hair)}
+.flasks i:before{content:'';position:absolute;inset:auto 0 0;height:var(--v);background:linear-gradient(var(--c),transparent 200%);opacity:.62}
+.flasks b{position:absolute;inset:0;display:grid;place-items:center;color:var(--headerInk);font:600 13px 'Segoe UI'}
+.meters.beads{flex-direction:column;gap:4px}.beads .meter{display:grid;grid-template-columns:34px 1fr 30px;gap:4px;align-items:center;text-align:left}
+.beads i{display:flex;gap:3px}.beads u{width:6px;height:6px;border-radius:50%}
+.needles svg{display:block;width:43px;height:27px}
+#mini .gameStrip,.gameStrip{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;font:600 13px 'Segoe UI',sans-serif;white-space:nowrap;padding:6px 12px;border-radius:20px}
+.gameStrip.skin0{background:#1b070e;color:#ff7575}
+.gameStrip small{color:inherit;opacity:.78;font-size:10px;font-weight:600;letter-spacing:.02em}
+.gameStrip span{display:inline-flex;align-items:baseline;gap:4px}.gameStrip span+span{border-left:1px solid #8e9ba450;padding-left:9px}
+.metricPicker{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
+.metricPicker button{padding:6px 9px;border-radius:10px;font-size:12px}
+.metricPicker button[aria-pressed=true]{color:var(--a);background:color-mix(in srgb,var(--a) 13%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--a) 30%,transparent)}
+.metricSample{display:flex;justify-content:center;align-items:center;min-height:44px;background:var(--card);border-radius:16px;margin:6px 0 4px;padding:4px}
+#mini .gameStrip{flex-wrap:nowrap;padding:5px 9px;font-size:12px;animation:enter .35s both}
+#mini .gameStrip small{font-size:10px}
+#mini.gameOnly .track{display:none}
+#mini.gameOnly{padding-inline:6px;gap:5px}
+@media(max-width:390px){#mini .gameStrip{font-size:11px;gap:5px}#mini .gameStrip span+span{padding-left:5px}}
+/* Общая палитра темы управляет всеми тремя сигналами. */
+#hud{--signal:var(--a);color:var(--headerInk);background:linear-gradient(115deg,color-mix(in srgb,var(--a) 14%,var(--header)),var(--header) 75%);box-shadow:inset 0 0 0 1px var(--hair);transition-duration:calc(.21s * var(--s))}
+#hud[data-kind=mute]{--signal:color-mix(in srgb,var(--a) 35%,#ff647f)}
+#hud .level{background:color-mix(in srgb,currentColor 18%,transparent)}#hud .level i{transition-duration:calc(.24s * var(--s));transition-timing-function:var(--curve)}
+#hud .keycap{color:var(--signal);border-color:color-mix(in srgb,var(--signal) 45%,transparent);box-shadow:0 2px color-mix(in srgb,var(--signal) 36%,transparent)}
+#hud .from{color:var(--muted)}
+#hud .arrival,#hud .keycap,#hud svg{animation-duration:calc(.42s * var(--s))}
+[data-fx=glow] #hud .level i{background:linear-gradient(90deg,color-mix(in srgb,var(--signal),#8d70ff),var(--signal))}
+[data-fx=glow] #hud .level,[data-fx=glow] #hud .keycap{box-shadow:0 0 12px color-mix(in srgb,var(--signal) 45%,transparent)}
+[data-fx=glow] #hud .arrival,[data-fx=glow] #hud svg{filter:drop-shadow(0 0 5px var(--signal))}
+[data-fx=glow] #hud .arrival{animation-name:bloom}
+[data-fx=steps] #hud .level{height:12px;border-radius:2px;mask-image:repeating-linear-gradient(90deg,#000 0 4px,transparent 4px 7px)}
+[data-fx=steps] #hud .level i{transition-timing-function:steps(20)}
+[data-fx=steps] #hud .keycap{border-radius:3px;box-shadow:none}
+[data-fx=steps] #hud strong{font-family:Consolas,monospace}
+[data-fx=steps] #hud .arrival,[data-fx=steps] #hud .ripple{animation-name:scanIn}
+[data-fx=glass] #hud{background:linear-gradient(140deg,color-mix(in srgb,var(--a) 19%,var(--header)),var(--header) 55%);box-shadow:inset 0 1px 2px #ffffff57}
+[data-fx=glass] #hud .level{height:8px}
+[data-fx=glass] #hud .keycap{background:var(--signal);color:var(--header);border-radius:18px}
+[data-fx=glass] #hud .arrival,[data-fx=glass] #hud .ripple{animation-name:floatIn}
+@keyframes bloom{from{opacity:0;transform:scale(.75)}65%{transform:scale(1.09)}to{opacity:1;transform:none}}
+@keyframes scanIn{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+@keyframes floatIn{from{opacity:0;transform:translateX(-11px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <body>
@@ -224,7 +280,7 @@ const labels={design:'Дизайн',collapse:'Свернуть',shuffle:'В сл
 const icon=k=>'<svg viewBox="0 0 24 24" fill="'+(['prev','next','pause','play'].includes(k)?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>';
 const btn=(a,t,c='')=>'<button data-a="'+a+'" class="'+c+'">'+t+'</button>';
 const ib=(a,k=a,c='icon')=>'<button data-a="'+a+'" title="'+labels[k]+'" aria-label="'+labels[k]+'" class="'+c+'">'+icon(k)+'</button>';
-const s={page:'home',last:'home',open:true,pin:false,auto:true,session:true,playing:true,track:0,volume:64,progress:53,drawer:"",shuffle:false,repeat:true,favorites:new Set(),traffic:false,net:true,game:false,device:false,note:false,quiet:false,detail:false,theme:0,delay:1000,enter:150,speed:100,bounce:35,opacity:95,radius:32,meters:true,cpuLoad:true,gpuLoad:true,ramLoad:true,vramLoad:false,shape:0,side:1,edge:0,clockType:0,font:0,uiFont:0,twelve:false,seconds:false,tool:'timer',watchStart:0,watchSaved:0,sec:0,paused:0,skin:1,gaming:false,rest:0,block:0,backdrop:1,paper:'',ink:'',photo:'',breakAt:0,due:false,month:0,brightness:68,contrast:52,speaker:38,limit:100,minutes:5,until:0,adapter:0,source:0};
+const s={page:'home',last:'home',open:true,pin:false,auto:true,session:true,playing:true,track:0,volume:64,progress:53,drawer:"",shuffle:false,repeat:true,favorites:new Set(),traffic:false,net:true,game:false,device:false,note:false,quiet:false,detail:false,theme:0,delay:1000,enter:150,speed:100,bounce:35,opacity:95,radius:32,meters:true,cpuLoad:true,gpuLoad:true,ramLoad:true,vramLoad:false,shape:0,side:1,edge:0,clockType:0,font:0,uiFont:0,twelve:false,seconds:false,tool:'timer',watchStart:0,watchSaved:0,sec:0,paused:0,skin:1,gaming:false,metrics:new Set(['fps','gpuTemp','cpuTemp']),rest:0,block:0,backdrop:1,paper:'',ink:'',photo:'',breakAt:0,due:false,month:0,brightness:68,contrast:52,speaker:38,limit:100,minutes:5,until:0,adapter:0,source:0};
 const tracks=[['GET OUT OF MY HEAD','Red Leather',198],['Тихий океан','Волна',238],['После дождя','Ближний космос',216]];
 const art=()=>'<div class="art" style="filter:hue-rotate('+s.track*83+'deg)"></div>';
 const timecode=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
@@ -248,7 +304,7 @@ const palettes=[
  ['Ice','#a9ecff','10,65,112'],['Ruby','#ff9191','49,12,17'],['Mint','#7af4d1','8,58,56'],
  ['Indigo','#afbdff','27,30,95'],['Rose','#ff99cb','58,14,42'],['Plum','#dfadff','53,23,73']
 ];
-const fonts=['Segoe UI','Consolas','Georgia','Arial','Bahnschrift','Trebuchet MS'];
+const fonts=['Segoe UI','Consolas','Georgia','Arial','Bahnschrift','Trebuchet MS','Cascadia Mono','Calibri','Cambria','Candara','Century Gothic','Corbel','Courier New','Franklin Gothic Book','Lucida Console','Tahoma','Times New Roman','Verdana'];
 const clock=()=>new Date().toLocaleTimeString(s.twelve?'en-US':'ru-RU',{hour:'2-digit',minute:'2-digit',second:s.seconds?'2-digit':undefined,hour12:s.twelve});
 function analog(){
  const t=new Date(),m=t.getMinutes()+t.getSeconds()/60;
@@ -259,8 +315,34 @@ function analog(){
  (s.seconds?hand(t.getSeconds()*6,23,1,'var(--a)'):'')+'<circle r="2" fill="var(--a)"/></svg>';
 }
 // Обновляются только изменившиеся цифры, поэтому плитки не мигают на каждом тике.
+// Семисегментные цифры отрисованы линиями без загрузки внешнего шрифта.
+function digitFace(text){
+ const masks=[63,6,91,79,102,109,125,7,127,111];
+ const paths=['M3 2H13','M14 4V13','M14 17V26','M3 28H13','M2 17V26','M2 4V13','M3 15H13'];
+ return [...text].map(ch=>ch===':'?'<svg viewBox="0 0 5 30" fill="currentColor"><circle cx="2.5" cy="9" r="1.7"/><circle cx="2.5" cy="21" r="1.7"/></svg>':
+ '<svg viewBox="0 0 16 30" stroke-width="2.7" stroke-linecap="round" stroke="currentColor">'+
+ paths.map((d,i)=>'<path d="'+d+'" opacity="'+(masks[+ch]&(1<<i)?1:.12)+'"/>').join('')+'</svg>').join('');
+}
+function drawExtraClock(el,time,period){
+ const value=time.join(':');
+ if(el.dataset.display===value+period)return;
+ el.dataset.display=value+period;el.setAttribute('aria-label',clock());
+ const suffix=period?'<small> '+period+'</small>':'';
+ if(s.clockType===6)el.innerHTML='<b>'+time[0]+'</b><i> : </i>'+time.slice(1).join(':')+suffix;
+ if(s.clockType===7){
+  el.innerHTML=value+suffix;
+  el.style.setProperty('--minute',(Number(time[1])+Number(time[2]||0)/60)*100/60+'%');
+ }
+ if(s.clockType===8)el.innerHTML=digitFace(value)+suffix;
+ if(s.clockType===9){
+  const hour=new Date().getHours(),day=hour>=6&&hour<18;
+  el.innerHTML='<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="var(--a)" opacity=".14"/>'+
+  (day?'<circle fill="var(--a)" cx="20" cy="20" r="7"/>'+Array.from({length:8},(_,i)=>'<path transform="rotate('+45*i+' 20 20)" stroke="var(--a)" stroke-width="2" d="M20 6v4"/>').join(''):'<path fill="var(--a)" d="M22 8a12 12 0 1 0 10 16A11 11 0 0 1 22 8"/>')+'</svg><span>'+value+suffix+'</span>';
+ }
+}
 function refreshFace(el){
  const value=clock(),parts=value.split(' '),time=parts[0].split(':');
+ if(s.clockType>=6)return drawExtraClock(el,time,parts[1]||'');
  if(s.clockType===3){
   if(el.childElementCount===0)el.innerHTML=time.map(()=>'<b></b>').join(':')+(parts[1]?'<em></em>':'');
   if(parts[1])el.querySelector('em').textContent=parts[1];
@@ -277,7 +359,7 @@ function refreshFace(el){
 function clockFace(small=false){
  const wide=s.twelve&&s.seconds;
  const mode=s.clockType;
- if(mode>=3)return '<div class="face"><div data-custom class="'+['tilesTime','neonTime','orbitTime'][mode-3]+(s.twelve||s.seconds?' extended':'')+'"></div></div>';
+ if(mode>=3)return '<div class="face"><div data-custom class="'+['tilesTime','neonTime','orbitTime','splitTime','railTime','pixelTime','sunTime'][mode-3]+(s.twelve||s.seconds?' extended':'')+'"></div></div>';
  return '<div class="face">'+(mode?'<span data-analog>'+analog()+'</span>':'')+
  (mode===1?'':small?'<b data-clock>'+clock()+'</b>':'<h1 class="'+(wide?'wide':s.seconds||s.twelve||mode?'long':'')+'" data-clock>'+clock()+'</h1>')+'</div>';
 }
@@ -330,12 +412,49 @@ function designPage(){
  line('Внешний вид',btn('settings','Все настройки'))+'</div>';
 }
 const activeGame=()=>s.game&&s.gaming;
+// В прототипе это примеры. Источник метрик при переносе — снимок ETW и датчиков.
+// При отсутствии данных нативный провайдер должен передать прочерк.
+const gameMetrics=[
+ ['fps','FPS','FPS','144'],['ms','Время кадра','Кадр','6,94 мс'],
+ ['gpuTemp','GPU °C','GPU','56°'],['cpuTemp','CPU °C','CPU','63°'],
+ ['gpu','GPU %','GPU','74%'],['cpu','CPU %','CPU','38%'],
+ ['memory','RAM','RAM','52%'],['video','VRAM','VRAM','5,8 ГБ'],
+ ['hot','Hot Spot','Hot Spot','74°'],['low','1% Low','1% Low','122'],
+ ['avg','Средний FPS','Сред.','141'],['session','Время игры','Игра','12:06']
+];
+const chosenMetrics=()=>gameMetrics.filter(([key])=>s.metrics.has(key));
+let metricIndex=0,metricTimer;
+function gameStrip(){
+ const all=chosenMetrics();
+ if(!all.length)return '';
+ const count=innerWidth<380?2:3;
+ const offset=metricIndex%Math.ceil(all.length/count)*count;
+ return '<div class="gameStrip skin'+s.skin+'">'+all.slice(offset,offset+count).map(([key,,label,value])=>
+ '<span data-metric="'+key+'">'+(key==='fps'?value+'<small>FPS</small>':'<small>'+label+'</small>'+value)+'</span>').join('')+'</div>';
+}
+function metricPicker(){
+ const count=chosenMetrics().length;
+ return '<div class="caption">В острове во время игры</div><div class="metricSample">'+(gameStrip()||'<small>Обычная капсула без показателей</small>')+'</div>'+
+ '<div class="metricPicker">'+gameMetrics.map(([key,title])=>'<button data-a="metric-'+key+'" aria-pressed="'+s.metrics.has(key)+'">'+title+'</button>').join('')+'</div>'+
+ (count>(innerWidth<380?2:3)?'<small>Группы сменяются каждые 4 секунды</small>':'');
+}
+function rotateMetrics(){
+ clearInterval(metricTimer);
+ const compact=!s.open&&activeGame(),preview=s.open&&s.page==='game';
+ if((!compact&&!preview)||chosenMetrics().length<=(innerWidth<380?2:3))return;
+ metricTimer=setInterval(()=>{
+  if(document.hidden||held||hud.classList.contains('show'))return;
+  metricIndex++;
+  const current=$(compact?'#mini .gameStrip':'.metricSample .gameStrip');
+  if(current){current.outerHTML=gameStrip();size()}
+ },4000);
+}
 function gamePage(more){
  const cards=['Красный','Обычный','Неон'].map((name,i)=>btn('skin'+i,'<span class="fpsTag skin'+i+'">144 FPS</span>'+name,s.skin===i?'chosen':'')).join('');
  const status=!s.gaming?'Игровой режим выключен':!s.game?'Ожидание запуска игры':s.due?'Пора сделать перерыв':'Демо-игра · сеанс активен';
  return '<div class="gamePage"><div class="gameBanner row"><div><h3>Режим игры</h3><p>FPS, нагрузка и время игровой сессии</p></div><input type="checkbox" aria-label="Режим игры" data-k="gaming" '+(s.gaming?'checked':'')+'></div>'+
  '<div class="caption">Оформление в игре</div><div class="skins">'+cards+'</div>'+
- line('Напоминать о перерыве',groupButtons('rest',['Нет','1 ч','1,5 ч','2 ч']))+
+ metricPicker()+line('Напоминать о перерыве',groupButtons('rest',['Нет','1 ч','1,5 ч','2 ч']))+
  '<div class="status">'+status+'</div>'+
  (activeGame()?line('<span class="fpsTag skin'+s.skin+'">144 FPS</span>',more)+grid([['Кадр','6,94 мс'],['Сеанс','12:06'],['GPU','74%']])+
  (s.detail?card(line('CPU / RAM','38% / 52%')+line('Температура GPU','56 °C')+line('Средний FPS','141')+line('1% / 0,1% Low','122 / 105')+chart()):''):'')+
@@ -343,7 +462,7 @@ function gamePage(more){
 }
 // Время демо-сеанса отсчитывается только при включённом режиме.
 function scheduleBreak(){
- s.due=false;s.breakAt=activeGame()&&s.rest?Date.now()+[0,60,90,120][s.rest]*60000:0;
+ metricIndex=0;s.due=false;s.breakAt=activeGame()&&s.rest?Date.now()+[0,60,90,120][s.rest]*60000:0;
 }
 const duration=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
 const left=()=>Math.max(0,Math.ceil((s.until-Date.now())/1000));
@@ -351,14 +470,20 @@ const indicators=[['cpuLoad','CPU',24,'var(--a)'],['gpuLoad','GPU',16,'#92b9ff']
 function rings(){
  const values=indicators.filter(([k])=>s[k]);
  if(!values.length)return '';
- return '<div class="meters '+['rings','bars','gauges','strips','numbers'][s.shape]+'">'+values.map(([,k,v,c])=>{
+ return '<div class="meters '+['rings','bars','gauges','strips','numbers','cells','flasks','beads','needles'][s.shape]+'">'+values.map(([,k,v,c])=>{
  const style='style="--v:'+v+'%;--c:'+c+'"';
+ const blocks=n=>Array.from({length:n},(_,i)=>'<u style="background:var(--c);opacity:'+(i<Math.round(v*n/100)?1:.15)+'"></u>').join('');
+ const percent='<b class="value">'+v+'%</b>';
  const variants=[
  '<div class="ring" '+style+'><b>'+v+'</b></div>'+k,
  k+'<i '+style+'></i><b>'+v+'%</b>',
  '<svg viewBox="0 0 48 32"><path d="M4 24a20 20 0 0 1 40 0" fill="none" stroke="#90a5bb35" stroke-width="4"/><path d="M4 24a20 20 0 0 1 40 0" fill="none" pathLength="100" stroke="var(--c)" stroke-linecap="round" stroke-width="4" stroke-dasharray="'+v+' 100"/></svg><b>'+v+'</b>'+k,
  '<i>'+Array.from({length:8},(_,i)=>'<u style="--h:'+(7+2*i)+'px;opacity:'+(i*12.5<v?1:.17)+'"></u>').join('')+'</i><b>'+v+'%</b>'+k,
- '<b>'+v+'%</b>'+k];
+ '<b>'+v+'%</b>'+k,
+ '<i>'+blocks(20)+'</i>'+percent+k,
+ '<i><b>'+v+'%</b></i>'+k,
+ k+'<i>'+blocks(10)+'</i>'+percent,
+ '<svg viewBox="0 0 44 26"><path d="M4 23A18 18 0 0 1 40 23" stroke="var(--c)" stroke-width="4" stroke-dasharray="2 2" fill="none"/><path d="M22 23H8" stroke="currentColor" stroke-width="2" transform="rotate('+1.8*v+' 22 23)"/><circle cx="22" cy="23" r="2" fill="var(--c)"/></svg>'+percent+k];
  return '<div class="meter" '+style+' aria-label="'+k+' '+v+'%">'+variants[s.shape]+'</div>';
  }).join('')+'</div>';
 }
@@ -408,8 +533,8 @@ function content(){
  select('side','По горизонтали',['Слева','По центру','Справа'])+select('edge','Край экрана',['Сверху','Снизу'])+toggle('pin','Закрепить раскрытой')+toggle('auto','Автосворачивание')+slider('enter','Задержка открытия',0,2000,' мс',50)+slider('delay','Задержка сворачивания',0,5000,' мс',50),
  toggle('net','Сетевой мониторинг')+toggle('session','Демо-медиасессия')+toggle('quiet','Не беспокоить'),
  toggle('game','Демо-игра')+toggle('hide','Скрывать в полном экране')+toggle('lite','Облегчённый режим'),
- '<div class="preview">'+clockFace()+'</div>'+select('clockType','Тип часов',['Цифровые','Стрелочные','Комбинированные','Перекидные','Неон','Орбиты'])+toggle('twelve','12-часовой формат')+toggle('seconds','Секунды')+select('font','Шрифт часов',fonts)+select('uiFont','Шрифт интерфейса',fonts),
- '<div class="preview">'+(s.meters?rings():'')+'</div>'+toggle('meters','Показывать на главной')+select('shape','Вид индикаторов',['Кольца','Полосы','Дуги','Сегменты','Цифры'])+indicators.map(([k,name])=>toggle(k,name)).join(''),
+ '<div class="preview">'+clockFace()+'</div>'+select('clockType','Тип часов',['Цифровые','Стрелочные','Комбинированные','Перекидные','Неон','Орбиты','Дуэт','Шкала минут','Электронные','День и ночь'])+toggle('twelve','12-часовой формат')+toggle('seconds','Секунды')+select('font','Шрифт часов',fonts)+select('uiFont','Шрифт интерфейса',fonts),
+ '<div class="preview">'+(s.meters?rings():'')+'</div>'+toggle('meters','Показывать на главной')+select('shape','Вид индикаторов',['Кольца','Полосы','Дуги','Сегменты','Цифры','Матрица','Уровень','Точки','Стрелки'])+indicators.map(([k,name])=>toggle(k,name)).join(''),
  '<h3>Jarvis Island</h3><p>Макет для согласования. Данные и команды имитируются локально. Параметры сбрасываются при перезагрузке.</p>'];
  return head('Настройки',btn('back',icon('back')+'Назад'))+'<div class="settings">'+groups.map((v,i)=>'<div class="prefGroup" id="group'+i+'"><h3>'+v+'</h3>'+card(rows[i])+'</div>').join('')+'</div>';
  }}
@@ -419,6 +544,7 @@ function theme(){
  island.classList.toggle('violet',s.theme===1);
  island.classList.toggle('light',s.theme===2);
  const [,accent,bg]=palettes[s.theme];
+ island.dataset.fx=['smooth','glow','glass','glass','steps','steps','smooth','glow','steps','glass','steps','glass','glow','glow','glow'][s.theme];
  island.style.setProperty('--a',accent);
  island.style.backgroundColor='rgba('+bg+',var(--glass))';
  island.style.backgroundImage=s.theme===5?'none':s.theme>=4?'radial-gradient(ellipse at 12% 0%, '+accent+'20,transparent 65%)':'';
@@ -519,15 +645,18 @@ function render(){
  if(key)view.querySelector('[data-k="'+key+'"]')?.focus({preventScroll:true});
  view.scrollTop=scroll;
  }else{
- mini.innerHTML=(s.session&&s.playing?art()+'<span class="track">'+tracks[s.track][0]+'</span><span class="ticker" title="Демо индикатора воспроизведения"><i></i><i></i><i></i><i></i></span>':'')+
+ const gaming=activeGame()&&s.metrics.size>0;
+ mini.classList.toggle('gameOnly',gaming);
+ mini.innerHTML=gaming?gameStrip():(s.session&&s.playing?art()+'<span class="track">'+tracks[s.track][0]+'</span><span class="ticker" title="Демо индикатора воспроизведения"><i></i><i></i><i></i><i></i></span>':'')+
  clockFace(true)+(s.until?'<span class="accent" data-timer>'+duration(left())+'</span>':'')+
- (s.net&&s.traffic?'<span class="accent">↓ 24,8</span>':'')+(s.note&&!s.quiet?icon('bell'):'')+(activeGame()?'<span class="fpsTag skin'+s.skin+'">144 FPS</span>':'')+
+ (s.net&&s.traffic?'<span class="accent">↓ 24,8</span>':'')+(s.note&&!s.quiet?icon('bell'):'')+
  (!s.session||!s.playing?'<span class="accent">'+icon('clock')+'</span>':'');
  }
  document.querySelectorAll('footer button').forEach(b=>{b.classList.toggle('active',!!s[b.dataset.a]);b.hidden=b.dataset.a==='traffic'&&!s.net});
  $('footer button').textContent=s.open?'Свернуть':'Раскрыть';
  (s.open?view:mini).querySelectorAll('[data-custom]').forEach(refreshFace);
  view.querySelectorAll('input[type=range]').forEach(fill);
+ rotateMetrics();
  size();
 }
 function route(page){
@@ -565,6 +694,12 @@ document.onclick=e=>{
  else if(a==='game'&&b.closest('footer')){s.game=!s.game;scheduleBreak();if(activeGame()&&s.open&&s.page!=='settings'&&!held)route('game')}
  else if(a==='device'&&!b.closest('nav'))s.device=!s.device;
  else if(['home','bell','clock','cpu','net','game','device','design','settings'].includes(a))route(a);
+ else if(a.startsWith('metric-')){
+  const metric=a.slice(7);
+  if(s.metrics.has(metric))s.metrics.delete(metric);else s.metrics.add(metric);
+  metricIndex=0;
+  const scroll=view.scrollTop;render();view.scrollTop=scroll;return;
+ }
  else if(a==='read')s.note=false;
  else if(a==='toggle')s.playing=!s.playing;
  else if(a==='prev')playTrack((s.track+tracks.length-1)%tracks.length);
@@ -629,7 +764,7 @@ document.onkeydown=e=>{
  if(e.key==='Escape'){if(s.page==='settings')route(s.last);else fold();render()}
  if(e.target===mini&&e.key==='Enter')mini.click();
 };
-window.onresize=size;
+window.onresize=()=>{if((!s.open&&activeGame())||s.page==='game')render();else size()};
 setInterval(()=>{
  const visible=s.open?view:mini;
  visible.querySelectorAll('[data-custom]').forEach(refreshFace);

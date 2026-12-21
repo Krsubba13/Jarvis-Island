@@ -49,8 +49,11 @@ prototype/p-cpu.png
 prototype/p-design.png
 prototype/p-detail.png
 prototype/p-device.png
+prototype/p-digits.png
+prototype/p-duet.png
 prototype/p-flip.png
 prototype/p-fonts.png
+prototype/p-game-mini.png
 prototype/p-game.png
 prototype/p-gameplay.png
 prototype/p-home.png
@@ -63,8 +66,10 @@ prototype/p-orbits.png
 prototype/p-panel.png
 prototype/p-player.png
 prototype/p-presets.png
+prototype/p-rail.png
 prototype/p-screen.png
 prototype/p-settings.png
+prototype/p-sun.png
 prototype/p-timer.png
 prototype/p-violet.png
 prototype/p-volume.png

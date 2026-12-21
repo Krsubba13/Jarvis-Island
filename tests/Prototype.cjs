@@ -46,7 +46,12 @@ const month=await get('.calendar h3').textContent();await click('nextMonth');ass
 await click('prevMonth');assert.equal(await get('.days .today').count(),1);await click('timer');await click('stop');
 await click('watch');await click('watchRun');await wait(250);await click('watchRun');assert.notEqual(await get('#watch').textContent(),'00:00.00');await shot('watch');await click('watchClear');await click('timer');
 await nav('design');await shot('design');await click('palette9');await click('ink3');await click('backdrop0');await click('palette0');
-await nav('game');await shot('game');await click('skin2');await click('rest2');await get('[data-k=gaming]').check();await foot('game');await shot('gameplay');await nav('bell');await foot('note');await click('read');await nav('home');await nav('pin');
+await nav('game');await shot('game');await click('skin2');await click('rest2');await get('[data-k=gaming]').check();await foot('game');await shot('gameplay');
+assert.equal(await get('.metricPicker button').count(),12);
+await click('metric-gpu');await foot('fold');await shot('game-mini');
+assert.equal(await get('#mini [data-metric]').count(),3);
+await wait(4000);assert(await get('#mini [data-metric=gpu]').isVisible());
+await foot('fold');await nav('pin');await click('metric-gpu');await nav('bell');await foot('note');await click('read');await nav('home');await nav('pin');
 await p.mouse.move(900,600);await wait(450);assert(await get('.hero').isVisible());await wait(1150);assert(await get('#mini').isVisible());
 await foot('fold');await nav('settings');await scrollToGroup(2);await get('[data-k=net]').check();await scrollToGroup(0);
 await get('[data-k=theme]').selectOption('1');await shot('violet');
@@ -60,17 +65,28 @@ await field('pin').check();await choose('side',0);await choose('edge',1);await w
 const corner=await get('#island').boundingBox();assert.equal(corner.x,12);assert(Math.abs(corner.y+corner.height-638)<1);
 await choose('side',2);await choose('edge',0);await choose('side',1);
 await scrollToGroup(5);
-for(let i=0;i<5;i++){await choose('shape',i);assert.equal(await get('#group5 .meter').count(),3)}
+for(let i=0;i<9;i++){await choose('shape',i);assert.equal(await get('#group5 .meter').count(),3)}
 await field('gpuLoad').uncheck();await field('vramLoad').check();await choose('shape',1);await shot('indicators');
 await scrollToGroup(4);
-for(let i=3;i<6;i++){await choose('clockType',i);assert(await get('#group4 [data-custom]').isVisible())}
+for(let i=3;i<10;i++){await choose('clockType',i);assert(await get('#group4 [data-custom]').isVisible())}
 await choose('clockType',1);assert(await get('#group4 .analog').isVisible());
 await choose('clockType',2);await choose('font',1);await choose('uiFont',4);await field('seconds').check();await shot('fonts');
 await scrollToGroup(0);for(const i of [2,3,4,5,6,7,8])await choose('theme',i);await click('back');await nav('home');await shot('amber');
 assert.equal(await get('.meters.bars .meter').count(),3);assert(!(await get('.meters').textContent()).includes('GPU'));
 await nav('settings');await scrollToGroup(4);await choose('uiFont',0);
 await choose('theme',4);await choose('shape',2);await choose('clockType',5);await field('seconds').uncheck();await click('back');await shot('orbits');
-await nav('settings');await choose('shape',3);await choose('clockType',3);await click('back');await shot('flip');await nav('settings');await choose('clockType',0);await field('seconds').uncheck();
+await nav('settings');await choose('shape',3);await choose('clockType',3);await click('back');await shot('flip');await nav('settings');
+assert.equal(await get('[data-k=font] option').count(),18);
+for(const [mode,shape,theme,name] of [[6,5,11,'duet'],[7,6,9,'rail'],[8,7,1,'digits'],[9,8,8,'sun']]){
+ await choose('shape',shape);await choose('clockType',mode);await choose('theme',theme);
+ await click('back');await shot(name);await nav('settings');
+}
+for(const [theme,fx] of [[1,'glow'],[2,'glass'],[8,'steps'],[0,'smooth']]){
+ await choose('theme',theme);await foot('up');
+ assert.equal(await get('#island').getAttribute('data-fx'),fx);
+ await shot('fx-'+fx);
+}
+await wait(1500);await choose('clockType',0);await field('seconds').uncheck();
 await p.setViewportSize({width:390,height:660});await wait(650);
 assert(await get('#island').evaluate(el=>el.offsetWidth<=innerWidth));await click('back');await nav('home');await wait(500);
 assert(await get('#view').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
