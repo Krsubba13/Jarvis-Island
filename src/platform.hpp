@@ -99,7 +99,7 @@ struct System {
 };
 struct Notice { Str source,title,body,stamp; unsigned id{}; };
 struct Network {
-    Str name;
+    Str name;bool wireless{};
     std::vector<std::pair<unsigned,Str>> adapters;
     std::deque<std::pair<double,double>> history;
     double down{},up{};bool active{};
@@ -127,6 +127,18 @@ inline void transport(int action,int value=0){
 inline std::atomic<int> visual{},interval{2},noticeMode{},monitoring{1},games{1},stats{1};
 inline std::atomic<bool> mediaEnabled{true},clearHistory{};
 inline std::atomic<unsigned> generation{};
+// Вызовы выполняются только на рабочих MTA. Ограничиваем ожидание, чтобы
+// исчезнувший проигрыватель или служба уведомлений не удерживали выход.
+template<class Operation>
+auto bounded(Operation operation){
+    using Status=winrt::Windows::Foundation::AsyncStatus;
+    auto end=GetTickCount64()+2200;
+    while(operation.Status()==Status::Started){
+        if(GetTickCount64()>=end){operation.Cancel();throw winrt::hresult_error(HRESULT_FROM_WIN32(ERROR_TIMEOUT));}
+        Sleep(5);
+    }
+    return operation.GetResults();
+}
 inline void pauseWorker(std::stop_token stop,int ms){
     for(int i=0;i<ms && !stop.stop_requested();i+=50)std::this_thread::sleep_for(50ms);
 }

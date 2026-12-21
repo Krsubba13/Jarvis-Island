@@ -28,7 +28,7 @@ struct NetworkMonitor {
             auto last=previous.find(index);if(last==previous.end())continue;
             double rx=delta(last->second.received,row.InOctets,elapsed),tx=delta(last->second.sent,row.OutOctets,elapsed);
             double rank=(rx+tx+1)*(selected==index?1.35:1)*(row.InterfaceAndOperStatusFlags.HardwareInterface?1.15:1);
-            if(rank>score){winner=index;down=rx;up=tx;score=rank;name=row.Alias;}
+            if(rank>score){winner=index;down=rx;up=tx;score=rank;name=row.Alias;view.wireless=row.Type==IF_TYPE_IEEE80211;}
         }
         previous.swap(next);
         if(winner!=selected||elapsed>15){

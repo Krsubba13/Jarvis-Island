@@ -21,7 +21,7 @@ inline void noticeLoop(std::stop_token stop){
             using namespace winrt::Windows::UI::Notifications;
             auto listener=management::UserNotificationListener::Current();
             if(listener.GetAccessStatus()!=management::UserNotificationListenerAccessStatus::Allowed){noticeMode=-1;continue;}
-            auto list=listener.GetNotificationsAsync(NotificationKinds::Toast).get();
+            auto list=bounded(listener.GetNotificationsAsync(NotificationKinds::Toast));
             auto blocked=Config{}.read(L"blocked");
             for(auto const& item:list){
                 if(!known.insert(item.Id()).second)continue;

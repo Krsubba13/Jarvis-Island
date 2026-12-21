@@ -49,7 +49,7 @@ struct Activity {
 inline Activity activity;
 inline void compactView(Canvas& c){
     float alpha=c.alpha;
-    c.text(L"\xE701",11,0,22,34,13,c.muted,2,true);
+    c.text(!networkEnabled||data.network.name.empty()?L"\xE8B7":data.network.wireless?L"\xE701":L"\xE839",11,0,22,34,13,c.muted,2,true);
     c.text(formatTime(time(nullptr),clock12?L"%I:%M %p":L"%H:%M"),33,0,82,34,clock12?13:15,c.ink,1,true);
     if(data.system.battery>=0)c.text(metric(data.system.battery),108,0,37,34,11,c.muted,1,true);
     else for(int j=0;j<3;j++){
@@ -146,4 +146,3 @@ inline void calendarView(Canvas& c){
         c.text(number(i+1),x,y,57,27,14,active?c.accent:c.ink,1,true);
     }
 }
-

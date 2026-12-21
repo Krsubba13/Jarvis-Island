@@ -21,10 +21,10 @@ template<class T> com_ptr<T> endpoint(){
 // Ограничиваем размер входного потока и декодируем миниатюру через штатный WIC.
 inline std::shared_ptr<Cover> artwork(control::GlobalSystemMediaTransportControlsSessionMediaProperties const& props){
     if(!props.Thumbnail())return {};
-    auto stream=props.Thumbnail().OpenReadAsync().get();
+    auto stream=bounded(props.Thumbnail().OpenReadAsync());
     if(!stream.Size() || stream.Size()>8388608)return {};
     winrt::Windows::Storage::Streams::DataReader reader(stream);
-    auto size=reader.LoadAsync(unsigned(stream.Size())).get();
+    auto size=bounded(reader.LoadAsync(unsigned(stream.Size())));
     std::vector<BYTE> bytes(size);reader.ReadBytes(bytes);
     auto wic=winrt::create_instance<IWICImagingFactory>(CLSID_WICImagingFactory);
     com_ptr<IWICStream> input; com_ptr<IWICBitmapDecoder> decoder; com_ptr<IWICBitmapFrameDecode> frame;
@@ -65,7 +65,7 @@ struct MediaStateManager {
     void connect(){
         auto signal=[](auto const&,auto const&){++mediaEvents;};
         if(!manager){
-            manager=Manager::RequestAsync().get();
+            manager=bounded(Manager::RequestAsync());
             list=manager.SessionsChanged(winrt::auto_revoke,signal);
             current=manager.CurrentSessionChanged(winrt::auto_revoke,signal);
         }
@@ -130,12 +130,12 @@ struct MediaStateManager {
             auto& session=p->session;
             try{
                 if(cmd.action==1){
-                    if(last.toggle)session.TryTogglePlayPauseAsync().get();
-                    else if(p->playing)session.TryPauseAsync().get();else session.TryPlayAsync().get();
+                    if(last.toggle)bounded(session.TryTogglePlayPauseAsync());
+                    else if(p->playing)bounded(session.TryPauseAsync());else bounded(session.TryPlayAsync());
                 }
-                if(cmd.action==2)session.TrySkipPreviousAsync().get();
-                if(cmd.action==3)session.TrySkipNextAsync().get();
-                if(cmd.action==7&&last.seek)session.TryChangePlaybackPositionAsync(int64_t(last.length*1e5*cmd.value)).get();
+                if(cmd.action==2)bounded(session.TrySkipPreviousAsync());
+                if(cmd.action==3)bounded(session.TrySkipNextAsync());
+                if(cmd.action==7&&last.seek)bounded(session.TryChangePlaybackPositionAsync(int64_t(last.length*1e5*cmd.value)));
             }catch(...){log("media command failed");}
         }
         auto selected=pick(); Media m;
@@ -170,7 +170,7 @@ struct MediaStateManager {
                 }
             }catch(...){}
             m.updated=GetTickCount64();
-            auto props=session.TryGetMediaPropertiesAsync().get();
+            auto props=bounded(session.TryGetMediaPropertiesAsync());
             if(!props)throw winrt::hresult_error(E_PENDING);
             m.title=props.Title();m.artist=props.Artist();m.album=props.AlbumTitle();
             if(m.title.empty())m.title=m.source.empty()?L"Audio":m.source;

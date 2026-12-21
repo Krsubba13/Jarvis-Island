@@ -188,13 +188,15 @@ LRESULT CALLBACK procedure(HWND w,UINT msg,WPARAM key,LPARAM param){
     }
     return DefWindowProcW(w,msg,key,param);
 }
-int run(HINSTANCE instance){
+int run(HINSTANCE instance,Str arguments){
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     winrt::init_apartment(winrt::apartment_type::single_threaded);
     PWSTR local=nullptr;winrt::check_hresult(SHGetKnownFolderPath(FOLDERID_LocalAppData,0,nullptr,&local));
     home=fs::path(local)/L"JarvisIsland";CoTaskMemFree(local);
     fs::create_directories(home);cfg.file=home/L"settings.ini";createProfile(cfg.file);cfg.set(L"schema",1);
     if(cfg.read(L"games").empty())cfg.set(L"games",L"FortniteClient-Win64-Shipping.exe;cs2.exe;dota2.exe;GTA5.exe;RocketLeague.exe;MetroExodus.exe");
+    if(cfg.read(L"games")==L"FortniteClient-Win64-Shipping.exe;cs2.exe;dota2.exe;GTA5.exe;RocketLeague.exe")
+        cfg.set(L"games",cfg.read(L"games")+L";MetroExodus.exe");
     noticeMode=int(cfg.get(L"notifications",0,1));
     displays();
     winrt::check_hresult(D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED,factory.put()));
@@ -205,7 +207,8 @@ int run(HINSTANCE instance){
     panel.hwnd=CreateWindowExW(WS_EX_TOPMOST|WS_EX_NOACTIVATE|WS_EX_TOOLWINDOW,wc.lpszClassName,L"Jarvis Island",WS_POPUP,0,0,232,44,nullptr,nullptr,instance,nullptr);
     prefs.hwnd=CreateWindowExW(WS_EX_APPWINDOW,wc.lpszClassName,L"Jarvis Island Settings",WS_POPUP,0,0,792,640,nullptr,nullptr,instance,nullptr);
     if(!panel.hwnd||!prefs.hwnd)return 3;
-    refresh();selectPage(5);arrange();ShowWindow(panel.hwnd,SW_SHOWNOACTIVATE);
+    refresh();pinned=arguments==L"--home"||arguments==L"--player";
+    selectPage(arguments==L"--player"&&mediaEnabled?0:5);arrange();ShowWindow(panel.hwnd,SW_SHOWNOACTIVATE);
     tray.cbSize=sizeof(tray);tray.hWnd=panel.hwnd;tray.uID=1;tray.uFlags=NIF_ICON|NIF_MESSAGE|NIF_TIP;
     tray.uCallbackMessage=WM_APP+1;tray.hIcon=wc.hIcon;wcscpy_s(tray.szTip,L"Jarvis Island");Shell_NotifyIconW(NIM_ADD,&tray);
     for(int i=0;i<3;i++)if(!RegisterHotKey(panel.hwnd,i+2,MOD_CONTROL|MOD_ALT|MOD_SHIFT|MOD_NOREPEAT,L"PSU"[i]))log("hotkey unavailable");
@@ -232,11 +235,11 @@ int run(HINSTANCE instance){
     DestroyWindow(prefs.hwnd);DestroyWindow(panel.hwnd);return 0;
 }
 }
-int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR,int){
+int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR args,int){
     auto guard=CreateMutexW(nullptr,FALSE,L"Local\\JarvisIsland.v1");
     if(!guard || GetLastError()==ERROR_ALREADY_EXISTS)return 0;
     int result=1;
-    try{result=island::v1::run(instance);}catch(...){island::v1::log("startup failure");}
+    try{result=island::v1::run(instance,args?args:L"");}catch(...){island::v1::log("startup failure");}
     CloseHandle(guard);
     if(result==0&&island::v1::restartRequested){
         wchar_t file[32768]{};GetModuleFileNameW(nullptr,file,32768);
