@@ -12,3 +12,6 @@ enable_testing()
 add_executable(IslandTests tests/core.cpp)
 add_test(NAME Core COMMAND IslandTests)
 
+add_executable(WindowsTests tests/windows.cpp)
+target_link_libraries(WindowsTests PRIVATE windowsapp ole32 pdh windowscodecs)
+add_test(NAME WindowsModules COMMAND WindowsTests)

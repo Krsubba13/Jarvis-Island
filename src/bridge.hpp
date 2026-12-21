@@ -28,11 +28,11 @@ struct Bridge {
         return GetTokenInformation(server,TokenUser,user,sizeof(user),&size)&&GetTokenInformation(client,TokenUser,own,sizeof(own),&size)
             && EqualSid(reinterpret_cast<TOKEN_USER*>(user)->User.Sid,reinterpret_cast<TOKEN_USER*>(own)->User.Sid);
     }
-    static DWORD transfer(HANDLE pipe,void* data,DWORD count,bool write){
+    static DWORD transfer(HANDLE pipe,void* payload,DWORD count,bool write){
         Handle event{CreateEventW(nullptr,TRUE,FALSE,nullptr)};if(!event)return 0;
         OVERLAPPED op{};op.hEvent=event;
         DWORD done{};
-        BOOL ok=write?WriteFile(pipe,data,count,&done,&op):ReadFile(pipe,data,count,&done,&op);
+        BOOL ok=write?WriteFile(pipe,payload,count,&done,&op):ReadFile(pipe,payload,count,&done,&op);
         if(!ok && GetLastError()!=ERROR_IO_PENDING)return 0;
         if(!ok&&WaitForSingleObject(event,400)!=WAIT_OBJECT_0)CancelIoEx(pipe,&op);
         return GetOverlappedResult(pipe,&op,&done,TRUE)?done:0;
@@ -44,8 +44,8 @@ struct Bridge {
         Handle pipe{CreateFileW(LR"(\\.\pipe\Jarvis.DisplayControl.v1)",GENERIC_READ|GENERIC_WRITE,0,nullptr,OPEN_EXISTING,
             FILE_FLAG_OVERLAPPED|SECURITY_SQOS_PRESENT|SECURITY_IDENTIFICATION,nullptr)};
         if(pipe.value==INVALID_HANDLE_VALUE||!trusted(pipe))return {};
-        DWORD mode=PIPE_READMODE_MESSAGE;
-        if(!SetNamedPipeHandleState(pipe,&mode,nullptr,nullptr))return {};
+        DWORD pipeMode=PIPE_READMODE_MESSAGE;
+        if(!SetNamedPipeHandleState(pipe,&pipeMode,nullptr,nullptr))return {};
         Str request=L"JDC/1\t"+command+L"\n";DWORD size=DWORD(request.size()*2);
         if(transfer(pipe,request.data(),size,true)!=size)return {};
         wchar_t buffer[8192]{};DWORD bytes=transfer(pipe,buffer,sizeof(buffer),false);

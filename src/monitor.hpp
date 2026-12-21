@@ -112,9 +112,11 @@ inline void monitorLoop(std::stop_token stop){
     System state; Hardware hardware; PresentStream stream; std::unique_ptr<Counters> counters;
     long long cpu=0,gpu=0; int samples=0,peak=-1;
     auto finish=[&]{
-        if(state.game && stats && samples){
-            std::wofstream file(home/L"sessions.tsv",std::ios::app);
-            file<<state.start<<L"\t"<<state.app<<L"\t"<<time(nullptr)-state.start<<L"\t"<<state.average<<L"\t"<<state.low<<L"\t"<<cpu/samples<<L"\t"<<gpu/samples<<L"\t"<<peak<<L"\n";
+        if(state.game && stats){
+            std::ofstream file(home/L"sessions.tsv",std::ios::app);
+            auto safe=state.app;
+            if(!safe.empty()&&Str(L"=+-@").find(safe.front())!=Str::npos)safe=L"'"+safe;
+            file<<state.start<<"\t"<<winrt::to_string(safe)<<"\t"<<time(nullptr)-state.start<<"\t"<<(state.average?state.average:-1)<<"\t"<<(state.low?state.low:-1)<<"\t"<<(samples?cpu/samples:-1)<<"\t"<<(samples?gpu/samples:-1)<<"\t"<<peak<<"\n";
         }
     };
     while(!stop.stop_requested()){
