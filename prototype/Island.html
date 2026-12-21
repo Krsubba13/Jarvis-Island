@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline';style-src 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';img-src blob:; script-src 'unsafe-inline';style-src 'unsafe-inline'">
 <title>Jarvis Island · Согласование оболочки</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#e9f2f8;background:radial-gradient(ellipse at 70% 20%,#758c9d,transparent 58%),linear-gradient(130deg,#203143,#395872 55%,#11192e);font:14px 'Segoe UI Variable',Segoe UI,sans-serif;min-height:100vh;--a:#87ebcd;--s:1;--glass: .95;--radius:27px}
@@ -97,13 +97,49 @@ footer{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);max-width:
 .calendar .group{gap:4px}.calendar button{padding:6px 10px}.days{display:grid;grid-template-columns:repeat(7,1fr);justify-items:center;gap:3px;margin-top:8px}
 .days span,.days small{display:grid;place-items:center;width:30px;height:30px;font-size:13px;border-radius:50%;font-variant-numeric:tabular-nums}
 .days small{color:var(--muted);height:22px}.days .today{background:var(--a);color:#102226;font-weight:700}.light .days .today{color:white}
-.timer{padding:16px 8px 5px;justify-content:space-around}#dial{width:122px;margin:0}#dial b{font-size:27px}
+.timer{padding:16px 8px 5px;justify-content:space-around}
 .presets{gap:4px}.presets button{padding:9px 12px}.preview{display:flex;justify-content:center;align-items:center;min-height:66px;background:var(--card);border-radius:12px;margin:5px 0}
 .preview [data-clock]{font-size:30px}.preview .analog{width:52px;height:52px}
 #island[data-edge="bottom"]{top:auto;bottom:82px}
 #island[data-side="left"]{left:12px;transform:none}#island[data-side="right"]{right:12px;left:auto;transform:none}
-@media(max-width:640px){.hero{padding-inline:3px}.meters{gap:5px}.meter .ring{width:34px}.controls .transport{gap:5px}.settings .line{flex-wrap:wrap}.presets button{padding:8px}.timer{gap:5px;padding-inline:0}#dial{width:105px}#dial b{font-size:23px}.song .info h3{font-size:15px}.song .info p{font-size:12px}}
+@media(max-width:640px){.hero{padding-inline:3px}.meters{gap:5px}.meter .ring{width:34px}.controls .transport{gap:5px}.settings .line{flex-wrap:wrap}.presets button{padding:8px}.timer{gap:5px;padding-inline:0}.song .info h3{font-size:15px}.song .info p{font-size:12px}}
 @media(max-width:350px){.controls .transport{gap:2px}.song{padding-inline:7px}.controls .play{width:34px;height:34px}.timer{flex-wrap:wrap}.hero h1{font-size:38px}}
+/* На общей полосе подпись есть только у выбранного раздела. */
+nav{gap:4px;margin:2px 2px 12px}.tabs{display:flex;align-items:center;gap:1px;padding:3px;border-radius:22px;background:#a8b8d31b;min-width:0}
+.tabs button,nav>button{width:29px;height:29px;color:inherit;border-radius:18px;gap:5px}
+.tabs button.active,.segments button.active{background:#f7f9ff;color:#192035;box-shadow:0 1px 9px #bdd7ff40;font-weight:600}
+.tabs button.active{padding:0 10px;width:auto;font-size:12px}
+.tabs button svg{width:16px;height:16px;stroke-width:2}
+nav>button[data-a=pin]{margin-left:auto}
+.segments{width:max-content;margin:auto;padding:3px;border-radius:24px;gap:1px;background:#a6bad624}
+.segments button{flex:auto;border-radius:18px;white-space:nowrap;padding:6px 14px}
+.chrono{text-align:center;padding:0 0 5px}
+.bigTime b{font-weight:700}.bigTime{font:700 56px/1.16 var(--clockfont);letter-spacing:-2px;font-variant-numeric:tabular-nums;margin:10px auto;text-shadow:0 1px 24px #a5ccff25}
+.adjust,.commands,.quick,.clockLinks{display:flex;justify-content:center;align-items:center;gap:10px;margin:8px 0}
+.adjust button{border-radius:50%;font-size:20px;width:32px;height:32px;padding:0}
+.adjust input{font-weight:600;color:inherit;background:#a8bddd21;border:0;border-radius:11px;width:70px;height:33px;text-align:center;appearance:textfield}
+.adjust input::-webkit-inner-spin-button{appearance:none}.adjust small{width:30px}
+.quick button{padding:5px 10px;font-size:12px;border-radius:15px}
+.commands{margin-top:12px}.commands button{min-width:108px;padding:10px 14px;border-radius:20px}
+button:disabled,input:disabled{opacity:.5;cursor:default}
+.gameBanner{padding:15px;border-radius:19px;color:white;background:linear-gradient(112deg,#821e3c,#572050 52%,#392081);box-shadow:inset 0 0 0 1px #ffcfe73b}
+.gameBanner p{color:#f3e5fb;font-size:12px;margin:3px 0 0}.gameBanner input{background:#ffffff49}
+.caption{font-size:13px;font-weight:600;margin:12px 1px 8px}
+.skins,.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:2px}
+.skins button{display:grid;grid-template-columns:1fr;padding:9px 7px;font-size:12px;gap:8px;border-radius:15px}
+.fpsTag{border-radius:20px;padding:5px 8px;color:#fff;background:#090a10;font-weight:700;font-family:Consolas,monospace}
+.skin0{color:#ff4848;background:repeating-conic-gradient(#4c5267 0 25%,#33394a 0 50%) 0/12px 12px;text-shadow:0 1px 4px #000}
+.skin2{color:#80ffe4;box-shadow:inset 0 0 0 1px #3effdc,0 0 10px #57ffde33;text-shadow:0 0 7px #3bffdc}
+.skins .chosen,.tiles .chosen,.dots .chosen{outline:2px solid var(--a);outline-offset:1px}
+.gamePage .line,.designPage .line{font-size:13px;gap:5px;flex-wrap:wrap}
+.gamePage .segments,.designPage .segments{margin:0}.gamePage .segments button,.designPage .segments button{font-size:12px;padding:5px 9px}
+.status{background:var(--card);border-radius:13px;padding:10px 12px;font-size:13px}
+.tiles{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.tiles button{padding:0 2px;height:37px;font-size:12px;font-weight:600;box-shadow:inset 0 0 0 1px #b4cbe74a}
+.tiles button:hover{filter:brightness(1.35)}.dots{display:flex;gap:8px;align-items:center}.dots button{border-radius:50%;padding:0;width:21px;height:21px;box-shadow:inset 0 0 0 1px #95a7bb66}
+.designPage input[type=color]{height:28px;width:35px;background:transparent;border:0;padding:0}.designPage input[type=file]{font-size:12px;max-width:215px}
+@media(max-width:440px){nav{margin-inline:0;gap:2px}.tabs button.active{padding-inline:6px;gap:3px}.tabs button,nav>button{width:26px}}
+@media(max-width:415px){.tabs button,nav>button{width:25px}.tabs button.active{padding-inline:7px}.tabs{gap:0}.tabs svg{width:15px}.tiles{grid-template-columns:repeat(4,1fr)}.dots{gap:5px}}
+@media(max-width:360px){.tabs button.active span{display:none}.segments button{padding:6px 9px}.dots button{width:17px;height:17px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <body>
@@ -121,6 +157,8 @@ footer{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);max-width:
 // Изолированные сценарии для согласования. Доступа к файлам, сети и устройствам нет.
 const $=q=>document.querySelector(q), island=$('#island'),shell=$('#shell'),mini=$('#mini'),view=$('#view'),nav=$('nav');
 const paths={
+design:'M12 3a9 9 0 0 0 0 18c4 0-1-6 4-6 7 0 6-12-4-12ZM7 11h.5M10 7h.5M15 8h.5M18 11h.5',
+collapse:'M5 12H19',
 home:'M3 10 12 3 21 10V20H15V14H9V20H3Z',
 bell:'M4 17H20L18 14V10A6 6 0 0 0 6 10V14ZM10 20Q12 22 14 20M12 2V4',
 clock:'M21 12A9 9 0 1 1 3 12 9 9 0 1 1 21 12M12 7V12L16 14',
@@ -135,11 +173,11 @@ heart:'M12 21C9 18 2 13 2 8A5 5 0 0 1 12 7A5 5 0 0 1 22 8C22 13 15 18 12 21Z',
 queue:'M3 5H21M3 12H21M3 19H21',
 repeat:'M3 11V9Q3 6 6 6H20M17 3 20 6 17 9M21 13V15Q21 18 18 18H4M7 15 4 18 7 21',
 prev:'M6 5V19M18 5 8 12 18 19Z',next:'M18 5V19M6 5 16 12 6 19Z',pause:'M8 5H10V19H8ZM14 5H16V19H14Z',play:'M7 4 20 12 7 20Z',back:'M19 12H4M11 5 4 12 11 19',sound:'M3 10H7L12 5V19L7 14H3ZM16 9Q19 12 16 15M19 6Q25 12 19 18'};
-const labels={shuffle:'В случайном порядке',heart:'Избранное',sound:'Громкость',queue:'Очередь',repeat:'Повтор очереди',home:'Главная',bell:'Уведомления',clock:'Часы',cpu:'Система',net:'Сеть',game:'Игровой режим',device:'Устройства',settings:'Настройки',pin:'Закрепить',prev:'Предыдущий',next:'Следующий',pause:'Пауза',play:'Слушать',back:'Назад'};
+const labels={design:'Дизайн',collapse:'Свернуть',shuffle:'В случайном порядке',heart:'Избранное',sound:'Громкость',queue:'Очередь',repeat:'Повтор очереди',home:'Главная',bell:'Уведомления',clock:'Часы',cpu:'Система',net:'Сеть',game:'Игровой режим',device:'Устройства',settings:'Настройки',pin:'Закрепить',prev:'Предыдущий',next:'Следующий',pause:'Пауза',play:'Слушать',back:'Назад'};
 const icon=k=>'<svg viewBox="0 0 24 24" fill="'+(['prev','next','pause','play'].includes(k)?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>';
 const btn=(a,t,c='')=>'<button data-a="'+a+'" class="'+c+'">'+t+'</button>';
 const ib=(a,k=a,c='icon')=>'<button data-a="'+a+'" title="'+labels[k]+'" aria-label="'+labels[k]+'" class="'+c+'">'+icon(k)+'</button>';
-const s={page:'home',last:'home',open:true,pin:false,auto:true,session:true,playing:true,track:0,volume:64,progress:53,drawer:"",shuffle:false,repeat:true,favorites:new Set(),traffic:false,net:true,game:false,device:false,note:false,quiet:false,detail:false,part:0,theme:0,delay:1000,enter:150,speed:100,bounce:35,opacity:95,radius:32,meters:true,cpuLoad:true,gpuLoad:true,ramLoad:true,vramLoad:false,shape:0,side:1,edge:0,clockType:0,font:0,uiFont:0,twelve:false,seconds:false,calendar:false,month:0,brightness:68,contrast:52,speaker:38,limit:100,minutes:5,until:0,adapter:0,source:0};
+const s={page:'home',last:'home',open:true,pin:false,auto:true,session:true,playing:true,track:0,volume:64,progress:53,drawer:"",shuffle:false,repeat:true,favorites:new Set(),traffic:false,net:true,game:false,device:false,note:false,quiet:false,detail:false,part:0,theme:0,delay:1000,enter:150,speed:100,bounce:35,opacity:95,radius:32,meters:true,cpuLoad:true,gpuLoad:true,ramLoad:true,vramLoad:false,shape:0,side:1,edge:0,clockType:0,font:0,uiFont:0,twelve:false,seconds:false,tool:'timer',watchStart:0,watchSaved:0,sec:0,paused:0,skin:1,gaming:false,rest:0,block:0,backdrop:1,paper:'',ink:'',photo:'',breakAt:0,due:false,month:0,brightness:68,contrast:52,speaker:38,limit:100,minutes:5,until:0,adapter:0,source:0};
 const tracks=[['GET OUT OF MY HEAD','Red Leather',198],['Тихий океан','Волна',238],['После дождя','Ближний космос',216]];
 const art=()=>'<div class="art" style="filter:hue-rotate('+s.track*83+'deg)"></div>';
 const timecode=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
@@ -159,7 +197,9 @@ const palettes=[
  ['Graphite Dark','#87ebcd','9,11,15'],['Jarvis Violet','#c0a3ff','21,15,37'],
  ['Liquid Glass Light','#056a61','248,251,255'],['Liquid Glass Dark','#95c9ff','9,11,15'],
  ['Midnight Blue','#88c9ff','6,17,38'],['OLED Black','#efeff5','0,0,0'],
- ['Deep Forest','#97e5ad','7,28,23'],['Bordeaux','#ff9eae','38,12,24'],['Dark Amber','#ffc479','32,22,13']
+ ['Deep Forest','#97e5ad','7,28,23'],['Bordeaux','#ff9eae','38,12,24'],['Dark Amber','#ffc479','32,22,13'],
+ ['Ice','#a9ecff','10,65,112'],['Ruby','#ff9191','49,12,17'],['Mint','#7af4d1','8,58,56'],
+ ['Indigo','#afbdff','27,30,95'],['Rose','#ff99cb','58,14,42'],['Plum','#dfadff','53,23,73']
 ];
 const fonts=['Segoe UI','Consolas','Georgia','Arial','Bahnschrift','Trebuchet MS'];
 const clock=()=>new Date().toLocaleTimeString(s.twelve?'en-US':'ru-RU',{hour:'2-digit',minute:'2-digit',second:s.seconds?'2-digit':undefined,hour12:s.twelve});
@@ -187,12 +227,59 @@ function calendar(){
  ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(d=>'<small>'+d+'</small>').join('')+'<i></i>'.repeat(pad)+
  Array.from({length:days},(_,i)=>'<span class="'+(!s.month&&i+1===now.getDate()?'today':'')+'">'+(i+1)+'</span>').join('')+'</div></div>';
 }
+// Время секундомера хранится независимо от выбранной страницы. Обратный
+// отсчёт опирается на абсолютный срок, чтобы фоновые задержки не накапливались.
+const elapsed=()=>s.watchSaved+(s.watchStart?performance.now()-s.watchStart:0);
+function watchText(){
+ const ticks=Math.floor(elapsed()/10);
+ return duration(Math.floor(ticks/100))+'.'+String(ticks%100).padStart(2,'0');
+}
+function updateWatch(){
+ if(!s.watchStart||!s.open||s.page!=='clock'||s.tool!=='watch')return;
+ const label=$('#watch');if(label)label.textContent=watchText();
+ watchFrame=requestAnimationFrame(updateWatch);
+}
+let watchFrame=0;
 function clockPage(){
- const tabs='<div class="segments">'+btn('timer','Таймер',s.calendar?'':'active')+btn('calendar','Календарь',s.calendar?'active':'')+'</div>';
- if(s.calendar)return tabs+calendar();
- const value=s.until?left():s.minutes*60;
- return tabs+'<div class="group timer"><div class="ring" id="dial" style="--c:var(--a);--v:'+100*value/(s.minutes*60)+'%"><b data-timer>'+duration(value)+'</b></div><div class="stack">'+
- (s.until?btn('stop','Остановить'):'<div class="group presets">'+[5,10,15,30].map(n=>btn('min'+n,n+'',n===s.minutes?'active':'')).join('')+'</div>'+btn('start','Начать · '+s.minutes+' мин','primary'))+'</div></div>';
+ const tabs='<div class="segments">'+[['timer','Таймер'],['watch','Секундомер'],['calendar','Календарь']].map(([key,title])=>btn(key,title,s.tool===key?'active':'')).join('')+'</div>';
+ if(s.tool==='calendar')return tabs+calendar();
+ if(s.tool==='watch')return tabs+'<div class="chrono"><div id="watch" class="bigTime">'+watchText()+'</div><div class="commands">'+btn('watchRun',s.watchStart?'Пауза':s.watchSaved?'Продолжить':'Старт','primary')+btn('watchClear','Сброс')+'</div></div>';
+ const value=s.finished?0:s.until?left():s.paused||s.minutes*60+s.sec;
+ const adjust=(key,title,max)=>'<div class="adjust"><button data-a="minus'+key+'" aria-label="Уменьшить '+title+'">−</button><input data-unit-key="'+key+'" type="number" min="0" max="'+max+'" aria-label="'+title+'" value="'+s[key]+'"><small>'+title+'</small><button data-a="plus'+key+'" aria-label="Увеличить '+title+'">+</button></div>';
+ return tabs+'<div class="chrono"><div id="dial" class="bigTime"><b data-timer>'+duration(value)+'</b></div>'+
+ (s.finished?'<p role="status">Время вышло</p>':s.until||s.paused?'':adjust('minutes','мин',180)+adjust('sec','сек',59)+
+ '<div class="quick">'+[5,10,15,30].map(n=>btn('min'+n,n+' мин',n===s.minutes&&!s.sec?'active':'')).join('')+'</div>')+
+ '<div class="commands">'+(s.until?btn('pauseTimer','Пауза','primary'):'<button class="primary" data-a="start" '+(value?'':'disabled')+'>'+(s.paused?'Продолжить':'Старт')+'</button>')+btn('stop','Сброс')+'</div></div>';
+}
+const themeNames=['Графит','Фиалка','Светлая','Стекло','Полночь','OLED','Хвоя','Бордо','Янтарь','Лёд','Рубин','Мята','Индиго','Роза','Слива'];
+const swatches=['#f7f9ff','#ff6363','#ffa356','#ffdf51','#61ea91','#51dff7','#ba9eff','#ff79b7','#141925'];
+const groupButtons=(key,list)=>'<div class="segments">'+list.map((name,i)=>btn(key+i,name,s[key]===i?'active':'')).join('')+'</div>';
+function designPage(){
+ const tiles=palettes.map(([,accent,bg],i)=>'<button data-a="palette'+i+'" class="'+(s.theme===i?'chosen':'')+'" style="background:linear-gradient(145deg,'+accent+'32,transparent),rgb('+bg+');color:'+accent+'">'+themeNames[i]+'</button>').join('');
+ const dots=swatches.map((color,i)=>'<button aria-label="Цвет '+color+'" class="'+(s.ink===color?'chosen':'')+'" style="background:'+color+'" data-a="ink'+i+'"></button>').join('');
+ return '<div class="designPage"><div class="caption">Готовые темы</div><div class="tiles">'+tiles+'</div>'+
+ line('Фон',groupButtons('backdrop',['Цвет','Блюр','Фото'])+'<input type="color" aria-label="Цвет фона" data-color="paper" value="'+(s.paper||'#111520')+'">')+
+ (s.backdrop===2?line('Локальное фото','<input type="file" id="photo" accept="image/png,image/jpeg,image/webp">'):'')+
+ slider('opacity','Непрозрачность',65,100)+
+ line('Текст','<div class="dots">'+dots+'<input type="color" data-color="ink" aria-label="Свой цвет текста" value="'+(s.ink||'#f7f9ff')+'"></div>')+
+ line('На главной',groupButtons('block',['ПК','Таймер','Время']))+
+ line('Внешний вид',btn('settings','Все настройки'))+'</div>';
+}
+const activeGame=()=>s.game&&s.gaming;
+function gamePage(more){
+ const cards=['Красный','Обычный','Неон'].map((name,i)=>btn('skin'+i,'<span class="fpsTag skin'+i+'">144 FPS</span>'+name,s.skin===i?'chosen':'')).join('');
+ const status=!s.gaming?'Игровой режим выключен':!s.game?'Ожидание запуска игры':s.due?'Пора сделать перерыв':'Демо-игра · сеанс активен';
+ return '<div class="gamePage"><div class="gameBanner row"><div><h3>Режим игры</h3><p>FPS, нагрузка и время игровой сессии</p></div><input type="checkbox" aria-label="Режим игры" data-k="gaming" '+(s.gaming?'checked':'')+'></div>'+
+ '<div class="caption">Оформление в игре</div><div class="skins">'+cards+'</div>'+
+ line('Напоминать о перерыве',groupButtons('rest',['Нет','1 ч','1,5 ч','2 ч']))+
+ '<div class="status">'+status+'</div>'+
+ (activeGame()?line('<span class="fpsTag skin'+s.skin+'">144 FPS</span>',more)+grid([['Кадр','6,94 мс'],['Сеанс','12:06'],['GPU','74%']])+
+ (s.detail?card(line('CPU / RAM','38% / 52%')+line('Температура GPU','56 °C')+line('Средний FPS','141')+line('1% / 0,1% Low','122 / 105')+chart()):''):'')+
+ '<div class="caption">Сегодня в играх</div>'+line('Демо · Metro Exodus','12 мин')+'</div>';
+}
+// Время демо-сеанса отсчитывается только при включённом режиме.
+function scheduleBreak(){
+ s.due=false;s.breakAt=activeGame()&&s.rest?Date.now()+[0,60,90,120][s.rest]*60000:0;
 }
 const duration=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
 const left=()=>Math.max(0,Math.ceil((s.until-Date.now())/1000));
@@ -233,15 +320,16 @@ function advance(automatic=false){
 function content(){
  const more=btn('detail',s.detail?'Свернуть':'Подробнее');
  switch(s.page){
- case 'home':return '<div class="row hero"><div>'+clockFace()+'<p>'+new Date().toLocaleDateString('ru',{weekday:'long',day:'numeric',month:'long'})+'</p></div>'+(s.meters?rings():'')+'</div>'+
+ case 'home':return '<div class="row hero"><div>'+clockFace()+'<p>'+new Date().toLocaleDateString('ru',{weekday:'long',day:'numeric',month:'long'})+'</p></div>'+(s.block===0&&s.meters?rings():s.block===1?btn('clock',s.until?'<b data-timer>'+duration(left())+'</b>':'Таймер · '+duration(s.paused||s.minutes*60+s.sec)):'')+'</div>'+
  player()+
- (s.until?line('Таймер','<b data-timer>'+duration(left())+'</b>'):'')+
+ (s.finished?line('Время вышло',btn('stop','Сброс')):s.until&&s.block!==1?line('Таймер','<b data-timer>'+duration(left())+'</b>'):'')+
  (s.note&&!s.quiet?line('Снимок сохранён',btn('read','Скрыть')):'');
  case 'bell':return head('Уведомления')+card(toggle('quiet','Не беспокоить')+(s.note?line('Снимок сохранён',btn('read','Прочитано')):line('Новых уведомлений нет','')));
  case 'clock':return clockPage();
  case 'cpu':return head('Система',more)+grid([['CPU','24%'],['GPU','16%'],['RAM','43%'],['VRAM','2,1 ГБ'],['CPU °C','—'],['GPU °C','46°']])+(s.detail?'<br>'+card(line('Частота CPU','4,1 ГГц')+line('GPU Hot Spot','53 °C')+line('Мощность GPU','28 Вт')+line('Загрузка CPU','60 с')+chart()):'');
  case 'net':return head('Сеть')+card(select('adapter','Интерфейс',['Авто · Ethernet','Ethernet','Wi-Fi'])+line('Загрузка и отправка',s.traffic?'<b class="accent">↓ 24,8 &nbsp; ↑ 1,3 Мбит/с</b>':'<small>Ниже порога</small>')+(s.traffic?chart():'')+slider('limit','Порог',0,1000,' КБ/с',10));
- case 'game':return head('Игровой режим',s.game?more:'')+(s.game?grid([['FPS','144'],['Кадр','6,94 мс'],['Сеанс','12:06'],['CPU','38%'],['GPU','74%'],['RAM','52%']])+line('Температура GPU','56 °C')+(s.detail?card(line('Средний FPS','141')+line('1% / 0,1% Low','122 / 105')+chart()):''):card(line('Ожидание запуска игры',btn('settings','Параметры'))));
+ case 'game':return gamePage(more);
+ case 'design':return designPage();
  case 'device':return head('Устройства')+(s.device?card(line('<b>LG UltraGear</b>','<small class="accent">Демо · подключён</small>')+slider('brightness','Яркость')+slider('contrast','Контрастность')+slider('speaker','Громкость')):card(line('<b>Jarvis Display Control</b><p>Нет подключения</p>',btn('device','Повторить'))));
  case 'settings':{
  const groups=['Оформление','Панель','Виджеты','Игровой режим','Часы и шрифты','Индикаторы','О прототипе'];
@@ -269,6 +357,11 @@ function theme(){
  island.dataset.side=['left','center','right'][s.side];
  island.dataset.edge=s.edge?'bottom':'top';
  island.style.setProperty('--glass',s.opacity/100*(s.theme===3?.79:1));
+ island.style.color=s.ink;
+ island.style.backdropFilter=s.backdrop===1?'blur(30px) saturate(135%)':'none';
+ if(s.paper)island.style.backgroundColor=s.paper+Math.round(s.opacity*2.55).toString(16).padStart(2,'0');
+ if(s.backdrop===2&&s.photo)island.style.backgroundImage='linear-gradient(#0b101975,#0b10199c),url("'+s.photo+'")';
+ island.style.backgroundSize='cover';island.style.backgroundPosition='center';
  island.style.setProperty('--radius',s.radius+'px');
  island.style.setProperty('--s',100/s.speed);
  island.style.setProperty('--curve','cubic-bezier(.2,.88,.27,'+(1+s.bounce*.002)+')');
@@ -281,18 +374,20 @@ function size(){
 // Смена маршрута не пересоздаёт контейнер острова. Размер берётся с целевой
 // страницы, чтобы переход можно было развернуть до завершения анимации.
 function render(){
- theme();clearTimeout(pending);
+ theme();clearTimeout(pending);cancelAnimationFrame(watchFrame);
  if(s.page==='net'&&!s.net)s.page='home';
  if(!s.net)s.traffic=false;
  shell.hidden=!s.open;mini.hidden=s.open;island.classList.toggle('closed',!s.open);
  if(s.open){
  shell.style.width=(s.page==='settings'?612:422)+'px';
- nav.innerHTML=['home','bell','clock','cpu','net','game','device','settings'].filter(k=>k!=='net'||s.net).map(k=>ib(k,k,k===s.page?'active':'')).join('')+'<i></i>'+ib('pin','pin',s.pin?'active':'');
- view.innerHTML='<section>'+content()+'</section>';view.scrollTop=0;
+ const names={clock:s.tool==='timer'?'Таймер':'Часы',game:'Игра',bell:'События'};
+ const pages=['home','clock','bell','cpu','net','device','game','design','settings'].filter(k=>k!=='net'||s.net);
+ nav.innerHTML='<div class="tabs">'+pages.map(k=>k===s.page?ib(k,k,'active').replace('</button>','<span>'+(names[k]||labels[k])+'</span></button>'):ib(k)).join('')+'</div>'+ib('pin','pin',s.pin?'active':'')+ib('collapse');
+ view.innerHTML='<section>'+content()+'</section>';view.scrollTop=0;updateWatch();
  }else{
  mini.innerHTML=(s.session&&s.playing?art()+'<span class="track">'+tracks[s.track][0]+'</span><span class="ticker" title="Демо индикатора воспроизведения"><i></i><i></i><i></i><i></i></span>':'')+
  clockFace(true)+(s.until?'<span class="accent" data-timer>'+duration(left())+'</span>':'')+
- (s.net&&s.traffic?'<span class="accent">↓ 24,8</span>':'')+(s.note&&!s.quiet?icon('bell'):'')+(s.game?'<span>144 FPS</span>':'')+
+ (s.net&&s.traffic?'<span class="accent">↓ 24,8</span>':'')+(s.note&&!s.quiet?icon('bell'):'')+(activeGame()?'<span class="fpsTag skin'+s.skin+'">144 FPS</span>':'')+
  (!s.session||!s.playing?'<span class="accent">'+icon('clock')+'</span>':'');
  }
  document.querySelectorAll('footer button').forEach(b=>{b.classList.toggle('active',!!s[b.dataset.a]);b.hidden=b.dataset.a==='traffic'&&!s.net});
@@ -325,12 +420,13 @@ mini.onclick=()=>{s.open=true;render()};
 document.onclick=e=>{
  const b=e.target.closest('button');if(!b)return;
  const a=b.dataset.a;
- if(a==='fold'){if(s.open)fold();else s.open=true}
+ if(a==='collapse')fold();
+ else if(a==='fold'){if(s.open)fold();else s.open=true}
  else if(a==='back'||(a==='settings'&&s.page==='settings'))route(s.last);
  else if(a==='pin')s.pin=!s.pin;
- else if(a==='game'&&b.closest('footer')){s.game=!s.game;if(s.game&&s.open&&s.page!=='settings'&&!held)route('game')}
+ else if(a==='game'&&b.closest('footer')){s.game=!s.game;scheduleBreak();if(activeGame()&&s.open&&s.page!=='settings'&&!held)route('game')}
  else if(a==='device'&&!b.closest('nav'))s.device=!s.device;
- else if(['home','bell','clock','cpu','net','game','device','settings'].includes(a))route(a);
+ else if(['home','bell','clock','cpu','net','game','device','design','settings'].includes(a))route(a);
  else if(a==='read')s.note=false;
  else if(a==='toggle')s.playing=!s.playing;
  else if(a==='prev')playTrack((s.track+tracks.length-1)%tracks.length);
@@ -340,18 +436,42 @@ document.onclick=e=>{
  else if(a.startsWith('track')){playTrack(+a.slice(5));s.drawer=''}
  else if(a==='session'){s.session=!s.session;s.drawer=''}
  else if(a.startsWith('part'))s.part=+a.slice(4);
- else if(a==='timer'||a==='calendar')s.calendar=a==='calendar';
+ else if(['timer','calendar','watch'].includes(a))s.tool=a;
+ else if(a==='watchRun'){
+  if(s.watchStart){s.watchSaved=elapsed();s.watchStart=0}else s.watchStart=performance.now();
+ }else if(a==='watchClear'){s.watchStart=s.watchSaved=0}
+ else if(a.startsWith('palette')){s.theme=+a.slice(7);s.ink=s.paper='';s.backdrop=1}
+ else if(a.startsWith('ink'))s.ink=swatches[+a.slice(3)];
+ else if(/^(skin|rest|block|backdrop)\d$/.test(a)){s[a.slice(0,-1)]=+a.slice(-1);if(a.startsWith('rest'))scheduleBreak()}
+ else if(/^(plus|minus)(minutes|sec)$/.test(a)){
+  const key=a.endsWith('sec')?'sec':'minutes';
+  s[key]=Math.max(0,Math.min(key==='sec'?59:180,s[key]+(a.startsWith('plus')?1:-1)));
+ }
  else if(a==='today')s.month=0;
  else if(a==='prevMonth'||a==='nextMonth')s.month+=a==='prevMonth'?-1:1;
- else if(a.startsWith('min'))s.minutes=+a.slice(3);
- else if(a==='start')s.until=Date.now()+s.minutes*60000;
- else if(a==='stop')s.until=0;
+ else if(a.startsWith('min')){s.minutes=+a.slice(3);s.sec=0}
+ else if(a==='start'){const span=s.paused||s.minutes*60+s.sec;if(span)s.until=Date.now()+span*1000;s.paused=0}
+ else if(a==='pauseTimer'){s.paused=left();s.until=0}
+ else if(a==='stop'){s.finished=false;s.paused=s.until=0}
  else if(typeof s[a]==='boolean')s[a]=!s[a];
  render();
 };
 document.oninput=e=>{
- const el=e.target,k=el.dataset.k;if(!k)return;
+ const el=e.target,k=el.dataset.k;
+ if(el.dataset.unitKey){
+  s[el.dataset.unitKey]=Math.min(+el.max,Math.max(0,Math.floor(+el.value||0)));
+  $('#dial b').textContent=duration(s.minutes*60+s.sec);$('[data-a=start]').disabled=!(s.minutes||s.sec);
+  document.querySelectorAll('.quick button').forEach(b=>b.classList.toggle('active',!s.sec&&b.dataset.a==='min'+s.minutes));return;
+ }
+ if(el.dataset.color){s[el.dataset.color]=el.value;theme();return}
+ if(el.id==='photo'){
+  const file=el.files[0];if(!file||!['image/png','image/jpeg','image/webp'].includes(file.type))return;
+  if(s.photo)URL.revokeObjectURL(s.photo);s.photo=URL.createObjectURL(file);theme();return;
+ }
+ if(!k)return;
+ if(k==='theme'){s.ink=s.paper='';s.backdrop=1}
  s[k]=el.type==='checkbox'?el.checked:Number(el.value);
+ if(k==='gaming'||k==='game')scheduleBreak();
  if(el.type==='range'){
  fill(el);
  if(el.nextElementSibling?.tagName==='OUTPUT')el.nextElementSibling.textContent=s[k]+el.dataset.unit;
@@ -359,6 +479,7 @@ document.oninput=e=>{
  theme();
  }else render();
 };
+document.onchange=e=>{const el=e.target;if(el.dataset.unitKey)el.value=s[el.dataset.unitKey];if(el.dataset.color)render()};
 document.onkeydown=e=>{
  if(e.key==='Escape'&&s.open&&s.page==='home'&&s.drawer){s.drawer='';render();return}
  if(e.key==='Escape'){if(s.page==='settings')route(s.last);else fold();render()}
@@ -370,9 +491,9 @@ setInterval(()=>{
  visible.querySelectorAll('[data-clock]').forEach(x=>x.textContent=clock());
  visible.querySelectorAll('[data-analog]').forEach(x=>x.innerHTML=analog());
  if(!s.open&&s.twelve)size();
- if(s.until&&!left()){s.until=0;render()}
+ if(s.until&&!left()){s.until=0;s.finished=true;render()}
  if(s.until)document.querySelectorAll('[data-timer]').forEach(x=>x.textContent=duration(left()));
- if($('#dial')&&s.until)$('#dial').style.setProperty('--v',100*left()/(s.minutes*60)+'%');
+ if(s.breakAt&&Date.now()>=s.breakAt){s.due=true;s.breakAt=0;if(!s.quiet){s.open=true;route('game')}render()}
  if(s.session&&s.playing&&!(held&&document.activeElement?.dataset.k==="progress")){if(++s.progress>=tracks[s.track][2]){advance(true);if(!s.open||s.page==='home')render();return}if($('#time')&&!held){$('#time').textContent=timecode(s.progress);$('[data-k=progress]').value=s.progress;fill($('[data-k=progress]'))}}
 },1000);
 render();

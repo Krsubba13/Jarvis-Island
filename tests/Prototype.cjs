@@ -34,10 +34,14 @@ assert.equal(await get('.song').count(),0);await foot('session');
 assert.equal(await get('.info h3').textContent(),'Тихий океан');
 await nav('device');await shot('device');await get('.card [data-a=device]').click();await shot('screen');await nav('clock');
 for(const n of [5,10,15,30]){await click('min'+n);assert.equal(await get('#dial b').textContent(),String(n).padStart(2,'0')+':00')}
-await shot('presets');await click('start');await shot('timer');await click('calendar');await shot('calendar');
+await click('minusminutes');await get('[data-unit-key=minutes]').fill('25');await click('plussec');assert.equal(await get('#dial b').textContent(),'25:01');await click('minussec');
+await shot('presets');
+const dial=await get('#dial b').boundingBox();assert(Math.abs(dial.x+dial.width/2-512)<2&&dial.height>45);await click('start');await click('pauseTimer');await click('start');await shot('timer');await click('calendar');await shot('calendar');
 const month=await get('.calendar h3').textContent();await click('nextMonth');assert.notEqual(await get('.calendar h3').textContent(),month);
 await click('prevMonth');assert.equal(await get('.days .today').count(),1);await click('timer');await click('stop');
-await nav('game');await foot('game');await shot('game');await nav('bell');await foot('note');await click('read');await nav('home');await nav('pin');
+await click('watch');await click('watchRun');await wait(250);await click('watchRun');assert.notEqual(await get('#watch').textContent(),'00:00.00');await shot('watch');await click('watchClear');await click('timer');
+await nav('design');await shot('design');await click('palette9');await click('ink3');await click('backdrop0');await click('palette0');
+await nav('game');await shot('game');await click('skin2');await click('rest2');await get('[data-k=gaming]').check();await foot('game');await shot('gameplay');await nav('bell');await foot('note');await click('read');await nav('home');await nav('pin');
 await p.mouse.move(900,600);await wait(450);assert(await get('.hero').isVisible());await wait(1150);assert(await get('#mini').isVisible());
 await foot('fold');await nav('settings');await click('part2');await get('[data-k=net]').check();await click('part0');
 await get('[data-k=theme]').selectOption('1');await shot('violet');
@@ -59,6 +63,10 @@ await nav('settings');await click('part4');await choose('uiFont',0);await choose
 await p.setViewportSize({width:390,height:660});await wait(650);
 assert(await get('#island').evaluate(el=>el.offsetWidth<=innerWidth));await click('back');await nav('home');await wait(500);
 assert(await get('#view').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+for(const key of ['design','game','clock']){
+ await nav(key);await wait(520);
+ for(const q of ['nav','#view'])assert(await get(q).evaluate(el=>el.scrollWidth<=el.clientWidth+1),key+' '+q);
+}
 assert.deepEqual(errors,[]);console.log('PASS');
 }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
