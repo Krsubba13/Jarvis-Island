@@ -2,6 +2,7 @@
 #include "platform.hpp"
 #include <sstream>
 #include "hardware.hpp"
+#include "trace.hpp"
 namespace island::v1 {
 // Английские пути PDH одинаковы для русской и английской локализации.
 // Суммируем процессы одного движка GPU, затем выбираем наиболее занятый движок.
@@ -87,7 +88,10 @@ struct PresentStream {
             if(value<=0 || !std::isfinite(value))continue;
             frames.add(value); total+=value; count++;
         }
-        if(!count)return;
+        summarize(s,count,total);
+    }
+    void summarize(System& s,int count,double total){
+        if(!count){s.current=0;return;}
         s.current=1000*count/total; s.average=frames.fps(); s.low=frames.fps(.01); s.tail=frames.fps(.001);
         auto& data=frames.ms; auto bounds=std::minmax_element(data.begin(),data.end());
         s.minimum=1000/ *bounds.second; s.maximum=1000/ *bounds.first;
@@ -106,10 +110,11 @@ inline void foreground(System& s){
         CloseHandle(process);
     }
     Config c;
-    s.game=games && !s.app.empty() && listed(c.read(L"games",L"FortniteClient-Win64-Shipping.exe;cs2.exe;dota2.exe;GTA5.exe;RocketLeague.exe"),s.app)
+    s.game=games && !s.app.empty() && listed(c.read(L"games",L"FortniteClient-Win64-Shipping.exe;cs2.exe;dota2.exe;GTA5.exe;RocketLeague.exe;MetroExodus.exe"),s.app)
         && !listed(c.read(L"exclude"),s.app) && c.get(L"auto",1,1,s.app);
 }
 inline void monitorLoop(std::stop_token stop){
+    std::unique_ptr<DxgiTrace> trace;
     System state; Hardware hardware; PresentStream stream; std::unique_ptr<Counters> counters;
     long long cpu=0,gpu=0; int samples=0,peak=-1;
     auto finish=[&]{
@@ -123,7 +128,12 @@ inline void monitorLoop(std::stop_token stop){
     while(!stop.stop_requested()){
         System next=state; foreground(next);
         if(next.pid!=state.pid || next.game!=state.game){
-            finish(); peak=-1;cpu=gpu=samples=0; stream={};
+            finish();trace.reset(); peak=-1;cpu=gpu=samples=0; stream={};
+            next.etw=false;
+            if(next.game&&Config{}.get(L"trace",1,1)){
+                trace=std::make_unique<DxgiTrace>();
+                if(!trace->start(next.pid))trace.reset();
+            }
             next.start=time(nullptr); next.graph.clear();
             next.current=next.average=next.minimum=next.maximum=next.low=next.tail=0;
         }
@@ -133,11 +143,18 @@ inline void monitorLoop(std::stop_token stop){
             counters->update(state);hardware.update(state);
         }else counters.reset();
         if(state.game){
-            stream.poll(state);
+            if(trace){
+                auto batch=trace->drain();
+                if(!batch.empty()||state.etw){
+                    state.etw=true;
+                    for(auto value:batch)stream.frames.add(value);
+                    stream.summarize(state,int(batch.size()),std::accumulate(batch.begin(),batch.end(),0.));
+                }else stream.poll(state);
+            }else stream.poll(state);
             if(stats && monitoring && state.cpu>=0 && state.gpu>=0){peak=std::max(peak,state.edge);cpu+=state.cpu;gpu+=state.gpu;samples++;}
         }
         {std::lock_guard lock(mutex);shared.system=state;}
-        pauseWorker(stop,1000*std::max(1,state.game?interval.load():interval.load()));
+        pauseWorker(stop,1000*std::max(1,interval.load()));
     }
     finish();
 }

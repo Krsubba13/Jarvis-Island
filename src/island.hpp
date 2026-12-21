@@ -133,14 +133,14 @@ inline void drawSystem(Canvas& c,bool game){
     }
     bool frame=game && metrics!=2;
     int count=int(frame?s.graph.size():s.history.size());
-    c.text(frame?L"FRAME   ms":L"CPU   %",23,game?269.f:265.f,95,28,12,c.accent,1);
+    c.text(frame?(s.etw?L"DXGI   ms":L"FRAME   ms"):L"CPU   %",23,game?269.f:265.f,95,28,12,c.accent,1);
     float dx=330.f/89;
     for(int j=1;j<count;j++){
         auto point=[&](int k){return (game?303.f:296.f)-float(std::clamp(frame?s.graph[k]/40.:s.history[k]/100.,0.,1.))*(game?39:49);};
         if(!frame&&(s.history[j]<0||s.history[j-1]<0))continue;
         c.line(114+(j-1)*dx,point(j-1),114+j*dx,point(j),c.accent,2);
     }
-    if(frame&&!count)c.text(tr(L"Ожидание данных PresentMon",L"Waiting for PresentMon"),121,269,310,28,13,c.muted);
+    if(frame&&!count)c.text(tr(L"Ожидание ETW / PresentMon",L"Waiting for ETW / PresentMon"),121,269,310,28,13,c.muted);
 }
 inline void drawNotices(Canvas& c){
     int n=int(data.notices.size());noticeIndex=std::min(noticeIndex,std::max(0,n-1));

@@ -120,7 +120,7 @@ inline void trayCommand(int id){
     case 102:hidden=!hidden;break;
     case 103:settings();break;
     case 104:change(L"gaming",!games);break;
-    case 105:case 106:restartRequested=id==105;PostQuitMessage(0);break;
+    case 105:case 106:restartRequested=id==105;log(restartRequested?"tray restart":"tray exit");PostQuitMessage(0);break;
     }
 }
 // Системное контекстное меню получает фокус только по явному вызову из трея.
@@ -191,7 +191,7 @@ int run(HINSTANCE instance){
     PWSTR local=nullptr;winrt::check_hresult(SHGetKnownFolderPath(FOLDERID_LocalAppData,0,nullptr,&local));
     home=fs::path(local)/L"JarvisIsland";CoTaskMemFree(local);
     fs::create_directories(home);cfg.file=home/L"settings.ini";createProfile(cfg.file);cfg.set(L"schema",1);
-    if(cfg.read(L"games").empty())cfg.set(L"games",L"FortniteClient-Win64-Shipping.exe;cs2.exe;dota2.exe;GTA5.exe;RocketLeague.exe");
+    if(cfg.read(L"games").empty())cfg.set(L"games",L"FortniteClient-Win64-Shipping.exe;cs2.exe;dota2.exe;GTA5.exe;RocketLeague.exe;MetroExodus.exe");
     noticeMode=int(cfg.get(L"notifications",0,1));
     displays();
     winrt::check_hresult(D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED,factory.put()));

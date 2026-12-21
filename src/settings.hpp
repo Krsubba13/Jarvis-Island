@@ -175,6 +175,7 @@ inline void drawSettings(){
         range(tr(L"Интервал",L"Interval"),L"interval",interval,1,10,1,L" s",true);
         row(L"GPU / Hot Spot",metric(data.system.edge,L"°")+L" / "+metric(data.system.hot,L"°"));break;
     case 8:
+        toggle(tr(L"DXGI через ETW",L"DXGI via ETW"),L"trace",cfg.get(L"trace",1));
         toggle(tr(L"Игра в капсуле",L"Compact game"),L"gameBlock",gameBlock);
         toggle(tr(L"Обнаружение игр",L"Game detection"),L"gaming",games);
         toggle(tr(L"История сессий",L"Session history"),L"stats",stats);
