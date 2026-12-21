@@ -157,4 +157,3 @@ inline void summaryView(Canvas& c){
     c.text(tr(L"Треков за день  ·  ",L"Tracks today  ·  ")+number(dayLog.songs),26,266,280,34,14,c.muted);
     c.button(tr(L"Сбросить",L"Reset"),318,266,129,34,[]{dayLog.reset();});
 }
-
