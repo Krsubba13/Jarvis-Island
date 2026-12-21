@@ -77,6 +77,8 @@ inline int tick(){
         sample=ms;
     }
     if(dirty){
+        bridge.enabled=IsWindowVisible(prefs.hwnd)&&section==10;
+        if(IsWindowVisible(prefs.hwnd)&&(section==10||section==13||section==7||section==5))InvalidateRect(prefs.hwnd,nullptr,FALSE);
         auto r=monitors[monitorIndex%monitors.size()];
         HMONITOR display=MonitorFromRect(&r,2);UINT dx=96,dy=96;
         GetDpiForMonitor(display,MDT_EFFECTIVE_DPI,&dx,&dy);
@@ -94,10 +96,11 @@ inline int tick(){
     if(over!=hovering){hovering=over;hoverChanged=ms;if(!over){panel.mx=panel.my=-1;dirty=true;}}
     if(ms-hoverChanged>=ULONGLONG(over?delayIn:delayOut))expanded=over;
     bool open=expanded||pinned||popupUntil>seconds;
+    auto oldX=spring.x;auto oldFade=fade.x;
     bool moving=spring.step(open,dt,speed/100.);
     moving=fade.step(1,dt,1.35)||moving;
     visual=mediaEnabled&&data.media.playing&&page==0&&(!lite||open)?mode:0;
-    if(dirty||moving||visual||ms-lastDraw>1000){
+    if(dirty||moving||oldX!=spring.x||oldFade!=fade.x||visual||ms-lastDraw>1000){
         arrange();InvalidateRect(panel.hwnd,nullptr,FALSE);UpdateWindow(panel.hwnd);lastDraw=ms;
     }
     return moving?(lite?25:std::max(2,1000/refreshRate)):visual?33:50;
@@ -167,6 +170,7 @@ int run(HINSTANCE instance){
     tray.cbSize=sizeof(tray);tray.hWnd=panel.hwnd;tray.uID=1;tray.uFlags=NIF_ICON|NIF_MESSAGE|NIF_TIP;
     tray.uCallbackMessage=WM_APP+1;tray.hIcon=wc.hIcon;wcscpy_s(tray.szTip,L"Jarvis Island");Shell_NotifyIconW(NIM_ADD,&tray);
     for(int i=0;i<3;i++)if(!RegisterHotKey(panel.hwnd,i+2,MOD_CONTROL|MOD_ALT|MOD_SHIFT|MOD_NOREPEAT,L"PSU"[i]))log("hotkey unavailable");
+    std::jthread display([](std::stop_token stop){bridge.run(stop);});
     std::jthread monitor(monitorLoop),media(mediaLoop),audio(loopback),notices(noticeLoop);
     auto timer=CreateWaitableTimerExW(nullptr,nullptr,CREATE_WAITABLE_TIMER_HIGH_RESOLUTION,TIMER_ALL_ACCESS);
     bool running=true;

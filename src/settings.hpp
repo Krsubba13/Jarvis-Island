@@ -1,5 +1,6 @@
 #pragma once
 #include "island.hpp"
+#include "bridge.hpp"
 namespace island::v1 {
 inline bool startup(bool toggle=false){
     HKEY key{}; if(RegCreateKeyExW(HKEY_CURRENT_USER,LR"(Software\Microsoft\Windows\CurrentVersion\Run)",0,nullptr,0,KEY_READ|KEY_WRITE,nullptr,&key,nullptr))return false;
@@ -180,7 +181,31 @@ inline void drawSettings(){
         local(tr(L"Позиция",L"Position"),L"position",position,5,places);
         local(tr(L"Тема",L"Theme"),L"theme",theme,4,themes);
         local(tr(L"Тишина",L"Quiet"),L"quiet",1,1); local(tr(L"Музыка",L"Music"),L"media",1,1);break;}
-    case 10:row(L"Jarvis Display Control",tr(L"Нужен сервер IPC",L"IPC server needed"));break;
+    case 10:{
+        static size_t selected=0;
+        bridge.enabled=true;
+        std::vector<Device> devices;
+        {std::lock_guard lock(bridge.guard);devices=bridge.devices;}
+        if(devices.empty()){row(L"Jarvis Display Control",tr(L"Нет сервера JDC/1",L"No JDC/1 server"));break;}
+        auto d=devices[selected%devices.size()];
+        row(tr(L"Устройство",L"Device"),d.name,[]{++selected;});
+        row(L"JDC/1",d.online?tr(L"В сети",L"Online"):tr(L"Отключено",L"Offline"));
+        if(!d.online)break;
+        auto controlValue=[&](Str key,Str label,int value){
+            if(value<0)return;
+            row(label,metric(value));
+            for(int step:{-5,5})c.button(step<0?L"−":L"+",step<0?425.f:475.f,y-49,42,35,[=]{
+                bridge.send(L"SET\t"+d.id+L"\t"+key+L"\t"+number(std::clamp(value+step,0,100)));
+            });
+        };
+        controlValue(L"brightness",tr(L"Яркость",L"Brightness"),d.brightness);
+        controlValue(L"volume",tr(L"Громкость",L"Volume"),d.volume);
+        if(d.mute>=0)row(tr(L"Без звука",L"Mute"),d.mute?L"✓":L"—",[=]{bridge.send(L"SET\t"+d.id+L"\tmute\t"+number(!d.mute));});
+        if(!d.inputs.empty())row(tr(L"Вход",L"Input"),d.input,[=]{
+            auto it=std::find(d.inputs.begin(),d.inputs.end(),d.input);
+            bridge.send(L"SET\t"+d.id+L"\tinput\t"+(it==d.inputs.end()||++it==d.inputs.end()?d.inputs.front():*it));
+        });
+        break;}
     case 11:
         cycle(tr(L"Скрыть остров",L"Hide island"),L"key",hotkey,2,Str(L"Ctrl + Alt + Shift + ")+L"IJO"[hotkey]);
         row(tr(L"Пропуск кликов",L"Click through"),L"Ctrl + Alt + Shift + P");

@@ -47,10 +47,12 @@ inline std::shared_ptr<Cover> artwork(control::GlobalSystemMediaTransportControl
 }
 inline void mediaLoop(std::stop_token stop){
     winrt::init_apartment();
-    Manager manager{nullptr}; Media last; int selected=-1,round=0; Str source;
+    Manager manager{nullptr}; Media last; int selected=-1,round=0;
     while(!stop.stop_requested()){
         int command=mediaCommand.exchange(0); Media m;
-        if(!mediaEnabled){pauseWorker(stop,500);continue;}
+        if(!mediaEnabled){
+            {std::lock_guard lock(mutex);shared.media={};}
+            pauseWorker(stop,500);continue;}
         if(!command && round++%12){pauseWorker(stop,50);continue;}
         try{
             auto volume=endpoint<IAudioEndpointVolume>(); float level=0;
@@ -79,6 +81,9 @@ inline void mediaLoop(std::stop_token stop){
                     current.TryChangePlaybackPositionAsync(int64_t(m.length*1e5*seekPercent)).get();
                 auto props=current.TryGetMediaPropertiesAsync().get();
                 m.title=props.Title(); m.artist=props.Artist();m.source=current.SourceAppUserModelId();
+                if(m.title.empty())m.title=L"Audio";
+                if(m.source.starts_with(L"MSEdge"))m.source=L"Microsoft Edge";
+                if(m.source.starts_with(L"Chrome"))m.source=L"Google Chrome";
                 if(last.title==m.title && last.source==m.source && last.artist==m.artist)m.art=last.art;
                 else try{m.art=artwork(props);}catch(...){log("artwork unavailable");}
             }
