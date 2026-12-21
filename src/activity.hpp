@@ -41,7 +41,9 @@ struct Activity {
             total+=widths[i]*amount(i);
         }
         moving|=trackFade.step(1,dt,1.3);
-        if(!active[Music]&&!amount(Music))track={};
+        // Скрытый блок не сбрасывает ключ играющего трека. Иначе при каждом
+        // кадре заново стартует затухание, хотя ни один пиксель не меняется.
+        if(!data.media.playing&&!amount(Music))track={};
         return moving;
     }
     float amount(int i)const{return float(std::clamp(animation[i].x,0.,1.));}
