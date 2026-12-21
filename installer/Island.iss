@@ -11,6 +11,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.22000
 DisableDirPage=no
+AllowNoIcons=yes
 SetupIconFile=..\src\island.ico
 UninstallDisplayIcon={app}\JarvisIsland.exe
 OutputDir=..\dist
@@ -41,16 +42,32 @@ Name: "{userdesktop}\Jarvis Island"; Filename: "{app}\JarvisIsland.exe"; Tasks: 
 [Registry]
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "JarvisIsland"; ValueData: """{app}\JarvisIsland.exe"""; Tasks: startup; Flags: uninsdeletevalue
 [Run]
-Filename: "{app}\JarvisIsland.exe"; Description: "{cm:LaunchProgram,Jarvis Island}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\JarvisIsland.exe"; Description: "{cm:LaunchProgram,Jarvis Island}"; Flags: nowait postinstall skipifsilent; Check: CanLaunch
 [Code]
 var
   Previous, Destination: String;
-  HasPrevious, Committed: Boolean;
+  HasPrevious, Committed, InvalidPayload: Boolean;
+
+function CanLaunch(): Boolean;
+begin
+  Result := Committed and not InvalidPayload;
+end;
+
+function GetCustomSetupExitCode(): Integer;
+begin
+  Result := 0;
+  if InvalidPayload then Result := 11;
+end;
 
 // Сохраняем только целевой EXE. Профиль пользователя не входит в пакет.
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   Result := '';
+  ExtractTemporaryFile('JarvisIsland.exe');
+  if Lowercase(GetSHA256OfFile(ExpandConstant('{tmp}\JarvisIsland.exe'))) <> Lowercase('{#GetSHA256OfFile("..\build\Release\JarvisIsland.exe")}') then begin
+    Result := 'Jarvis Island: damaged payload';
+    exit;
+  end;
   Destination := ExpandConstant('{app}\JarvisIsland.exe');
   Previous := ExpandConstant('{tmp}\Island.previous');
   HasPrevious := False;
@@ -67,8 +84,13 @@ end;
 procedure CurStepChanged(Step: TSetupStep);
 begin
   if Step = ssPostInstall then begin
-    if Lowercase(GetSHA256OfFile(Destination)) <> Lowercase('{#GetSHA256OfFile("..\build\Release\JarvisIsland.exe")}') then
-      RaiseException('Jarvis Island: installed payload check failed');
+    InvalidPayload := True;
+    if Lowercase(GetSHA256OfFile(Destination)) <> Lowercase('{#GetSHA256OfFile("..\build\Release\JarvisIsland.exe")}') then begin
+      Log('Jarvis Island: installed payload check failed');
+      if not WizardSilent then MsgBox('Jarvis Island: installed payload check failed', mbError, MB_OK);
+      exit;
+    end;
+    InvalidPayload := False;
     Committed := True;
   end;
 end;
