@@ -48,8 +48,8 @@ inline void transfer(bool save){
         std::error_code ec;
         if(fs::file_size(file,ec)>65536)return;
         Config candidate{file};
-        if(candidate.read(L"schema")!=L"1")return;
-        if(CopyFileW(file,cfg.file.c_str(),FALSE)){noticeMode=0;refresh();}
+        if(candidate.read(L"schema")!=L"1" || candidate.file==cfg.file)return;
+        if(CopyFileW(file,cfg.file.c_str(),FALSE)){noticeMode=0;cfg.set(L"notifications",0);refresh();}
     }
 }
 inline void addGame(bool exclude){
@@ -132,6 +132,7 @@ inline void drawSettings(){
         cycle(tr(L"Монитор",L"Monitor"),L"screen",monitorIndex,std::max(0,int(monitors.size())-1),number(monitorIndex+1));
         range(tr(L"Масштаб",L"Scale"),L"scale",scale,65,150,5,L"%",true);
         toggle(tr(L"Скрывать на полном экране",L"Hide in fullscreen"),L"hideFull",cfg.get(L"hideFull",1));
+        toggle(tr(L"Скрывать и в играх",L"Also hide in games"),L"hideGame",cfg.get(L"hideGame"));
         row(tr(L"Закрепление",L"Pin"),pinned?L"✓":L"—",[]{pinned=!pinned;});break;
     case 3:
         range(tr(L"Скорость",L"Speed"),L"speed",speed,25,200,25,L"%");

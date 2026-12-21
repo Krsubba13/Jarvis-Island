@@ -47,7 +47,7 @@ inline std::shared_ptr<Cover> artwork(control::GlobalSystemMediaTransportControl
 }
 inline void mediaLoop(std::stop_token stop){
     winrt::init_apartment();
-    Manager manager{nullptr}; Media last; int selected=-1,round=0;
+    Manager manager{nullptr}; Media last; int selected=-1,round=0,retry=0;
     while(!stop.stop_requested()){
         int command=mediaCommand.exchange(0); Media m;
         if(!mediaEnabled){
@@ -84,7 +84,7 @@ inline void mediaLoop(std::stop_token stop){
                 if(m.title.empty())m.title=L"Audio";
                 if(m.source.starts_with(L"MSEdge"))m.source=L"Microsoft Edge";
                 if(m.source.starts_with(L"Chrome"))m.source=L"Google Chrome";
-                if(last.title==m.title && last.source==m.source && last.artist==m.artist)m.art=last.art;
+                if(last.title==m.title && last.source==m.source && last.artist==m.artist&&(last.art||++retry%10))m.art=last.art;
                 else try{m.art=artwork(props);}catch(...){log("artwork unavailable");}
             }
         }catch(...){if(manager)log("media session disconnected");manager=nullptr;}

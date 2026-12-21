@@ -21,6 +21,21 @@ struct Canvas {
     float w{},h{},mx=-1,my=-1,alpha=1,glow=.8f,radius=24;
     unsigned ink{},muted{},accent{},base{}; bool pressed{},light{},lite{};
     int backdrop=-1;
+    struct Hover {float intensity{};ULONGLONG stamp{};};
+    std::map<int,Hover> effects;
+    bool animating{};
+    // Альфа изменяется по фактическому времени между кадрами, даже если
+    // монитор меняет частоту. В покое дополнительная перерисовка не нужна.
+    float animate(float x,float y,bool over){
+        auto& fx=effects[int(y)*1024+int(x)];
+        auto now=GetTickCount64();
+        float elapsed=std::min(32.f,float(now-fx.stamp));fx.stamp=now;
+        float goal=over?(pressed?1.5f:1.f):0.f;
+        fx.intensity+=(goal-fx.intensity)*(1-expf(-elapsed/47));
+        if(std::abs(goal-fx.intensity)<.025f||lite)fx.intensity=goal;
+        else animating=true;
+        return fx.intensity;
+    }
     // Размеры интерфейса заданы в DIP. Растеризацию текста и привязку
     // пикселей к монитору выполняет Direct2D с текущим DPI окна.
     void begin(float dpi){
@@ -35,7 +50,7 @@ struct Canvas {
         }
         auto old=target->GetPixelSize();
         if(old.width!=size.width || old.height!=size.height)winrt::check_hresult(target->Resize(size));
-        target->SetDpi(dpi,dpi);w=rc.right*96/dpi;h=rc.bottom*96/dpi;alpha=1;hits.clear();
+        target->SetDpi(dpi,dpi);w=rc.right*96/dpi;h=rc.bottom*96/dpi;alpha=1;hits.clear();animating=false;
         target->BeginDraw();target->Clear(ColorF(0u,0.f));
     }
     void reset(){brush=nullptr;bitmap=nullptr;cached.reset();target=nullptr;}
@@ -93,13 +108,21 @@ struct Canvas {
         flare(w*.3f,-h*.19f,w*.58f,h*.46f,0xffffff,.19f);
         box(.6f,.6f,w-1.2f,h-1.2f,radius,0xffffff,.36f,true);
         box(2,2,w-4,h-4,std::max(1.f,radius-2),0xffffff,.08f,true);
+        if(!lite){
+            // Тонкие отражения двух противоположных кромок следуют за указателем.
+            float focus=mx<0?.29f:std::clamp(mx/w,.14f,.86f);
+            flare(w*focus,1,w*.26f,3.8f,0xffffff,.57f);
+            flare(w*(1-focus),h-1,w*.32f,4.4f,accent,.46f);
+            box(3,3,w-6,h-6,std::max(1.f,radius-3),0x060514,.10f,true);
+        }
     }
     void hit(float x,float y,float width,float height,Action action){hits.push_back({RectF(x,y,x+width,y+height),action});}
     void button(Str title,float x,float y,float width,float height,Action action,bool active=false,int icon=0){
         hit(x,y,width,height,action);bool over=inside(hits.back().rect,mx,my);
-        float offset=pressed&&over?1.f:0.f;
-        box(x+offset,y+offset,width-2*offset,height-2*offset,std::min(height/2,13.f),active?accent:ink,active?.23f:over?.16f:.055f);
-        if(over||active)box(x+.5f,y+.5f,width-1,height-1,std::min(height/2,13.f),active?accent:ink,.23f,true);
+        float highlight=animate(x,y,over);
+        float offset=std::max(0.f,highlight-1.f)*2;
+        box(x+offset,y+offset,width-2*offset,height-2*offset,std::min(height/2,13.f),active?accent:ink,(active?.23f:.055f)+highlight*.11f);
+        if(highlight>.01f||active)box(x+.5f,y+.5f,width-1,height-1,std::min(height/2,13.f),active?accent:ink,active?.23f:highlight*.23f,true);
         text(title,x+3,y+offset,width-6,height,icon?icon:13,active?accent:ink,icon?2:1,true);
     }
     void cover(const std::shared_ptr<Cover>& art,float x,float y,float side){

@@ -106,16 +106,17 @@ inline void drawClock(Canvas& c){
 inline void drawSystem(Canvas& c,bool game){
     auto& s=data.system;
     if(game){
+        if(!monitoring && metrics==2)c.text(tr(L"Мониторинг отключён",L"Monitoring disabled"),23,130,410,40,17,c.muted);
         c.text(s.game?s.app:tr(L"Игра не обнаружена",L"No game detected"),23,65,325,35,20,c.ink,1);
         c.text(s.game?duration(time(nullptr)-s.start):L"",350,65,105,35,15,c.accent);
     }
     std::vector<std::pair<Str,Str>> cells;
     if(game&&metrics!=2)cells={{L"FPS",fps(s.current)},{L"AVG",fps(s.average)},{L"1% LOW",fps(s.low)},{L"0.1% LOW",fps(s.tail)},
         {L"MIN",fps(s.minimum)},{L"MAX",fps(s.maximum)},{L"FRAME",s.graph.empty()?L"—":decimal(s.graph.back())+L" ms"}};
-    if(!game||metrics!=1){
+    if(!game||(monitoring&&metrics!=1)){
         cells.insert(cells.end(),{{L"CPU",metric(s.cpu)},{L"GPU",metric(s.gpu)},{L"RAM",metric(s.ram)},{L"VRAM MiB",metric(s.vram,L"")},{L"CPU MHz",metric(s.mhz,L"")}});
     }
-    if(!game || metrics==2)cells.insert(cells.end(),{{L"GPU °C",metric(s.edge,L"°")},{L"HOT SPOT",metric(s.hot,L"°")},{L"GPU MHz",metric(s.clock,L"")},{L"GPU W",metric(s.watts,L"")},{L"FAN RPM",metric(s.fan,L"")}});
+    if(!game || (monitoring&&metrics==2))cells.insert(cells.end(),{{L"GPU °C",metric(s.edge,L"°")},{L"HOT SPOT",metric(s.hot,L"°")},{L"GPU MHz",metric(s.clock,L"")},{L"GPU W",metric(s.watts,L"")},{L"FAN RPM",metric(s.fan,L"")}});
     if(!game)cells.insert(cells.end(),{{L"DISK",metric(s.disk)},{L"R  MiB/s",decimal(s.read)},{L"W  MiB/s",decimal(s.write)},{L"NET  MiB/s",decimal(s.net)},{L"BAT",metric(s.battery)}});
     int i=0;
     for(auto& [label,value]:cells){
@@ -170,7 +171,7 @@ inline void drawPanel(){
         Str title=ringing?tr(L"Сигнал",L"Alarm"):deadline?duration(std::max<time_t>(0,deadline-time(nullptr))):gameView?fps(s.current)+L" FPS":music?m.title:formatTime(time(nullptr),clock12?L"%I:%M %p":L"%H:%M");
         c.text(title,48,0,124,44,music?14:17,c.ink,1);
         if(music&&data.sound&&visual)drawAudio(c,174,22,43,23,8);
-        else if(gameView)c.text(metric(s.gpu),164,0,58,44,13,c.accent,1,true);
+        else if(gameView&&monitoring)c.text(metric(s.gpu),164,0,58,44,13,c.accent,1,true);
         else if(data.unread)c.text(number(data.unread),177,0,44,44,15,c.accent,1,true);
         else c.text(formatTime(time(nullptr),L"%d.%m"),163,0,58,44,13,c.muted,1,true);
     }else{

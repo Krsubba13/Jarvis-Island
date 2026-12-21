@@ -86,7 +86,7 @@ inline int tick(){
         MONITORINFOEXW info{};info.cbSize=sizeof(info);GetMonitorInfoW(display,&info);
         DEVMODEW dm{};dm.dmSize=sizeof(dm);
         if(EnumDisplaySettingsW(info.szDevice,ENUM_CURRENT_SETTINGS,&dm))refreshRate=std::clamp(int(dm.dmDisplayFrequency),60,360);
-        hideFull=cfg.get(L"hideFull",1)&&data.system.full&&!gameView&&MonitorFromWindow(GetForegroundWindow(),2)==display;
+        hideFull=cfg.get(L"hideFull",1)&&data.system.full&&(!gameView||cfg.get(L"hideGame",0))&&MonitorFromWindow(GetForegroundWindow(),2)==display;
     }
     bool invisible=hidden||hideFull;
     if(occluded!=invisible){occluded=invisible;ShowWindow(panel.hwnd,invisible?SW_HIDE:SW_SHOWNOACTIVATE);dirty=true;}
@@ -100,10 +100,11 @@ inline int tick(){
     bool moving=spring.step(open,dt,speed/100.);
     moving=fade.step(1,dt,1.35)||moving;
     visual=mediaEnabled&&data.media.playing&&page==0&&(!lite||open)?mode:0;
-    if(dirty||moving||oldX!=spring.x||oldFade!=fade.x||visual||ms-lastDraw>1000){
+    if(IsWindowVisible(prefs.hwnd)&&prefs.animating)InvalidateRect(prefs.hwnd,nullptr,FALSE);
+    if(panel.animating||dirty||moving||oldX!=spring.x||oldFade!=fade.x||visual||ms-lastDraw>1000){
         arrange();InvalidateRect(panel.hwnd,nullptr,FALSE);UpdateWindow(panel.hwnd);lastDraw=ms;
     }
-    return moving?(lite?25:std::max(2,1000/refreshRate)):visual?33:50;
+    return (moving||panel.animating||(IsWindowVisible(prefs.hwnd)&&prefs.animating))?(lite?25:std::max(2,1000/refreshRate)):visual?33:50;
 }
 LRESULT CALLBACK procedure(HWND w,UINT msg,WPARAM key,LPARAM param){
     bool main=w==panel.hwnd;auto& c=main?panel:prefs;
@@ -114,7 +115,9 @@ LRESULT CALLBACK procedure(HWND w,UINT msg,WPARAM key,LPARAM param){
         PAINTSTRUCT ps{};BeginPaint(w,&ps);
         if(c.hwnd==w)try{if(main)drawPanel();else drawSettings();}catch(...){log("paint failure");c.reset();}
         EndPaint(w,&ps);return 0;}
+    case WM_MOUSELEAVE:c.mx=c.my=-1;InvalidateRect(w,nullptr,FALSE);return 0;
     case WM_MOUSEMOVE:case WM_LBUTTONDOWN:case WM_LBUTTONUP:{
+        TRACKMOUSEEVENT tracking{sizeof(TRACKMOUSEEVENT),TME_LEAVE,w,0};TrackMouseEvent(&tracking);
         float factor=96/(main?dpi:GetDpiForWindow(w)*1.f);
         c.mx=GET_X_LPARAM(param)*factor;c.my=GET_Y_LPARAM(param)*factor;
         if(msg==WM_LBUTTONDOWN){
