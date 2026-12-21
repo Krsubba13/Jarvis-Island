@@ -51,6 +51,7 @@ struct Counters {
 struct PresentStream {
     Frames frames; std::streamoff offset{}; int pid=-1,ms=-1,chain=-1; std::string first;
     static std::vector<std::string> split(std::string line){
+        if(!line.empty()&&line.back()=='\r')line.pop_back();
         std::stringstream stream(line); std::vector<std::string> fields; std::string field;
         while(std::getline(stream,field,','))fields.push_back(field);
         return fields;
