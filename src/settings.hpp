@@ -1,0 +1,201 @@
+#pragma once
+#include "island.hpp"
+namespace island::v1 {
+inline bool startup(bool toggle=false){
+    HKEY key{}; if(RegCreateKeyExW(HKEY_CURRENT_USER,LR"(Software\Microsoft\Windows\CurrentVersion\Run)",0,nullptr,0,KEY_READ|KEY_WRITE,nullptr,&key,nullptr))return false;
+    bool exists=RegQueryValueExW(key,L"JarvisIsland",nullptr,nullptr,nullptr,nullptr)==ERROR_SUCCESS;
+    if(toggle){
+        wchar_t path[MAX_PATH]{};GetModuleFileNameW(nullptr,path,MAX_PATH);Str cmd=L"\""+Str(path)+L"\"";
+        if(exists)RegDeleteValueW(key,L"JarvisIsland");
+        else RegSetValueExW(key,L"JarvisIsland",0,REG_SZ,reinterpret_cast<BYTE*>(cmd.data()),DWORD((cmd.size()+1)*2));
+    }
+    RegCloseKey(key);return exists;
+}
+inline void refresh(){
+    auto get=[](Str key,int def,int max,bool local=false){
+        auto value=cfg.get(key,def,max);
+        return int(local&&!profile.empty()?cfg.get(key,value,max,profile):value);
+    };
+    english=get(L"en",0,1); position=get(L"position",1,5,true);monitorIndex=get(L"screen",0,32);
+    theme=get(L"theme",2,4,true);opacity=std::max(40,get(L"opacity",86,100,true));
+    shine=get(L"shine",85,100);rounding=std::max(10,get(L"radius",30,44));blur=get(L"blur",1,1);
+    speed=std::max(25,get(L"speed",100,200));delayIn=get(L"open",130,2000);delayOut=get(L"close",360,3000);
+    saturation=get(L"saturation",95,100);scale=std::max(65,get(L"scale",100,150,true));
+    mode=get(L"visual",1,4);mediaEnabled=get(L"media",1,1,true);autoMusic=get(L"follow",1,1);
+    monitoring=get(L"monitor",1,1);games=get(L"gaming",1,1);stats=get(L"stats",1,1);
+    interval=std::max(1,get(L"interval",2,10,true));metrics=get(L"metrics",0,2,true);
+    dnd=get(L"dnd",0,1);quietGame=get(L"quiet",1,1,true);timeout=std::max(1,get(L"timeout",5,30));
+    clock12=get(L"12h",0,1);daily=get(L"daily",0,1);minutes=std::max(1,get(L"minutes",5,180));
+    alarmMinute=get(L"minute",480,1439);sound=get(L"sound",0,2);deadline=cfg.get(L"deadline");alarm=cfg.get(L"alarm");
+    lite=get(L"lite",0,1)||(gameView&&get(L"gameLite",1,1));
+    hotkey=get(L"key",0,2);
+    if(panel.hwnd){
+        UnregisterHotKey(panel.hwnd,1);
+        if(!RegisterHotKey(panel.hwnd,1,MOD_CONTROL|MOD_ALT|MOD_NOREPEAT,L"IJO"[hotkey]))log("hotkey unavailable");
+    }
+    tint=theme==4?unsigned(get(L"tint",0x34b6bd,0xffffff)):theme==2?0xa476ff:systemTint;
+    if((!mediaEnabled&&page==0)||(!monitoring&&page==2)||(!games&&page==3))selectPage(1);
+    if(prefs.hwnd)InvalidateRect(prefs.hwnd,nullptr,FALSE);
+    ++generation;
+}
+inline void transfer(bool save){
+    wchar_t file[MAX_PATH]=L"JarvisIsland.ini";OPENFILENAMEW dialog{sizeof(dialog)};
+    dialog.hwndOwner=prefs.hwnd;dialog.lpstrFilter=L"Jarvis Island\0*.ini\0";dialog.lpstrFile=file;dialog.nMaxFile=MAX_PATH;
+    dialog.lpstrDefExt=L"ini"; dialog.Flags=OFN_NOCHANGEDIR|OFN_OVERWRITEPROMPT|OFN_PATHMUSTEXIST|(save?0:OFN_FILEMUSTEXIST);
+    if(save){if(GetSaveFileNameW(&dialog))CopyFileW(cfg.file.c_str(),file,FALSE);}
+    else if(GetOpenFileNameW(&dialog)){
+        std::error_code ec;
+        if(fs::file_size(file,ec)>65536)return;
+        Config candidate{file};
+        if(candidate.read(L"schema")!=L"1")return;
+        if(CopyFileW(file,cfg.file.c_str(),FALSE)){noticeMode=0;refresh();}
+    }
+}
+inline void addGame(bool exclude){
+    wchar_t file[MAX_PATH]{};OPENFILENAMEW dialog{sizeof(dialog)};
+    dialog.hwndOwner=prefs.hwnd;dialog.lpstrFilter=L"Application\0*.exe\0";dialog.lpstrFile=file;dialog.nMaxFile=MAX_PATH;
+    dialog.Flags=OFN_NOCHANGEDIR|OFN_FILEMUSTEXIST;
+    if(GetOpenFileNameW(&dialog)){
+        Str name=fs::path(file).filename().wstring();
+        Str key=exclude?L"exclude":L"games";
+        auto list=cfg.read(key);
+        if(!listed(list,name))cfg.set(key,list+L";"+name);
+        cfg.set(L"selected",name);
+    }
+}
+inline void drawSettings(){
+    auto& c=prefs;c.begin(GetDpiForWindow(c.hwnd)*1.f);c.radius=25;c.glow=shine/100.f;c.lite=lite;
+    c.glass(theme,tint,.95f,blur);
+    c.box(10,10,239,620,19,c.ink,.044f);
+    c.text(L"Jarvis Island",32,19,199,40,25,c.ink,1);
+    c.button(L"\xE8BB",740,17,36,35,[]{ShowWindow(prefs.hwnd,SW_HIDE);},false,14);
+    Str labels[]={tr(L"Общие",L"General"),tr(L"Внешний вид",L"Appearance"),tr(L"Динамический остров",L"Island"),
+        tr(L"Анимации",L"Motion"),tr(L"Музыка",L"Music"),tr(L"Уведомления",L"Notifications"),
+        tr(L"Часы и будильники",L"Clock and alarms"),tr(L"Мониторинг системы",L"System monitor"),
+        tr(L"Игровой режим",L"Game mode"),tr(L"Игровые профили",L"Game profiles"),tr(L"Устройства",L"Devices"),
+        tr(L"Горячие клавиши",L"Hotkeys"),tr(L"Производительность",L"Performance"),tr(L"Диагностика",L"Diagnostics"),tr(L"О программе",L"About")};
+    for(int i=0;i<15;i++){
+        float y=68+36.5f*i;
+        c.hit(18,y,222,34,[i]{section=i;});
+        if(section==i||inside(c.hits.back().rect,c.mx,c.my))c.box(18,y,222,34,11,c.accent,section==i?.25f:.09f);
+        c.text(Str(1,L"\xE713\xE790\xE7F4\xE916\xE8D6\xEA8F\xE823\xE9D9\xE7FC\xE77B\xE7F8\xE765\xE945\xE9D9\xE946"[i]),30,y,25,34,15,c.accent,2,true);
+        c.text(labels[i],64,y,171,34,14,c.ink,section==i);
+    }
+    c.text(labels[section],276,38,461,55,29,c.ink,1);
+    float y=109;
+    auto row=[&](Str name,Str value,Action action={},bool on=false){
+        c.box(272,y,494,51,14,c.ink,.053f);c.text(name,289,y,270,51,15,c.ink);
+        if(action)c.button(value,565,y+7,189,37,action,on);
+        else c.text(value,555,y,200,51,14,c.accent,1,true);
+        y+=57;
+    };
+    auto toggle=[&](Str name,Str key,bool value,bool local=false){
+        row(name,value?tr(L"Вкл.",L"On"):tr(L"Выкл.",L"Off"),[=]{change(key,!value,local);},value);
+    };
+    auto cycle=[&](Str name,Str key,int value,int max,Str title,bool local=false){
+        row(name,title,[=]{change(key,(value+1)%(max+1),local);},true);
+    };
+    auto range=[&](Str name,Str key,int value,int low,int high,int step,Str unit,bool local=false){
+        c.box(272,y,494,51,14,c.ink,.053f);c.text(name,289,y,259,51,15,c.ink);
+        c.button(L"−",566,y+7,38,37,[=]{change(key,std::max(low,value-step),local);});
+        c.text(number(value)+unit,606,y,105,51,14,c.accent,1,true);
+        c.button(L"+",716,y+7,38,37,[=]{change(key,std::min(high,value+step),local);});y+=57;
+    };
+    Str themes[]={L"Liquid Glass Light",L"Liquid Glass Dark",L"Jarvis Violet",L"Windows",tr(L"Своя тема",L"Custom")};
+    Str places[]={tr(L"Слева вверху",L"Top left"),tr(L"По центру вверху",L"Top center"),tr(L"Справа вверху",L"Top right"),
+        tr(L"Слева внизу",L"Bottom left"),tr(L"По центру внизу",L"Bottom center"),tr(L"Справа внизу",L"Bottom right")};
+    switch(section){
+    case 0:
+        toggle(tr(L"Английский язык",L"English"),L"en",english);
+        row(tr(L"Автозапуск",L"Start with Windows"),startup()?tr(L"Вкл.",L"On"):tr(L"Выкл.",L"Off"),[]{startup(true);});
+        row(tr(L"Настройки",L"Preferences"),tr(L"Экспорт",L"Export"),[]{transfer(true);});
+        row(L"",tr(L"Импорт",L"Import"),[]{transfer(false);});
+        row(tr(L"По умолчанию",L"Defaults"),tr(L"Сбросить",L"Reset"),[]{
+            CopyFileW(cfg.file.c_str(),(home/L"backup.ini").c_str(),FALSE);
+            DeleteFileW(cfg.file.c_str());createProfile(cfg.file);cfg.set(L"schema",1);noticeMode=0;refresh();
+        });
+        row(L"Jarvis Island",tr(L"Завершить",L"Quit"),[]{PostMessageW(panel.hwnd,WM_CLOSE,0,0);});break;
+    case 1:
+        cycle(tr(L"Тема",L"Theme"),L"theme",theme,4,themes[theme],true);
+        range(tr(L"Непрозрачность",L"Opacity"),L"opacity",opacity,40,100,5,L"%",true);
+        toggle(tr(L"Размытие DWM",L"DWM blur"),L"blur",blur);
+        range(tr(L"Блики",L"Highlights"),L"shine",shine,0,100,5,L"%");
+        range(tr(L"Насыщенность",L"Saturation"),L"saturation",saturation,0,100,5,L"%");
+        range(tr(L"Скругление",L"Radius"),L"radius",rounding,10,44,2,L"");
+        if(theme==4)for(int i=0;i<6;i++){
+            unsigned rgb=std::array<unsigned,6>{0xff7099,0x5987ff,0x30bfb1,0xf5a240,0xa079ff,0x94b935}[i];
+            float x=288+i*57.f;c.box(x,y+11,40,40,20,rgb);c.hit(x,y+11,40,40,[rgb]{change(L"tint",rgb);});
+        }break;
+    case 2:
+        cycle(tr(L"Расположение",L"Position"),L"position",position,5,places[position],true);
+        cycle(tr(L"Монитор",L"Monitor"),L"screen",monitorIndex,std::max(0,int(monitors.size())-1),number(monitorIndex+1));
+        range(tr(L"Масштаб",L"Scale"),L"scale",scale,65,150,5,L"%",true);
+        toggle(tr(L"Скрывать на полном экране",L"Hide in fullscreen"),L"hideFull",cfg.get(L"hideFull",1));
+        row(tr(L"Закрепление",L"Pin"),pinned?L"✓":L"—",[]{pinned=!pinned;});break;
+    case 3:
+        range(tr(L"Скорость",L"Speed"),L"speed",speed,25,200,25,L"%");
+        range(tr(L"Раскрытие",L"Open delay"),L"open",delayIn,0,2000,50,L" ms");
+        range(tr(L"Сворачивание",L"Close delay"),L"close",delayOut,0,3000,50,L" ms");break;
+    case 4:{
+        Str modes[]={tr(L"Выкл.",L"Off"),tr(L"Спектр",L"Spectrum"),tr(L"Волна",L"Wave"),tr(L"Полосы",L"Bars"),tr(L"Компактный",L"Compact")};
+        toggle(tr(L"Медиасессии",L"Media sessions"),L"media",mediaEnabled,true);
+        toggle(tr(L"Переход к музыке",L"Follow playback"),L"follow",autoMusic);
+        cycle(L"WASAPI Loopback",L"visual",mode,4,modes[mode]);break;}
+    case 5:
+        row(tr(L"Доступ Windows",L"Windows access"),noticeMode==1?tr(L"Отключить",L"Disable"):noticeMode<0?tr(L"Нет доступа",L"Unavailable"):tr(L"Запросить",L"Request"),[]{
+            if(noticeMode==1){noticeMode=0;cfg.set(L"notifications",0);clearHistory=true;}else requestAccess();
+        });
+        toggle(tr(L"Не беспокоить",L"Do not disturb"),L"dnd",dnd);
+        toggle(tr(L"Тишина в игре",L"Quiet in games"),L"quiet",quietGame,true);
+        range(tr(L"Длительность",L"Duration"),L"timeout",timeout,1,30,1,L" s");
+        row(tr(L"Фильтр источников",L"Source filter"),tr(L"Сбросить",L"Reset"),[]{cfg.set(L"blocked",L"");});break;
+    case 6:
+        toggle(tr(L"12-часовой формат",L"12-hour format"),L"12h",clock12);
+        range(tr(L"Таймер",L"Timer"),L"minutes",minutes,1,180,1,L" min");
+        row(tr(L"Будильник",L"Alarm"),formatTime(nextAlarm(time(nullptr),alarmMinute),L"%H:%M"));
+        for(int step:{-60,-1,1,60}){float x=step==-60?285.f:step==-1?400.f:step==1?515.f:630.f;
+            c.button((step>0?L"+":L"")+number(step),x,y,104,39,[step]{change(L"minute",(alarmMinute+step+1440)%1440);if(alarm)schedule();});}
+        y+=48;toggle(tr(L"Каждый день",L"Daily"),L"daily",daily);
+        cycle(tr(L"Системный звук",L"System sound"),L"sound",sound,2,number(sound+1));break;
+    case 7:
+        toggle(tr(L"Счётчики Windows",L"Windows counters"),L"monitor",monitoring);
+        range(tr(L"Интервал",L"Interval"),L"interval",interval,1,10,1,L" s",true);
+        row(L"CPU / GPU °C",tr(L"Нет провайдера",L"No provider"));break;
+    case 8:
+        toggle(tr(L"Обнаружение игр",L"Game detection"),L"gaming",games);
+        toggle(tr(L"История сессий",L"Session history"),L"stats",stats);
+        row(tr(L"История",L"History"),tr(L"Очистить",L"Clear"),[]{DeleteFileW((home/L"sessions.tsv").c_str());});
+        cycle(tr(L"Показатели",L"Metrics"),L"metrics",metrics,2,metrics==0?tr(L"Все",L"All"):metrics==1?L"FPS":L"CPU / GPU",true);
+        row(tr(L"Пропускать клики",L"Click through"),pass?L"✓":L"—",[]{setPass(!pass);});break;
+    case 9:{
+        auto app=cfg.read(L"selected",L"FortniteClient-Win64-Shipping.exe");
+        row(tr(L"Добавить игру",L"Add game"),tr(L"Выбрать EXE",L"Choose EXE"),[]{addGame(false);});
+        row(tr(L"Исключить",L"Exclude"),tr(L"Выбрать EXE",L"Choose EXE"),[]{addGame(true);});
+        row(tr(L"Профиль",L"Profile"),app);
+        auto local=[&](Str label,Str key,int def,int max,Str* choices=nullptr){
+            int v=int(cfg.get(key,def,max,app));
+            row(label,choices?choices[v]:number(v),[=]{cfg.set(key,(v+1)%(max+1),app);refresh();});
+        };
+        local(tr(L"Автоматически",L"Automatic"),L"auto",1,1);
+        local(tr(L"Позиция",L"Position"),L"position",position,5,places);
+        local(tr(L"Тема",L"Theme"),L"theme",theme,4,themes);
+        local(tr(L"Тишина",L"Quiet"),L"quiet",1,1); local(tr(L"Музыка",L"Music"),L"media",1,1);break;}
+    case 10:row(L"Jarvis Display Control",tr(L"Нужен сервер IPC",L"IPC server needed"));break;
+    case 11:
+        cycle(tr(L"Скрыть остров",L"Hide island"),L"key",hotkey,2,Str(L"Ctrl + Alt + ")+L"IJO"[hotkey]);
+        row(tr(L"Пропуск кликов",L"Click through"),L"Ctrl + Alt + P");
+        row(tr(L"Настройки",L"Settings"),L"Ctrl + Alt + S");
+        row(tr(L"Закрепить",L"Pin"),L"Ctrl + Alt + U");break;
+    case 12:
+        toggle(tr(L"Облегчённый режим",L"Lightweight mode"),L"lite",cfg.get(L"lite"));
+        toggle(tr(L"Экономия в игре",L"Lightweight in games"),L"gameLite",cfg.get(L"gameLite",1));break;
+    case 13:
+        row(L"Direct2D",number(GetDpiForWindow(panel.hwnd))+L" DPI");
+        row(tr(L"Профиль пользователя",L"User folder"),tr(L"Открыть",L"Open"),[]{ShellExecuteW(nullptr,L"open",home.c_str(),nullptr,nullptr,SW_SHOW);});
+        row(L"WASAPI",data.sound?L"PCM":L"—");break;
+    case 14:row(L"Jarvis Island",ISLAND_VERSION);row(tr(L"Лицензия",L"License"),L"MIT");row(L"Windows 11",L"x64  ·  C++20");break;
+    }
+    c.text(L"JARVIS    /    ISLAND                                     "+Str(ISLAND_VERSION)+L"   PREVIEW",284,584,455,30,11,c.muted,1);
+    c.end();
+}
+}
