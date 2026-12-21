@@ -1,0 +1,16 @@
+/build*/
+/dist/
+/.tools/
+/local/
+.vs/
+*.user
+*.pfx
+*.pem
+*.key
+*.log
+*.ini
+*.csv
+*.obj
+*.exe
+*.pdb
+*.zip
