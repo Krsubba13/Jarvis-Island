@@ -143,7 +143,7 @@ button:disabled,input:disabled{opacity:.5;cursor:default}
 /* Единая лента параметров. Заголовок остаётся доступным при прокрутке. */
 #view.preferences{max-height:min(528px,calc(100dvh - 163px));scrollbar-gutter:stable;scroll-padding-top:50px}
 .preferences>section{animation:none!important}
-.preferences .head{position:sticky;top:-2px;z-index:3;padding:6px 6px 9px;background:var(--header);backdrop-filter:blur(20px);border-radius:11px}
+.preferences .head{position:sticky;top:-2px;z-index:3;padding:6px 6px 9px;background:var(--header);color:var(--headerInk);backdrop-filter:blur(20px);border-radius:11px}
 .settings{display:flex;flex-direction:column;gap:12px;padding:3px 4px 10px 0}
 .settings h3{margin:0 6px 6px;font-size:13px;color:var(--muted)}
 .settings .card{padding:9px 13px;border-radius:17px}
@@ -428,7 +428,8 @@ function theme(){
  island.dataset.edge=s.edge?'bottom':'top';
  island.style.setProperty('--glass',s.opacity/100*(s.theme===3?.79:1));
  island.style.color=s.ink;
- island.style.setProperty('--header',s.theme===2?'#f7faffee':'rgba('+bg+',.96)');
+ island.style.setProperty('--headerInk',s.theme===2?'#152236':'#f6f7fa');
+ island.style.setProperty('--header',s.theme===2?'#f7faff':'rgb('+bg+')');
  island.style.backdropFilter=s.backdrop===1?'blur(30px) saturate(135%)':'none';
  if(s.paper)island.style.backgroundColor=s.paper+Math.round(s.opacity*2.55).toString(16).padStart(2,'0');
  if(s.backdrop===2&&s.photo)island.style.backgroundImage='linear-gradient(#0b101975,#0b10199c),url("'+s.photo+'")';
@@ -481,6 +482,12 @@ function onIslandEvent({type,value,mute}){
  if(type==='layout')showLayout(value);
  if(type==='audio')showAudio(value,mute);
 }
+// В режиме живого просмотра первый снимок становится исходным состоянием.
+window.addEventListener('island-initial',e=>{
+ const {type,value,mute}=e.detail;
+ if(type==='layout')layout=value;
+ if(type==='audio'){lastVolume=value;muted=mute}
+});
 window.addEventListener('island-signal',e=>onIslandEvent(e.detail));
 island.addEventListener('wheel',e=>{
  if(s.open&&!e.target.closest('.song'))return;
