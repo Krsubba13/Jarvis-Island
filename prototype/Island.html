@@ -243,6 +243,41 @@ footer{gap:2px}footer button{padding:8px}footer span{padding:0 5px}
 @keyframes bloom{from{opacity:0;transform:scale(.75)}65%{transform:scale(1.09)}to{opacity:1;transform:none}}
 @keyframes scanIn{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
 @keyframes floatIn{from{opacity:0;transform:translateX(-11px)}to{opacity:1;transform:none}}
+/* Оформление событий переопределяется по отдельности для каждой темы. */
+.fxPanel .line select{width:46%;max-width:46%}
+.fxPanel .audition{border-radius:50%;width:30px;height:30px;padding:0;color:var(--a);background:color-mix(in srgb,var(--a) 12%,transparent)}
+.fxPanel .audition svg{width:14px;height:14px}
+.fxPanel>.row{padding:9px 0 2px}.fxPanel>.row button{padding:6px 12px}
+#hud{overflow:hidden}
+#hud.show:after{content:'';position:absolute;inset:0;pointer-events:none;opacity:0}
+[data-fx=wave] #hud .level{height:12px;mask-image:repeating-linear-gradient(90deg,black 0 3px,transparent 3px 6px)}
+[data-fx=wave] #hud .level i{animation:waveBar calc(.8s * var(--s)) linear infinite}
+[data-fx=wave] #hud .arrival,[data-fx=wave] #hud .keycap,[data-fx=wave] #hud svg{animation-name:waveRise}
+[data-fx=wave] #hud .keycap{background:color-mix(in srgb,var(--signal) 20%,transparent);border-radius:16px}
+@keyframes waveBar{0%,100%{clip-path:polygon(0 40%,20% 5%,40% 40%,60% 5%,80% 40%,100% 5%,100% 95%,80% 60%,60% 95%,40% 60%,20% 95%,0 60%)}50%{clip-path:polygon(0 5%,20% 40%,40% 5%,60% 40%,80% 5%,100% 40%,100% 60%,80% 95%,60% 60%,40% 95%,20% 60%,0 95%)}}
+@keyframes waveRise{0%{transform:translateY(12px);opacity:0}55%{transform:translateY(-4px)}100%{transform:none}}
+[data-fx=spring] #hud.show{animation:springIn calc(.54s * var(--s)) both}
+[data-fx=spring] #hud .level i{transition-timing-function:cubic-bezier(.27,1.65,.5,.95)}
+[data-fx=spring] #hud .keycap,[data-fx=spring] #hud svg{animation-name:springIn}
+@keyframes springIn{0%{scale:.68 .8}42%{scale:1.04 1.06}68%{scale:.97 .94}100%{scale:1}}
+[data-fx=comet] #hud.show:after{background:linear-gradient(100deg,transparent 16%,var(--signal) 48%,transparent 55%);animation:sweep calc(.84s * var(--s)) ease-out}
+[data-fx=comet] #hud .level i{background:linear-gradient(90deg,transparent,var(--signal) 90%,white)}
+[data-fx=comet] #hud .arrival,[data-fx=comet] #hud svg{animation-name:flyBy}
+@keyframes sweep{0%{transform:translateX(-70%);opacity:0}35%{opacity:.33}100%{transform:translateX(70%);opacity:0}}
+@keyframes flyBy{from{transform:translateX(-42px);filter:blur(4px);opacity:0}to{transform:none;filter:none;opacity:1}}
+[data-fx=shutter] #hud.show{animation:aperture calc(.38s * var(--s)) var(--curve)}
+[data-fx=shutter] #hud .level{height:3px;border-radius:0}
+[data-fx=shutter] #hud .keycap{border-radius:0;box-shadow:none;border-width:0 0 2px}
+@keyframes aperture{from{clip-path:inset(48% 47% round 20px)}to{clip-path:inset(0 0 round 20px)}}
+[data-fx=echo] #hud.show:after{width:26px;height:26px;margin:auto;border:1px solid var(--signal);border-radius:50%;animation:sonar calc(.75s * var(--s)) ease-out 2}
+[data-fx=echo] #hud .arrival,[data-fx=echo] #hud svg{animation-name:bloom}
+@keyframes sonar{from{scale:.4;opacity:.72}to{scale:6;opacity:0}}
+[data-fx=prism] #hud.show:after{background:linear-gradient(115deg,transparent 20%,var(--signal),transparent 65%);opacity:.2;animation:refraction calc(1.3s * var(--s)) alternate infinite}
+[data-fx=prism] #hud .level i,[data-fx=prism] #hud .keycap{background:linear-gradient(110deg,var(--signal),#c29bff,#87e2ff,var(--signal));background-size:230% 100%;animation:prismFlow calc(1.3s * var(--s)) linear infinite}
+[data-fx=prism] #hud .keycap{color:#152136}
+@keyframes refraction{from{transform:translateX(-45%) skewX(30deg)}to{transform:translateX(50%) skewX(-20deg)}}
+@keyframes prismFlow{to{background-position:180% 0}}
+[data-fx=still] #hud,[data-fx=still] #hud *{animation:none!important;transition:none!important}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <body>
@@ -304,7 +339,58 @@ const palettes=[
  ['Ice','#a9ecff','10,65,112'],['Ruby','#ff9191','49,12,17'],['Mint','#7af4d1','8,58,56'],
  ['Indigo','#afbdff','27,30,95'],['Rose','#ff99cb','58,14,42'],['Plum','#dfadff','53,23,73']
 ];
-const fonts=['Segoe UI','Consolas','Georgia','Arial','Bahnschrift','Trebuchet MS','Cascadia Mono','Calibri','Cambria','Candara','Century Gothic','Corbel','Courier New','Franklin Gothic Book','Lucida Console','Tahoma','Times New Roman','Verdana'];
+const fonts=['Segoe UI','Consolas','Georgia','Arial','Bahnschrift','Trebuchet MS','Cascadia Mono','Calibri','Cambria','Candara','Century Gothic','Corbel','Courier New','Franklin Gothic Book','Lucida Console','Tahoma','Times New Roman','Verdana',
+ 'Arial Black','Arial Narrow','Book Antiqua','Bookman Old Style','Cascadia Code','Century Schoolbook',
+ 'Comic Sans MS','Constantia','Franklin Gothic Medium','Gabriola','Impact','Lucida Sans Unicode',
+ 'Palatino Linotype','Segoe Print','Segoe UI Light','Sitka Display','Sylfaen','Segoe UI Variable Text'];
+// Профили хранят только параметры оформления. Ключом служит постоянное
+// имя палитры. Состояние медиаплеера и события Windows не сохраняются.
+const styles=[['auto','Авто'],['smooth','Плавно'],['glow','Неон'],['steps','Сегменты'],['glass','Стекло'],
+ ['wave','Волна'],['spring','Пружина'],['comet','Комета'],['shutter','Затвор'],['echo','Эхо'],['prism','Призма'],['still','Без движения']];
+const defaults=['smooth','glow','glass','glass','steps','steps','smooth','glow','steps','glass','steps','glass','glow','glow','glow'];
+const kinds={layout:'Раскладка',volume:'Громкость',mute:'Мьют'};
+const storageKey='JarvisIsland.preview.motion.v1';
+const profiles=Object.create(null);
+const emptyProfile=()=>({layout:'auto',volume:'auto',mute:'auto',duration:1450});
+const profile=()=>profiles[palettes[s.theme][0]]??=emptyProfile();
+const effect=kind=>!kinds[kind]||profile()[kind]==='auto'?defaults[s.theme]:profile()[kind];
+function restoreStyles(){
+ try{
+  const saved=JSON.parse(localStorage.getItem(storageKey));
+  if(!saved)return;
+  for(const [name] of palettes){
+   const source=saved.profiles?.[name];if(!source)continue;
+   const dest=profiles[name]=emptyProfile();
+   for(const kind of Object.keys(kinds))if(styles.some(([id])=>id===source[kind]))dest[kind]=source[kind];
+   if(Number.isInteger(source.duration)&&source.duration>=600&&source.duration<=4000)dest.duration=source.duration;
+  }
+  for(const key of ['font','uiFont'])if(fonts.includes(saved[key]))s[key]=fonts.indexOf(saved[key]);
+  const index=palettes.findIndex(([name])=>name===saved.theme);
+  if(index>=0)s.theme=index;
+ }catch{} // При запрете хранилища профиль остаётся в памяти вкладки.
+}
+function saveStyles(){
+ try{localStorage.setItem(storageKey,JSON.stringify({profiles,theme:palettes[s.theme][0],font:fonts[s.font],uiFont:fonts[s.uiFont]}))}catch{}
+}
+restoreStyles();
+function animationSettings(){
+ const current=profile(),auto=styles.find(([id])=>id===defaults[s.theme])[1];
+ const options=Object.entries(kinds).map(([kind,label])=>
+ '<div class="line"><span>'+label+'</span><select data-effect="'+kind+'" aria-label="Эффект · '+label+'">'+
+ styles.map(([id,text])=>'<option value="'+id+'" '+(current[kind]===id?'selected':'')+'>'+text+(id==='auto'?' · '+auto:'')+'</option>').join('')+
+ '</select><button class="audition" title="Проверить · '+label+'" aria-label="Проверить · '+label+'" data-a="demo-'+kind+'">'+icon('play')+'</button></div>').join('');
+ return '<div class="fxPanel">'+select('theme','Для темы',palettes.map(p=>p[0])).replace('data-k="theme"','data-k="profileTheme"')+options+
+ line('Время показа','<input type="range" min="600" max="4000" step="50" value="'+current.duration+'" aria-label="Время показа" data-effect="duration"><output>'+current.duration+' мс</output>')+
+ '<div class="row"><small>Отдельно для каждой темы</small>'+btn('resetMotion','Сбросить')+'</div></div>';
+}
+function previewSignal(kind){
+ // Пробный сигнал не меняет ни громкость плеера, ни состояние реальных событий.
+ const previous=[layout,lastVolume,muted];
+ hud.innerHTML='';hud.dataset.kind='';
+ if(kind==='layout')showLayout(layout==='RU'?'EN':'RU');
+ else showAudio(72,kind==='mute');
+ [layout,lastVolume,muted]=previous;
+}
 const clock=()=>new Date().toLocaleTimeString(s.twelve?'en-US':'ru-RU',{hour:'2-digit',minute:'2-digit',second:s.seconds?'2-digit':undefined,hour12:s.twelve});
 function analog(){
  const t=new Date(),m=t.getMinutes()+t.getSeconds()/60;
@@ -527,7 +613,7 @@ function content(){
  case 'design':return designPage();
  case 'device':return head('Устройства')+(s.device?card(line('<b>LG UltraGear</b>','<small class="accent">Демо · подключён</small>')+slider('brightness','Яркость')+slider('contrast','Контрастность')+slider('speaker','Громкость')):card(line('<b>Jarvis Display Control</b><p>Нет подключения</p>',btn('device','Повторить'))));
  case 'settings':{
- const groups=['Оформление','Панель','Виджеты','Игровой режим','Часы и шрифты','Индикаторы','О прототипе'];
+ const groups=['Оформление','Панель','Виджеты','Игровой режим','Часы и шрифты','Индикаторы','Анимации','О прототипе'];
  const rows=[
  select('theme','Тема',palettes.map(p=>p[0]))+slider('opacity','Непрозрачность',65,100)+slider('radius','Скругление',16,44,' px')+slider('speed','Скорость',50,180)+slider('bounce','Пружина'),
  select('side','По горизонтали',['Слева','По центру','Справа'])+select('edge','Край экрана',['Сверху','Снизу'])+toggle('pin','Закрепить раскрытой')+toggle('auto','Автосворачивание')+slider('enter','Задержка открытия',0,2000,' мс',50)+slider('delay','Задержка сворачивания',0,5000,' мс',50),
@@ -535,8 +621,9 @@ function content(){
  toggle('game','Демо-игра')+toggle('hide','Скрывать в полном экране')+toggle('lite','Облегчённый режим'),
  '<div class="preview">'+clockFace()+'</div>'+select('clockType','Тип часов',['Цифровые','Стрелочные','Комбинированные','Перекидные','Неон','Орбиты','Дуэт','Шкала минут','Электронные','День и ночь'])+toggle('twelve','12-часовой формат')+toggle('seconds','Секунды')+select('font','Шрифт часов',fonts)+select('uiFont','Шрифт интерфейса',fonts),
  '<div class="preview">'+(s.meters?rings():'')+'</div>'+toggle('meters','Показывать на главной')+select('shape','Вид индикаторов',['Кольца','Полосы','Дуги','Сегменты','Цифры','Матрица','Уровень','Точки','Стрелки'])+indicators.map(([k,name])=>toggle(k,name)).join(''),
- '<h3>Jarvis Island</h3><p>Макет для согласования. Данные и команды имитируются локально. Параметры сбрасываются при перезагрузке.</p>'];
- return head('Настройки',btn('back',icon('back')+'Назад'))+'<div class="settings">'+groups.map((v,i)=>'<div class="prefGroup" id="group'+i+'"><h3>'+v+'</h3>'+card(rows[i])+'</div>').join('')+'</div>';
+ animationSettings(),
+ '<h3>Jarvis Island</h3><p>Макет для согласования. Данные и команды имитируются локально. Тема, шрифты и анимации сохраняются в локальном хранилище браузера, если оно доступно.</p>'];
+ return head('Настройки',btn('back',icon('back')+'Назад'))+'<div class="settings">'+[0,6,1,2,3,4,5,7].map(i=>'<div class="prefGroup" id="group'+i+'"><h3>'+groups[i]+'</h3>'+card(rows[i])+'</div>').join('')+'</div>';
  }}
 }
 let pending=0,held=false,inside=false;
@@ -544,7 +631,7 @@ function theme(){
  island.classList.toggle('violet',s.theme===1);
  island.classList.toggle('light',s.theme===2);
  const [,accent,bg]=palettes[s.theme];
- island.dataset.fx=['smooth','glow','glass','glass','steps','steps','smooth','glow','steps','glass','steps','glass','glow','glow','glow'][s.theme];
+ island.dataset.fx=effect(hud.dataset.kind);
  island.style.setProperty('--a',accent);
  island.style.backgroundColor='rgba('+bg+',var(--glass))';
  island.style.backgroundImage=s.theme===5?'none':s.theme>=4?'radial-gradient(ellipse at 12% 0%, '+accent+'20,transparent 65%)':'';
@@ -572,13 +659,15 @@ let dismiss,cleanup,layout='RU',lastVolume=64,muted=false;
 function showSignal(kind,html){
  clearTimeout(dismiss);clearTimeout(cleanup);
  hud.dataset.kind=kind;
+ island.dataset.fx=effect(kind);
  if(html)hud.innerHTML=html;
+ if(html){hud.classList.remove('show');void hud.offsetWidth}
  hud.classList.add('show');
  size();
  dismiss=setTimeout(()=>{
   hud.classList.remove('show');size();
-  cleanup=setTimeout(()=>{hud.innerHTML='';hud.dataset.kind=''},240);
- },1450);
+  cleanup=setTimeout(()=>{hud.innerHTML='';hud.dataset.kind='';island.dataset.fx=defaults[s.theme]},Math.ceil(22000/s.speed));
+ },profile().duration);
 }
 function showLayout(next){
  if(!/^[A-Z]{2,3}$/.test(next)||next===layout)return;
@@ -684,6 +773,8 @@ mini.onclick=()=>{s.open=true;render()};
 document.onclick=e=>{
  const b=e.target.closest('button');if(!b)return;
  const a=b.dataset.a;
+ if(a.startsWith('demo-'))return previewSignal(a.slice(5));
+ if(a==='resetMotion'){delete profiles[palettes[s.theme][0]];saveStyles();render();return previewSignal('layout')}
  if(a==='language')return showLayout(layout==='RU'?'EN':'RU');
  if(a==='down'||a==='up')return demoVolume(a==='up'?5:-5);
  if(a==='mute')return showAudio(lastVolume,!muted);
@@ -713,7 +804,7 @@ document.onclick=e=>{
  else if(a==='watchRun'){
   if(s.watchStart){s.watchSaved=elapsed();s.watchStart=0}else s.watchStart=performance.now();
  }else if(a==='watchClear'){s.watchStart=s.watchSaved=0}
- else if(a.startsWith('palette')){s.theme=+a.slice(7);s.ink=s.paper='';s.backdrop=1}
+ else if(a.startsWith('palette')){s.theme=+a.slice(7);saveStyles();s.ink=s.paper='';s.backdrop=1}
  else if(a.startsWith('ink'))s.ink=swatches[+a.slice(3)];
  else if(/^(skin|rest|block|backdrop)\d$/.test(a)){s[a.slice(0,-1)]=+a.slice(-1);if(a.startsWith('rest'))scheduleBreak()}
  else if(/^(plus|minus)(minutes|sec)$/.test(a)){
@@ -730,7 +821,16 @@ document.onclick=e=>{
  render();
 };
 document.oninput=e=>{
- const el=e.target,k=el.dataset.k;
+ const el=e.target,k=el.dataset.k==='profileTheme'?'theme':el.dataset.k;
+ if(el.dataset.effect){
+  const key=el.dataset.effect;
+  if(key==='duration'){
+   profile().duration=Number(el.value);fill(el);el.nextElementSibling.textContent=el.value+' мс';
+  }else{
+   profile()[key]=el.value;previewSignal(key);
+  }
+  saveStyles();return;
+ }
  if(el.dataset.unitKey){
   s[el.dataset.unitKey]=Math.min(+el.max,Math.max(0,Math.floor(+el.value||0)));
   $('#dial b').textContent=duration(s.minutes*60+s.sec);$('[data-a=start]').disabled=!(s.minutes||s.sec);
@@ -744,6 +844,7 @@ document.oninput=e=>{
  if(!k)return;
  if(k==='theme'){s.ink=s.paper='';s.backdrop=1}
  s[k]=el.type==='checkbox'?el.checked:Number(el.value);
+ if(['theme','font','uiFont'].includes(k))saveStyles();
  if(k==='gaming'||k==='game')scheduleBreak();
  if(el.type==='range'){
  fill(el);

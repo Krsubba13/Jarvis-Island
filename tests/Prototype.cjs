@@ -76,7 +76,7 @@ assert.equal(await get('.meters.bars .meter').count(),3);assert(!(await get('.me
 await nav('settings');await scrollToGroup(4);await choose('uiFont',0);
 await choose('theme',4);await choose('shape',2);await choose('clockType',5);await field('seconds').uncheck();await click('back');await shot('orbits');
 await nav('settings');await choose('shape',3);await choose('clockType',3);await click('back');await shot('flip');await nav('settings');
-assert.equal(await get('[data-k=font] option').count(),18);
+assert.equal(await get('[data-k=font] option').count(),36);
 for(const [mode,shape,theme,name] of [[6,5,11,'duet'],[7,6,9,'rail'],[8,7,1,'digits'],[9,8,8,'sun']]){
  await choose('shape',shape);await choose('clockType',mode);await choose('theme',theme);
  await click('back');await shot(name);await nav('settings');
@@ -86,7 +86,20 @@ for(const [theme,fx] of [[1,'glow'],[2,'glass'],[8,'steps'],[0,'smooth']]){
  assert.equal(await get('#island').getAttribute('data-fx'),fx);
  await shot('fx-'+fx);
 }
-await wait(1500);await choose('clockType',0);await field('seconds').uncheck();
+await wait(1500);
+const fx=kind=>get('[data-effect="'+kind+'"]');
+await scrollToGroup(6);
+for(const id of ['smooth','glow','steps','glass','wave','spring','comet','shutter','echo','prism','still']){
+ await fx('layout').selectOption(id);
+ assert.equal(await get('#island').getAttribute('data-fx'),id);
+}
+await fx('layout').selectOption('comet');await fx('volume').selectOption('wave');await fx('mute').selectOption('echo');
+await fx('duration').press('Home');await wait(1700);await shot('motion');
+await choose('profileTheme',1);assert.equal(await fx('volume').inputValue(),'auto');
+await fx('volume').selectOption('prism');await choose('profileTheme',0);
+assert.equal(await fx('volume').inputValue(),'wave');assert.equal(await fx('duration').inputValue(),'600');
+await click('demo-mute');assert.equal(await get('#island').getAttribute('data-fx'),'echo');
+await wait(950);await choose('clockType',0);await field('seconds').uncheck();
 await p.setViewportSize({width:390,height:660});await wait(650);
 assert(await get('#island').evaluate(el=>el.offsetWidth<=innerWidth));await click('back');await nav('home');await wait(500);
 assert(await get('#view').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
@@ -94,6 +107,9 @@ for(const key of ['design','game','clock']){
  await nav(key);await wait(520);
  for(const q of ['nav','#view'])assert(await get(q).evaluate(el=>el.scrollWidth<=el.clientWidth+1),key+' '+q);
 }
+await p.reload();await nav('settings');assert.equal(await fx('volume').inputValue(),'wave');
+await click('resetMotion');assert.equal(await fx('volume').inputValue(),'auto');
+await choose('profileTheme',1);assert.equal(await fx('volume').inputValue(),'prism');
 assert.deepEqual(errors,[]);console.log('PASS');
 }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

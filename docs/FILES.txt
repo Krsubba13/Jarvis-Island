@@ -43,6 +43,7 @@ prototype/Live.cjs
 prototype/Live.cmd
 prototype/Signals.cpp
 prototype/events.gif
+prototype/motion-styles.gif
 prototype/p-amber.png
 prototype/p-calendar.png
 prototype/p-cpu.png
@@ -60,6 +61,7 @@ prototype/p-home.png
 prototype/p-indicators.png
 prototype/p-layout.png
 prototype/p-mini.png
+prototype/p-motion.png
 prototype/p-mute.png
 prototype/p-network.png
 prototype/p-orbits.png
