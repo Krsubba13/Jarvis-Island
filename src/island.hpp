@@ -60,17 +60,17 @@ inline void drawPlayer(Canvas& c){
     c.box(23,197,426,5,2,c.ink,.15f);
     if(m.length>0){
         c.box(23,197,float(std::clamp(m.position/m.length,0.,1.))*426,5,2,c.accent);
-        if(m.seek)c.hit(23,186,426,24,[&c]{seekPercent=std::clamp(int((c.mx-23)/4.26f),0,100);mediaCommand=7;});
+        if(m.seek)c.hit(23,186,426,24,[&c]{transport(7,std::clamp(int((c.mx-23)/4.26f),0,100));});
         c.text(duration(int(std::clamp(m.position,0.,m.length))),23,207,80,20,11,c.muted);
         c.text(duration(int(m.length)),397,207,65,20,11,c.muted);
     }
-    c.button(L"\xE7F5",22,245,40,40,[]{mediaCommand=5;},false,17);
+    c.button(L"\xE7F5",22,245,40,40,[]{transport(5);},false,17);
     c.text(metric(m.volume),62,245,47,40,13,c.ink,1,true);
-    c.button(L"\xE995",109,245,40,40,[]{mediaCommand=6;},false,17);
-    c.button(L"\xE892",174,244,42,42,[]{mediaCommand=2;},false,17);
-    c.button(m.playing?L"\xE769":L"\xE768",224,237,56,56,[]{mediaCommand=1;},true,22);
-    c.button(L"\xE893",288,244,42,42,[]{mediaCommand=3;},false,17);
-    c.button(tr(L"Источник",L"Source"),354,245,96,40,[]{mediaCommand=4;});
+    c.button(L"\xE995",109,245,40,40,[]{transport(6);},false,17);
+    c.button(L"\xE892",174,244,42,42,[]{transport(2);},false,17);
+    c.button(m.playing?L"\xE769":L"\xE768",224,237,56,56,[]{transport(1);},true,22);
+    c.button(L"\xE893",288,244,42,42,[]{transport(3);},false,17);
+    c.button(tr(L"Источник",L"Source"),354,245,96,40,[]{transport(4);});
 }
 inline void drawClock(Canvas& c){
     auto now=time(nullptr);

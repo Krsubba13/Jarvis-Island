@@ -45,54 +45,173 @@ inline std::shared_ptr<Cover> artwork(control::GlobalSystemMediaTransportControl
     result->color=(r/25600<<16)|(g/25600<<8)|(b/25600);
     return result;
 }
-inline void mediaLoop(std::stop_token stop){
-    winrt::init_apartment();
-    Manager manager{nullptr}; Media last; int selected=-1,round=0,retry=0;
-    while(!stop.stop_requested()){
-        int command=mediaCommand.exchange(0); Media m;
-        if(!mediaEnabled){
-            {std::lock_guard lock(mutex);shared.media={};}
-            pauseWorker(stop,500);continue;}
-        if(!command && round++%12){pauseWorker(stop,50);continue;}
-        try{
-            auto volume=endpoint<IAudioEndpointVolume>(); float level=0;
-            if(command==5)volume->VolumeStepDown(nullptr);
-            if(command==6)volume->VolumeStepUp(nullptr);
-            if(SUCCEEDED(volume->GetMasterVolumeLevelScalar(&level)))m.volume=int(level*100+.5);
-        }catch(...){}
-        try{
-            if(!manager)manager=Manager::RequestAsync().get();
-            auto sessions=manager.GetSessions();
-            if(command==4 && sessions.Size())selected=(selected+2)%int(sessions.Size()+1)-1;
-            if(selected>=int(sessions.Size()))selected=-1;
-            auto current=selected<0?manager.GetCurrentSession():sessions.GetAt(selected);
-            if(current){
-                if(command==1)current.TryTogglePlayPauseAsync().get();
-                if(command==2)current.TrySkipPreviousAsync().get();
-                if(command==3)current.TrySkipNextAsync().get();
-                auto info=current.GetPlaybackInfo();auto timeline=current.GetTimelineProperties();
-                m.playing=info.PlaybackStatus()==control::GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing;
-                m.seek=info.Controls().IsPlaybackPositionEnabled();
-                m.length=timeline.EndTime().count()/1e7;
-                m.position=timeline.Position().count()/1e7;
-                if(m.playing && timeline.LastUpdatedTime().time_since_epoch().count()>0)
-                    m.position+=std::chrono::duration<double>(winrt::clock::now()-timeline.LastUpdatedTime()).count();
-                if(command==7 && m.seek && m.length>0)
-                    current.TryChangePlaybackPositionAsync(int64_t(m.length*1e5*seekPercent)).get();
-                auto props=current.TryGetMediaPropertiesAsync().get();
-                m.title=props.Title(); m.artist=props.Artist();m.source=current.SourceAppUserModelId();
-                if(m.title.empty())m.title=L"Audio";
-                if(m.source.starts_with(L"MSEdge"))m.source=L"Microsoft Edge";
-                if(m.source.starts_with(L"Chrome"))m.source=L"Google Chrome";
-                if(last.title==m.title && last.source==m.source && last.artist==m.artist&&(last.art||++retry%10))m.art=last.art;
-                else try{m.art=artwork(props);}catch(...){log("artwork unavailable");}
+// События не переносят данные в UI. Обработчик лишь пробуждает единственный
+// поток-владелец. Даже запоздалый вызов старого источника не может опубликовать трек.
+struct MediaStateManager {
+    Manager manager{nullptr};
+    using Status=control::GlobalSystemMediaTransportControlsSessionPlaybackStatus;
+    struct Source {
+        Session session{nullptr};uint64_t id{};
+        Session::PlaybackInfoChanged_revoker playback;
+        Session::MediaPropertiesChanged_revoker metadata;
+        Session::TimelinePropertiesChanged_revoker timeline;
+        bool playing{},valid{},current{};
+    };
+    Manager::SessionsChanged_revoker list;
+    Manager::CurrentSessionChanged_revoker current;
+    std::vector<std::unique_ptr<Source>> sources;
+    uint64_t sequence{},chosen{},missingSince{},lastCover{};
+    Media last;
+    static void changed(auto const&,auto const&){++mediaEvents;}
+    void connect(){
+        auto signal=[](auto const&,auto const&){++mediaEvents;};
+        if(!manager){
+            manager=Manager::RequestAsync().get();
+            list=manager.SessionsChanged(winrt::auto_revoke,signal);
+            current=manager.CurrentSessionChanged(winrt::auto_revoke,signal);
+        }
+        auto active=manager.GetCurrentSession();
+        std::vector<std::unique_ptr<Source>> fresh;
+        for(auto session:manager.GetSessions()){
+            auto match=std::find_if(sources.begin(),sources.end(),[&](auto& p){return p&&p->session==session;});
+            std::unique_ptr<Source> src;
+            if(match!=sources.end())src=std::move(*match);
+            else{
+                src=std::make_unique<Source>();src->session=session;src->id=++sequence;
+                src->playback=session.PlaybackInfoChanged(winrt::auto_revoke,signal);
+                src->metadata=session.MediaPropertiesChanged(winrt::auto_revoke,signal);
+                src->timeline=session.TimelinePropertiesChanged(winrt::auto_revoke,signal);
             }
-        }catch(...){if(manager)log("media session disconnected");manager=nullptr;}
+            src->current=active==session;src->valid=false;
+            try{
+                auto info=session.GetPlaybackInfo();
+                if(info){src->playing=info.PlaybackStatus()==Status::Playing;src->valid=true;}
+            }catch(...){}
+            fresh.push_back(std::move(src));
+        }
+        sources.swap(fresh);
+    }
+    Source* pick(){
+        Source* best=nullptr; int score=-1;bool found=false;
+        for(auto& p:sources){
+            if(p->id==chosen)found=true;
+            if(!p->valid)continue;
+            int rank=(p->id==chosen?32:0)+(p->playing?16:0)+(p->current?4:0)+(p->id==last.id?2:0);
+            if(rank>score){score=rank;best=p.get();}
+        }
+        if(!found)chosen=0;
+        return best;
+    }
+    void cycle(){
+        auto it=std::find_if(sources.begin(),sources.end(),[&](auto& p){return p->id==chosen;});
+        if(!chosen)it=sources.begin();
+        else if(it!=sources.end())++it;
+        chosen=it==sources.end()?0:(*it)->id;
+    }
+    // Метаданные публикуются одним снимком. Последний корректный снимок
+    // переживает короткую паузу в списке сессий при переходе к следующему треку.
+    void update(std::stop_token stop){
+        connect();
+        std::deque<TransportCommand> queue;
+        {std::lock_guard lock(mutex);queue.swap(commands);}
+        int level=last.volume;
+        try{
+            auto volume=endpoint<IAudioEndpointVolume>();float scalar{};
+            for(auto cmd:queue){
+                if(cmd.action==5)volume->VolumeStepDown(nullptr);
+                if(cmd.action==6)volume->VolumeStepUp(nullptr);
+                if(cmd.action==8)volume->SetMasterVolumeLevelScalar(std::clamp(cmd.value,0,100)/100.f,nullptr);
+            }
+            if(SUCCEEDED(volume->GetMasterVolumeLevelScalar(&scalar)))level=int(scalar*100+.5);
+        }catch(...){level=-1;}
+        for(auto cmd:queue){
+            if(stop.stop_requested())return;
+            if(cmd.action==4){cycle();continue;}
+            auto p=pick();if(!p||p->id!=cmd.id)continue;
+            auto& session=p->session;
+            try{
+                if(cmd.action==1){
+                    if(last.toggle)session.TryTogglePlayPauseAsync().get();
+                    else if(p->playing)session.TryPauseAsync().get();else session.TryPlayAsync().get();
+                }
+                if(cmd.action==2)session.TrySkipPreviousAsync().get();
+                if(cmd.action==3)session.TrySkipNextAsync().get();
+                if(cmd.action==7&&last.seek)session.TryChangePlaybackPositionAsync(int64_t(last.length*1e5*cmd.value)).get();
+            }catch(...){log("media command failed");}
+        }
+        auto selected=pick(); Media m;
+        if(!selected){
+            if(!missingSince)missingSince=GetTickCount64();
+            if(GetTickCount64()-missingSince<1400 && last.id)return;
+        }else{
+            missingSince=0;auto session=selected->session;
+            m.connected=true;m.id=selected->id;m.manual=chosen==m.id;m.count=unsigned(sources.size());
+            m.source=session.SourceAppUserModelId();
+            Str key=m.source;CharLowerBuffW(key.data(),DWORD(key.size()));
+            if(key.find(L"yandexmusic")!=Str::npos||key.find(L"яндекс музыка")!=Str::npos)m.source=L"Яндекс Музыка";
+            else if(key.find(L"yandex")!=Str::npos||key.starts_with(L"browser.exe"))m.source=L"Яндекс Браузер";
+            else if(key.starts_with(L"msedge"))m.source=L"Microsoft Edge";
+            else if(key.starts_with(L"chrome"))m.source=L"Google Chrome";
+            else if(key.find(L"firefox")!=Str::npos)m.source=L"Firefox";
+            auto info=session.GetPlaybackInfo();if(!info)return;
+            m.playing=info.PlaybackStatus()==Status::Playing;
+            auto controls=info.Controls();
+            if(controls){
+                m.seek=controls.IsPlaybackPositionEnabled();m.play=controls.IsPlayEnabled();
+                m.pause=controls.IsPauseEnabled();m.toggle=controls.IsPlayPauseToggleEnabled();
+                m.next=controls.IsNextEnabled();m.previous=controls.IsPreviousEnabled();
+            }
+            try{
+                if(auto rate=info.PlaybackRate())m.rate=rate.Value();
+                auto timeline=session.GetTimelineProperties();
+                if(timeline){
+                    m.length=timeline.EndTime().count()/1e7;m.position=timeline.Position().count()/1e7;
+                    if(m.playing&&timeline.LastUpdatedTime().time_since_epoch().count()>0)
+                        m.position+=std::max(0.,std::chrono::duration<double>(winrt::clock::now()-timeline.LastUpdatedTime()).count())*m.rate;
+                }
+            }catch(...){}
+            m.updated=GetTickCount64();
+            auto props=session.TryGetMediaPropertiesAsync().get();
+            if(!props)return;
+            m.title=props.Title();m.artist=props.Artist();m.album=props.AlbumTitle();
+            if(m.title.empty())m.title=m.source;
+            bool same=last.id==m.id&&last.title==m.title&&last.artist==m.artist&&last.album==m.album;
+            if(same&&(last.art||m.updated-lastCover<5000))m.art=last.art;
+            else try{lastCover=m.updated;m.art=artwork(props);}catch(...){log("thumbnail unavailable");}
+            if(!same)log("media track updated");
+        }
+        m.volume=level;
+        if(last.id!=m.id||last.playing!=m.playing)log(m.playing?"media playing":m.id?"media paused":"media empty");
         last=m;
         {std::lock_guard lock(mutex);shared.media=m;}
-        ++generation; pauseWorker(stop,50);
+        ++generation;
     }
-    manager=nullptr;winrt::uninit_apartment();
+};
+inline void mediaLoop(std::stop_token stop){
+    winrt::init_apartment();
+    std::unique_ptr<MediaStateManager> state;
+    unsigned seen=0;uint64_t nextPoll=0;int failures=0;
+    while(!stop.stop_requested()){
+        if(!mediaEnabled){
+            state.reset();nextPoll=0;
+            {std::lock_guard lock(mutex);shared.media={};commands.clear();}
+            pauseWorker(stop,200);continue;
+        }
+        if(seen==mediaEvents&&GetTickCount64()<nextPoll){pauseWorker(stop,50);continue;}
+        seen=mediaEvents.load();
+        try{
+            if(!state)state=std::make_unique<MediaStateManager>();
+            state->update(stop);failures=0;
+            nextPoll=GetTickCount64()+(state->last.playing?1500:3000);
+        }catch(...){
+            if(!failures++)log("media retry");
+            if(failures>=4){
+                state.reset();std::lock_guard lock(mutex);shared.media={};++generation;
+            }
+            pauseWorker(stop,failures<4?250:1500);
+        }
+    }
+    state.reset();winrt::uninit_apartment();
 }
 // 512 отсчётов микса превращаются в 64 полосы. Для спектра используется
 // дискретное преобразование с окном Ханна. Таблица коэффициентов строится один раз.

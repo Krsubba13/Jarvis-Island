@@ -76,7 +76,10 @@ inline void createProfile(fs::path file){
 }
 struct Cover { std::vector<BYTE> pixels; unsigned color=0x9878ff; };
 struct Media {
-    Str title,artist,source; bool playing{},seek{};
+    Str title,artist,source,album;
+    uint64_t id{},updated{}; unsigned count{};
+    bool playing{},seek{},connected{},manual{},play{},pause{},toggle{},next{},previous{};
+    double rate=1;
     double position{},length{}; int volume=-1;
     std::shared_ptr<Cover> art;
 };
@@ -97,7 +100,16 @@ struct Snapshot {
 // Рабочие потоки публикуют короткие снимки. Под блокировкой нет вызовов COM.
 inline std::mutex mutex;
 inline Snapshot shared;
-inline std::atomic<int> mediaCommand{},seekPercent{},visual{},interval{2},noticeMode{},monitoring{1},games{1},stats{1};
+// Команда привязана к показанной сессии. Очередь сохраняет серию быстрых нажатий.
+struct TransportCommand {int action,value;uint64_t id;};
+inline std::deque<TransportCommand> commands;
+inline std::atomic<unsigned> mediaEvents{1};
+inline void transport(int action,int value=0){
+    std::lock_guard lock(mutex);
+    if(commands.size()<64)commands.push_back({action,value,shared.media.id});
+    ++mediaEvents;
+}
+inline std::atomic<int> visual{},interval{2},noticeMode{},monitoring{1},games{1},stats{1};
 inline std::atomic<bool> mediaEnabled{true},clearHistory{};
 inline std::atomic<unsigned> generation{};
 inline void pauseWorker(std::stop_token stop,int ms){
