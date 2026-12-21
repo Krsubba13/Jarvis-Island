@@ -48,16 +48,32 @@ input[type=range]::-moz-range-progress{background:var(--a)}
 .ticker i:nth-child(2){height:16px;animation-delay:-.5s}.ticker i:nth-child(3){animation-delay:-.25s}.ticker i:nth-child(4){height:7px;animation-delay:-.7s}
 @keyframes pulse{to{transform:scaleY(.38)}}input[type=checkbox]{appearance:none;width:38px;height:22px;border-radius:12px;background:#8396b14d;position:relative;margin:0}input[type=checkbox]:checked{background:var(--a)}input[type=checkbox]:after{content:'';position:absolute;top:3px;left:3px;background:white;border-radius:50%;width:16px;height:16px;transition:.18s}input[type=checkbox]:checked:after{left:19px;background:#14232a}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.grid b{display:block;font-size:20px;margin-top:6px}.accent,output{color:var(--a)}output{min-width:62px;text-align:right;font-size:13px}
-.song .art{width:72px;height:72px}.song .info h3{font-size:17px}
-.song .row{gap:10px}.song .seek{gap:10px;margin:6px 0 3px;font-size:12px;font-variant-numeric:tabular-nums}
-.song .seek input{flex:1;min-width:40px}.sound{gap:8px}.sound input[type=range]{width:94px}.sound output{min-width:32px;font-size:12px;color:var(--muted)}
-.song select{font-size:12px;color:var(--muted);max-width:49%;padding:6px 8px;border-radius:9px}
-.sound svg{color:var(--muted);width:16px}.song{padding:14px 16px 12px}
+.song{padding:16px 15px 14px;background:linear-gradient(115deg,#18305833,#22344914),var(--card)}
+.song .art{width:60px;height:60px;border-radius:14px}
+.song .info h3{font-size:18px;font-weight:700;letter-spacing:-.25px}.song .info p{font-size:14px;margin-top:3px}
+.song .row{gap:14px}.song .seek{gap:10px;margin:6px 0 5px;font:600 13px 'Segoe UI';font-variant-numeric:tabular-nums}
+.song .seek input{flex:1;min-width:40px;--a:currentColor}
+.song .seek input::-webkit-slider-thumb{opacity:0}.song .seek input:is(:hover,:focus-visible)::-webkit-slider-thumb{opacity:1}
+.controls{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+.controls .group{gap:2px}.controls .group:last-child{justify-content:flex-end}
+.controls .icon{width:36px;color:inherit}.controls .icon svg{stroke-width:2.2}
+.controls .transport{gap:18px}.transport .icon svg{width:25px;height:25px}
+.controls .play{width:49px;height:49px;background:#fff}.controls .play:hover{background:var(--a)}
+.controls [aria-pressed=false][data-a=shuffle]{color:var(--muted)}
+.controls [aria-pressed=true]{color:#e6cf61}.light .controls [aria-pressed=true]{color:#916000}
+.controls [data-a=heart][aria-pressed=true] svg{color:#ff658a;fill:currentColor}
+.song .drawer{border-top:1px solid var(--hair);margin-top:12px;padding-top:10px}
+.song .drawer button{width:100%;justify-content:flex-start;background:transparent;padding:9px}
+.song .drawer button:hover{background:var(--card)}.song .drawer .current{color:var(--a)}
+.song .sound input{flex:1}.sound output{min-width:36px;text-align:right}
+.song .source{position:relative;cursor:pointer}.song select{position:absolute;inset:0;width:100%;opacity:0}
+.source:focus-within,.source:hover{color:var(--a)}
 .chart{width:100%;height:80px;color:var(--a);margin-top:10px}
 .settings{display:grid;grid-template-columns:170px 1fr;gap:18px}.rail{display:flex;flex-direction:column;gap:4px}.rail button{justify-content:flex-start;background:none;padding:11px 13px}.rail button.active,.rail button:hover{background:var(--card)}
 .settings .card{padding:12px 17px}.settings .line{min-height:52px}.settings select{max-width:180px}.stack{display:grid;gap:10px}
 footer{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);max-width:98vw;white-space:nowrap;display:flex;align-items:center;gap:6px;background:#111c2caa;backdrop-filter:blur(20px);padding:6px 9px;border-radius:18px;font-size:12px;overflow:auto}footer button{padding:8px 11px;background:transparent}footer span{padding:0 10px;color:#cad9e8}
-@media(max-width:640px){.settings{grid-template-columns:minmax(0,1fr)}.settings .stack{min-width:0}.settings .line span{min-width:90px}.settings .line{gap:4px}.rail{flex-direction:row;overflow:auto;white-space:nowrap}.meters{gap:5px}.ring{width:38px}h1{font-size:47px}#shell{padding:10px}.song{gap:6px;padding:9px}.art{width:44px;height:44px}footer{width:96vw}nav button{height:32px}.hero{padding-inline:3px}.settings .line{flex-wrap:wrap}.song .art{width:46px;height:46px}.song .row,.transport{gap:3px}.song .info h3{font-size:14px}.song .info p{font-size:12px}.song .transport .icon{width:27px}.sound input[type=range]{width:58px}.sound{gap:4px}.song .play{width:34px;height:34px}}
+@media(max-width:640px){.settings{grid-template-columns:minmax(0,1fr)}.settings .stack{min-width:0}.settings .line span{min-width:90px}.settings .line{gap:4px}.rail{flex-direction:row;overflow:auto;white-space:nowrap}.meters{gap:5px}.ring{width:38px}h1{font-size:47px}#shell{padding:10px}.song{gap:6px;padding:9px}.art{width:44px;height:44px}footer{width:96vw}nav button{height:32px}.hero{padding-inline:3px}.settings .line{flex-wrap:wrap}.song .art{width:48px;height:48px}.song .info h3{font-size:15px}.song .info p{font-size:12px}.controls .icon{width:29px}.controls .transport{gap:5px}.controls .play{width:39px;height:39px}.controls .group{gap:0}}
+@media(max-width:350px){.controls .icon{width:25px}.controls .transport{gap:2px}.controls svg{width:16px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <body>
@@ -84,15 +100,22 @@ game:'M9 6H15Q20 4 21 12L22 17Q21 22 16 16H8Q3 22 2 17L3 12Q4 4 9 6ZM6 11H10M8 9
 device:'M3 4H21V16H3ZM12 16V20M8 20H16',
 settings:'M4 6H10M14 6H20M4 12H6M10 12H20M4 18H14M18 18H20M14 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0M10 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0M18 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
 pin:'M14 3 21 10M15 4 9 9 5 9 15 19 15 15 20 9M10 14 3 21',
+shuffle:'M3 6H5C11 6 13 18 19 18H21M18 15 21 18 18 21M3 18H5Q8 18 10 14M14 9Q16 6 19 6H21M18 3 21 6 18 9',
+heart:'M12 21C9 18 2 13 2 8A5 5 0 0 1 12 7A5 5 0 0 1 22 8C22 13 15 18 12 21Z',
+queue:'M3 5H21M3 12H21M3 19H21',
+repeat:'M3 11V9Q3 6 6 6H20M17 3 20 6 17 9M21 13V15Q21 18 18 18H4M7 15 4 18 7 21',
 prev:'M6 5V19M18 5 8 12 18 19Z',next:'M18 5V19M6 5 16 12 6 19Z',pause:'M8 5H10V19H8ZM14 5H16V19H14Z',play:'M7 4 20 12 7 20Z',back:'M19 12H4M11 5 4 12 11 19',sound:'M3 10H7L12 5V19L7 14H3ZM16 9Q19 12 16 15M19 6Q25 12 19 18'};
-const labels={home:'Главная',bell:'Уведомления',clock:'Часы',cpu:'Система',net:'Сеть',game:'Игровой режим',device:'Устройства',settings:'Настройки',pin:'Закрепить',prev:'Предыдущий',next:'Следующий',pause:'Пауза',play:'Слушать',back:'Назад'};
+const labels={shuffle:'В случайном порядке',heart:'Избранное',sound:'Громкость',queue:'Очередь',repeat:'Повтор очереди',home:'Главная',bell:'Уведомления',clock:'Часы',cpu:'Система',net:'Сеть',game:'Игровой режим',device:'Устройства',settings:'Настройки',pin:'Закрепить',prev:'Предыдущий',next:'Следующий',pause:'Пауза',play:'Слушать',back:'Назад'};
 const icon=k=>'<svg viewBox="0 0 24 24" fill="'+(['prev','next','pause','play'].includes(k)?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>';
 const btn=(a,t,c='')=>'<button data-a="'+a+'" class="'+c+'">'+t+'</button>';
 const ib=(a,k=a,c='icon')=>'<button data-a="'+a+'" title="'+labels[k]+'" aria-label="'+labels[k]+'" class="'+c+'">'+icon(k)+'</button>';
-const s={page:'home',last:'home',open:true,pin:false,auto:true,session:true,playing:true,track:0,volume:64,progress:82,traffic:false,net:true,game:false,device:false,note:false,quiet:false,detail:false,part:0,theme:0,delay:1000,enter:150,speed:100,bounce:35,opacity:95,radius:32,meters:true,brightness:68,contrast:52,speaker:38,limit:100,minutes:5,until:0,adapter:0,source:0};
-const tracks=[['Линия горизонта','Северный свет'],['Тихий океан','Волна'],['После дождя','Ближний космос']];
+const s={page:'home',last:'home',open:true,pin:false,auto:true,session:true,playing:true,track:0,volume:64,progress:53,drawer:"",shuffle:false,repeat:true,favorites:new Set(),traffic:false,net:true,game:false,device:false,note:false,quiet:false,detail:false,part:0,theme:0,delay:1000,enter:150,speed:100,bounce:35,opacity:95,radius:32,meters:true,brightness:68,contrast:52,speaker:38,limit:100,minutes:5,until:0,adapter:0,source:0};
+const tracks=[['GET OUT OF MY HEAD','Red Leather',198],['Тихий океан','Волна',238],['После дождя','Ближний космос',216]];
 const art=()=>'<div class="art" style="filter:hue-rotate('+s.track*83+'deg)"></div>';
-const info=()=>'<div class="info"><h3>'+tracks[s.track][0]+'</h3><p>'+tracks[s.track][1]+'</p></div>';
+const timecode=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
+const sources=['Яндекс Музыка','Медиаплеер Windows'];
+const info=()=>'<div class="info"><h3>'+tracks[s.track][0]+'</h3><p>'+tracks[s.track][1]+' · <label class="source">'+sources[s.source]+
+ '<select data-k="source" aria-label="Источник воспроизведения">'+sources.map((name,i)=>'<option value="'+i+'" '+(i===s.source?'selected':'')+'>'+name+'</option>').join('')+'</select></label></p></div>';
 const transport=()=>'<div class="transport">'+ib('prev')+ib('toggle',s.playing?'pause':'play','play')+ib('next')+'</div>';
 const line=(name,value)=>'<div class="line"><span>'+name+'</span>'+value+'</div>';
 const toggle=(k,t)=>line(t,'<input aria-label="'+t+'" type="checkbox" data-k="'+k+'" '+(s[k]?'checked':'')+'>');
@@ -110,11 +133,24 @@ const chart=()=>'<svg class="chart" viewBox="0 0 440 80" preserveAspectRatio="no
 // Одна карточка на главной для всех команд. При паузе она остаётся доступной.
 function player(){
  if(!s.session)return '';
- return '<div class="song"><div class="row">'+art()+info()+transport()+'</div>'+
- '<div class="row seek sub"><span id="time">'+duration(s.progress)+'</span><input data-k="progress" type="range" min="0" max="238" aria-label="Позиция" value="'+s.progress+'"><span>03:58</span></div>'+
- '<div class="row"><select data-k="source" aria-label="Источник воспроизведения">'+
- ['Яндекс Браузер','Медиаплеер Windows'].map((name,i)=>'<option value="'+i+'" '+(i===s.source?'selected':'')+'>'+name+'</option>').join('')+
- '</select><div class="group sound">'+icon('sound')+'<input data-k="volume" type="range" min="0" max="100" aria-label="Громкость" value="'+s.volume+'" data-unit="%"><output>'+s.volume+'%</output></div></div></div>';
+ const length=tracks[s.track][2];
+ const control=(key,on)=>ib(key).replace('<button','<button aria-pressed="'+on+'"');
+ const volume='<div class="row sound drawer">'+icon('sound')+'<input data-k="volume" type="range" min="0" max="100" aria-label="Громкость" value="'+s.volume+'" data-unit="%"><output>'+s.volume+'%</output></div>';
+ const queue='<div class="drawer">'+tracks.map(([name,artist],i)=>btn('track'+i,name+' · '+artist,i===s.track?'current':'')).join('')+'</div>';
+ return '<div class="song"><div class="row">'+art()+info()+'</div>'+
+ '<div class="row seek"><span id="time">'+timecode(s.progress)+'</span><input data-k="progress" type="range" min="0" max="'+length+'" aria-label="Позиция" value="'+s.progress+'"><span>'+timecode(length)+'</span></div>'+
+ '<div class="controls"><div class="group">'+control('shuffle',s.shuffle)+control('heart',s.favorites.has(s.track))+'</div>'+transport()+
+ '<div class="group">'+control('sound',s.drawer==='sound')+control('queue',s.drawer==='queue')+control('repeat',s.repeat)+'</div></div>'+
+ (s.drawer==='sound'?volume:s.drawer==='queue'?queue:'')+'</div>';
+}
+// Локальная очередь макета. Случайный переход исключает текущий трек.
+function playTrack(index){
+ s.track=index;s.progress=0;s.playing=true;
+}
+function advance(automatic=false){
+ if(s.shuffle)playTrack((s.track+1+Math.floor(Math.random()*(tracks.length-1)))%tracks.length);
+ else if(automatic&&!s.repeat&&s.track===tracks.length-1){s.playing=false;s.progress=0}
+ else playTrack((s.track+1)%tracks.length);
 }
 // Страницы возвращают только разметку. Все команды меняют общую модель.
 function content(){
@@ -180,10 +216,12 @@ function render(){
  size();
 }
 function route(page){
+ s.drawer="";
  if(page==='settings'&&s.page!=='settings'){s.last=s.page;if(s.page==='game')s.part=3}
  s.page=page;s.detail=false;s.open=true;
 }
 function fold(){
+ s.drawer="";
  if(s.page==='settings')route(s.last);
  s.open=false;s.pin=false;
 }
@@ -210,7 +248,12 @@ document.onclick=e=>{
  else if(['home','bell','clock','cpu','net','game','device','settings'].includes(a))route(a);
  else if(a==='read')s.note=false;
  else if(a==='toggle')s.playing=!s.playing;
- else if(a==='prev'||a==='next'){s.track=(s.track+(a==='next'?1:2))%3;s.progress=0;s.playing=true}
+ else if(a==='prev')playTrack((s.track+tracks.length-1)%tracks.length);
+ else if(a==='next')advance();
+ else if(a==='heart'){if(s.favorites.has(s.track))s.favorites.delete(s.track);else s.favorites.add(s.track)}
+ else if(a==='queue'||a==='sound')s.drawer=s.drawer===a?'':a;
+ else if(a.startsWith('track')){playTrack(+a.slice(5));s.drawer=''}
+ else if(a==='session'){s.session=!s.session;s.drawer=''}
  else if(a.startsWith('part'))s.part=+a.slice(4);
  else if(a.startsWith('min'))s.minutes=+a.slice(3);
  else if(a==='start')s.until=Date.now()+s.minutes*60000;
@@ -224,11 +267,12 @@ document.oninput=e=>{
  if(el.type==='range'){
  fill(el);
  if(el.nextElementSibling?.tagName==='OUTPUT')el.nextElementSibling.textContent=s[k]+el.dataset.unit;
- if(k==='progress')$('#time').textContent=duration(s.progress);
+ if(k==='progress')$('#time').textContent=timecode(s.progress);
  theme();
  }else render();
 };
 document.onkeydown=e=>{
+ if(e.key==='Escape'&&s.open&&s.page==='home'&&s.drawer){s.drawer='';render();return}
  if(e.key==='Escape'){if(s.page==='settings')route(s.last);else fold();render()}
  if(e.target===mini&&e.key==='Enter')mini.click();
 };
@@ -238,7 +282,7 @@ setInterval(()=>{
  if(s.until&&!left()){s.until=0;render()}
  if(s.until)document.querySelectorAll('[data-timer]').forEach(x=>x.textContent=duration(left()));
  if($('#dial')&&s.until)$('#dial').style.setProperty('--v',100*left()/(s.minutes*60)+'%');
- if(s.session&&s.playing&&!(held&&document.activeElement?.dataset.k==="progress")){s.progress=(s.progress+1)%239;if($('#time')&&!held){$('#time').textContent=duration(s.progress);$('[data-k=progress]').value=s.progress;fill($('[data-k=progress]'))}}
+ if(s.session&&s.playing&&!(held&&document.activeElement?.dataset.k==="progress")){if(++s.progress>=tracks[s.track][2]){advance(true);if(!s.open||s.page==='home')render();return}if($('#time')&&!held){$('#time').textContent=timecode(s.progress);$('[data-k=progress]').value=s.progress;fill($('[data-k=progress]'))}}
 },1000);
 render();
 </script></body></html>
