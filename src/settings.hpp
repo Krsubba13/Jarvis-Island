@@ -17,7 +17,7 @@ inline void refresh(){
         auto value=cfg.get(key,def,max);
         return int(local&&!profile.empty()?cfg.get(key,value,max,profile):value);
     };
-    english=get(L"en",0,1); position=get(L"position",1,5,true);monitorIndex=get(L"screen",0,32);
+    english=get(L"en",0,1); position=get(L"position",1,7,true);dockHeight=get(L"dockHeight",500,1000);monitorIndex=get(L"screen",0,32);
     theme=get(L"skin",5,5,true);
     networkEnabled=get(L"network",1,1);networkPeriod=std::max(250,get(L"netPeriod",1000,5000));
     networkThreshold=std::max(1,get(L"threshold",128,10000));netBytes=get(L"bytes",0,1);
@@ -113,7 +113,8 @@ inline void drawSettings(){
     };
     Str themes[]={L"Liquid Glass Light",L"Liquid Glass Dark",L"Jarvis Violet",L"Windows",tr(L"Своя тема",L"Custom"),L"Graphite Dark"};
     Str places[]={tr(L"Слева вверху",L"Top left"),tr(L"По центру вверху",L"Top center"),tr(L"Справа вверху",L"Top right"),
-        tr(L"Слева внизу",L"Bottom left"),tr(L"По центру внизу",L"Bottom center"),tr(L"Справа внизу",L"Bottom right")};
+        tr(L"Слева внизу",L"Bottom left"),tr(L"По центру внизу",L"Bottom center"),tr(L"Справа внизу",L"Bottom right"),
+        tr(L"Левая грань",L"Left edge"),tr(L"Правая грань",L"Right edge")};
     switch(section){
     case 0:
         toggle(tr(L"Английский язык",L"English"),L"en",english);
@@ -139,7 +140,7 @@ inline void drawSettings(){
         }break;
     case 2:
         cycle(tr(L"Приоритет",L"Priority"),L"priority",priority,2,priority==1?tr(L"Игры",L"Games"):priority==2?tr(L"Музыка",L"Music"):tr(L"Таймер",L"Timer"));
-        cycle(tr(L"Расположение",L"Position"),L"position",position,5,places[position],true);
+        cycle(tr(L"Расположение",L"Position"),L"position",position,7,places[position],true);
         cycle(tr(L"Монитор",L"Monitor"),L"screen",monitorIndex,std::max(0,int(monitors.size())-1),number(monitorIndex+1));
         range(tr(L"Масштаб",L"Scale"),L"scale",scale,65,150,5,L"%",true);
         toggle(tr(L"Скрывать на полном экране",L"Hide in fullscreen"),L"hideFull",cfg.get(L"hideFull",1));
@@ -219,7 +220,7 @@ inline void drawSettings(){
             row(label,choices?choices[v]:number(v),[=]{cfg.set(key,(v+1)%(max+1),app);refresh();});
         };
         local(tr(L"Автоматически",L"Automatic"),L"auto",1,1);
-        local(tr(L"Позиция",L"Position"),L"position",position,5,places);
+        local(tr(L"Позиция",L"Position"),L"position",position,7,places);
         local(tr(L"Тема",L"Theme"),L"skin",theme,5,themes);
         c.button(tr(L"Тишина",L"Quiet"),272,y,239,42,[app]{cfg.set(L"quiet",!cfg.get(L"quiet",1,1,app),app);refresh();},cfg.get(L"quiet",1,1,app)!=0);
         c.button(tr(L"Музыка",L"Music"),524,y,242,42,[app]{cfg.set(L"media",!cfg.get(L"media",1,1,app),app);refresh();},cfg.get(L"media",1,1,app)!=0);break;}

@@ -6,6 +6,7 @@ inline Config cfg;
 inline Canvas panel,prefs;
 inline Snapshot data;
 inline bool english{},pinned{},hidden{},pass{},expanded{},lite{},gameView{},dnd{},quietGame{},clock12{},daily{},autoMusic{},blur{},ringing{};
+inline int dockHeight=500;
 inline int page{},section{},position{},monitorIndex{},theme{},opacity{},shine{},rounding{},speed{},delayIn{},delayOut{},mode{},minutes{},alarmMinute{},sound{},timeout{},scale{},hotkey{},metrics{},noticeIndex{},monthOffset{},saturation{};
 inline unsigned tint{},systemTint{};
 inline time_t deadline{},alarm{},popupUntil{},watchStart{},watchSaved{};
@@ -161,13 +162,15 @@ inline void toolView(Canvas& c){
 inline void drawPanel(){
     auto& c=panel;c.begin(dpi);
     float t=std::clamp(float(spring.x),0.f,1.f);
-    c.radius=shapeRadius(t);c.lite=lite;c.glow=shine/100.f;
+    c.radius=std::min(c.w/2,shapeRadius(t));c.lite=lite;c.glow=shine/100.f;
     auto color=data.media.art&&page==0?data.media.art->color:tint;
     c.glass(theme,blend(0x89939b,color,saturation/100.f),opacity/100.f,blur,t<.12f);
     if(t<.36f){
         c.alpha=1-t/.36f;
         c.target->SetTransform(Matrix3x2F::Translation((c.w-activity.total)/2,(c.h-34)/2));
-        compactView(c);c.target->SetTransform(Matrix3x2F::Identity());
+        if(position<6)compactView(c);
+        c.target->SetTransform(Matrix3x2F::Identity());
+        if(position>=6)c.box(c.w/2-2,c.h/2-18,4,36,2,data.media.playing?c.accent:c.ink);
     }else{
         c.alpha=std::clamp((t-.36f)*1.6f,0.f,1.f);
         // Порядок постоянен. Отключённые модули ведут к собственным настройкам.

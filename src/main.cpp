@@ -38,30 +38,53 @@ inline void settings(){
     }
     SetForegroundWindow(w);InvalidateRect(w,nullptr,FALSE);
 }
+// Перетаскивание не активирует окно. При отпускании сохраняем точку
+// привязки и относительную высоту, независимую от DPI экрана.
+struct DragState {
+    bool armed{},moving{};
+    POINT start{};RECT origin{};
+} drag;
+inline void dockAt(POINT pt){
+    for(size_t i=0;i<monitors.size();++i){
+        auto r=monitors[i];if(!PtInRect(&r,pt))continue;
+        int w=r.right-r.left,h=r.bottom-r.top,x=pt.x-r.left,y=pt.y-r.top;
+        int edge=MulDiv(30,int(dpi),96);
+        int anchor=x<edge?6:x>=w-edge?7:x*3/w+(y<h/2?0:3);
+        if(anchor>=6)cfg.set(L"dockHeight",MulDiv(y,1000,h));
+        cfg.set(L"screen",int(i));change(L"position",anchor,true);break;
+    }
+}
+inline RECT lastBounds{};
 inline void arrange(){
+    if(drag.moving)return;
     auto r=monitors[monitorIndex%monitors.size()];
     float t=float(std::clamp(spring.x,0.,1.));
     float factor=dpi/96;
     int width=int((activity.total+(472-activity.total)*t)*factor+.5f),height=int((34+288*t)*factor+.5f);
     int x=position%3==0?r.left+14:position%3==1?(r.left+r.right-width)/2:r.right-width-14;
     int y=position<3?r.top+12:r.bottom-height-12;
-    int radius=int(std::min(height, int(2*shapeRadius(t)*factor)));
-    static RECT previous{};static int lastRadius{};
+    if(position>=6){
+        width=int((16+456*t)*factor+.5f);height=int((76+246*t)*factor+.5f);
+        x=position==6?r.left:r.right-width;
+        y=std::clamp<int>(r.top+MulDiv(r.bottom-r.top,dockHeight,1000)-height/2,r.top,r.bottom-height);
+    }
+    int radius=std::min({width,height,int(2*shapeRadius(t)*factor)});
+    static int lastRadius{};
     RECT next{x,y,x+width,y+height};
-    if(!EqualRect(&next,&previous)||radius!=lastRadius){
+    if(!EqualRect(&next,&lastBounds)||radius!=lastRadius){
         SetWindowPos(panel.hwnd,HWND_TOPMOST,x,y,width,height,SWP_NOACTIVATE|SWP_NOREDRAW);
         SetWindowRgn(panel.hwnd,CreateRoundRectRgn(0,0,width+1,height+1,radius,radius),FALSE);
-        previous=next;lastRadius=radius;
+        lastBounds=next;lastRadius=radius;
     }
 }
 // Опрос входа замедлен в покое. Во время движения используется отдельный
 // высокоточный таймер, частота выбирается по активному дисплею.
 inline int tick(){
-    static auto previous=std::chrono::steady_clock::now();
+    static auto previousTick=std::chrono::steady_clock::now();
     static ULONGLONG sample{},lastDraw{};
     static unsigned seen=0;static time_t clock{};
     auto now=std::chrono::steady_clock::now();auto ms=GetTickCount64();auto seconds=time(nullptr);
-    double dt=std::chrono::duration<double>(now-previous).count();previous=now;
+    double dt=std::chrono::duration<double>(now-previousTick).count();previousTick=now;
     bool dirty=clock!=seconds || generation!=seen;clock=seconds;seen=generation;
     if(quietUntil&&seconds>=quietUntil)quietFor(0);
     dayLog.update(seconds);
@@ -104,7 +127,7 @@ inline int tick(){
     if(over!=hovering){hovering=over;hoverChanged=ms;if(!over){panel.mx=panel.my=-1;dirty=true;}}
     if(!over)foldUntilLeave=false;
     if(foldUntilLeave)expanded=false;
-    else if(ms-hoverChanged>=ULONGLONG(over?delayIn:delayOut))expanded=over;
+    else if(!drag.armed&&ms-hoverChanged>=ULONGLONG(over?delayIn:delayOut))expanded=over;
     bool open=expanded||pinned||popupUntil>seconds;
     if(open&&page==7)bridge.enabled=true;
     auto oldX=spring.x;auto oldFade=fade.x;
@@ -163,6 +186,9 @@ LRESULT CALLBACK procedure(HWND w,UINT msg,WPARAM key,LPARAM param){
         PAINTSTRUCT ps{};BeginPaint(w,&ps);
         if(c.hwnd==w)try{if(main)drawPanel();else drawSettings();}catch(...){log("paint failure");c.reset();}
         EndPaint(w,&ps);return 0;}
+    case WM_CAPTURECHANGED:
+        if(main&&drag.armed){drag={};lastBounds={};++generation;}
+        c.pressed=false;return 0;
     case WM_MOUSELEAVE:c.mx=c.my=-1;InvalidateRect(w,nullptr,FALSE);return 0;
     case WM_MOUSEMOVE:case WM_LBUTTONDOWN:case WM_LBUTTONUP:{
         TRACKMOUSEEVENT tracking{sizeof(TRACKMOUSEEVENT),TME_LEAVE,w,0};TrackMouseEvent(&tracking);
@@ -170,7 +196,24 @@ LRESULT CALLBACK procedure(HWND w,UINT msg,WPARAM key,LPARAM param){
         c.mx=GET_X_LPARAM(param)*factor;c.my=GET_Y_LPARAM(param)*factor;
         if(msg==WM_LBUTTONDOWN){
             if(!main && c.my<48 && c.mx<719){SendMessageW(w,WM_NCLBUTTONDOWN,HTCAPTION,0);return 0;}
+            if(main&&(spring.x<.4||c.my<11)){
+                drag.armed=true;GetCursorPos(&drag.start);GetWindowRect(w,&drag.origin);
+            }
             c.pressed=true;SetCapture(w);
+        }
+        if(main&&drag.armed){
+            POINT pt{};GetCursorPos(&pt);
+            auto dx=pt.x-drag.start.x,dy=pt.y-drag.start.y;
+            if(abs(dx)>5||abs(dy)>5)drag.moving=true;
+            if(msg==WM_LBUTTONUP){
+                bool moved=drag.moving;drag={};
+                if(moved){
+                    c.pressed=false;ReleaseCapture();lastBounds={};dockAt(pt);arrange();return 0;
+                }
+            }else if(drag.moving){
+                SetWindowPos(w,nullptr,drag.origin.left+dx,drag.origin.top+dy,0,0,SWP_NOACTIVATE|SWP_NOSIZE|SWP_NOZORDER);
+                return 0;
+            }
         }
         if(msg==WM_LBUTTONUP&&c.pressed){
             ReleaseCapture();c.pressed=false;
