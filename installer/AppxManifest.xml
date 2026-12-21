@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+ xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+ xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
+ xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+ IgnorableNamespaces="uap uap3 rescap">
+ <Identity Name="Jarvis.Island" Publisher="CN=Jarvis Island" Version="0.0.0.0" ProcessorArchitecture="x64"/>
+ <Properties><DisplayName>Jarvis Island</DisplayName><PublisherDisplayName>Jarvis Island</PublisherDisplayName><Logo>Logo50.png</Logo></Properties>
+ <Resources><Resource Language="en-US"/><Resource Language="ru-RU"/></Resources>
+ <Dependencies><TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.22000.0" MaxVersionTested="10.0.26100.0"/></Dependencies>
+ <Applications><Application Id="Island" Executable="JarvisIsland.exe" EntryPoint="Windows.FullTrustApplication">
+ <uap:VisualElements DisplayName="Jarvis Island" Description="Jarvis Island" BackgroundColor="transparent" Square150x150Logo="Logo150.png" Square44x44Logo="Logo44.png"/>
+ </Application></Applications>
+ <Capabilities><rescap:Capability Name="runFullTrust"/><uap3:Capability Name="userNotificationListener"/><uap:Capability Name="globalMediaControl"/></Capabilities>
+</Package>
