@@ -12,4 +12,3 @@ $data=for ($i=0;$i -lt $Samples;$i++){
 }
 $app.Refresh()
 [pscustomobject]@{state=$State;seconds=$watch.Elapsed.TotalSeconds;cpu=100*($app.TotalProcessorTime.TotalSeconds-$cpu)/$watch.Elapsed.TotalSeconds/[Environment]::ProcessorCount;gpu=($data|Measure-Object gpu -Average).Average;ram=($data|Measure-Object ram -Average).Average;vram=($data|Measure-Object vram -Average).Average} | ConvertTo-Json -Compress
-

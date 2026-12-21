@@ -109,4 +109,3 @@ inline bool listed(Str list, Str name){
     return list.find(name)!=Str::npos;
 }
 }
-
