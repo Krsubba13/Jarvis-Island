@@ -1,5 +1,7 @@
 #pragma once
+#include <winsock2.h>
 #include <windows.h>
+#include <iphlpapi.h>
 #include <shellapi.h>
 #include <shlobj.h>
 #include <commdlg.h>
@@ -93,7 +95,17 @@ struct System {
     std::vector<double> graph; time_t start{};
 };
 struct Notice { Str source,title,body,stamp; unsigned id{}; };
+struct Network {
+    Str name;
+    std::vector<std::pair<unsigned,Str>> adapters;
+    std::deque<std::pair<double,double>> history;
+    double down{},up{};bool active{};
+};
+inline std::atomic<int> networkPeriod{1000},networkThreshold{128};
+inline std::atomic<unsigned> adapter{};
+inline std::atomic<bool> networkEnabled{true};
 struct Snapshot {
+    Network network;
     Media media; System system; std::array<float,64> wave{},bars{},spectrum{};
     bool sound{}; std::deque<Notice> notices; int unread{},access{};
 };
