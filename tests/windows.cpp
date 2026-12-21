@@ -1,4 +1,5 @@
 #include "../src/monitor.hpp"
+#include "../src/network.hpp"
 #include "../src/bridge.hpp"
 #include "../src/media.hpp"
 using namespace island::v1;
@@ -28,5 +29,7 @@ int main(){
     for(int i=0;i<512;i++)pcm[i]=float(.1*sin(2*std::numbers::pi*4*i/512));
     analyzer->publish(pcm);auto& spectrum=shared.spectrum;
     if(std::max_element(spectrum.begin(),spectrum.end())-spectrum.begin()!=3)return 7;
+    if(NetworkMonitor::delta(100,300,.5)!=400||NetworkMonitor::delta(300,100,1)!=0||
+        NetworkMonitor::delta(1,2,20)!=0)return 8;
     return 0;
 }

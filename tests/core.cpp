@@ -8,6 +8,12 @@ int main(){
             if(s.x!=target || s.velocity!=0)return 1;
         }
     }
+    for(int hz:{60,120,144})for(double bounce:{0.,.5,1.}){
+        Spring s;
+        for(int i=0;i<hz;i++)s.step((i/3)%2,1./hz,1,bounce);
+        for(int i=0;i<2*hz;i++)s.step(0,1./hz,1,bounce);
+        if(s.x!=0||s.velocity!=0)return 6;
+    }
     Frames f;
     f.add(-1); f.add(NAN);
     if(f.fps())return 2;

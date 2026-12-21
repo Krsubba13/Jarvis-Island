@@ -126,21 +126,22 @@ inline void drawSystem(Canvas& c,bool game){
         cells.insert(cells.end(),{{L"CPU",metric(s.cpu)},{L"GPU",metric(s.gpu)},{L"RAM",metric(s.ram)},{L"VRAM MiB",metric(s.vram,L"")},{L"CPU MHz",metric(s.mhz,L"")}});
     }
     if(!game || (monitoring&&metrics==2))cells.insert(cells.end(),{{L"GPU °C",metric(s.edge,L"°")},{L"HOT SPOT",metric(s.hot,L"°")},{L"GPU MHz",metric(s.clock,L"")},{L"GPU W",metric(s.watts,L"")},{L"FAN RPM",metric(s.fan,L"")}});
-    if(!game)cells.insert(cells.end(),{{L"DISK",metric(s.disk)},{L"R  MiB/s",decimal(s.read)},{L"W  MiB/s",decimal(s.write)},{L"NET  MiB/s",networkEnabled&&!data.network.name.empty()?decimal((data.network.up+data.network.down)/1048576.):L"—"},{L"BAT",metric(s.battery)}});
+    if(!game)cells.insert(cells.end(),{{L"DISK",metric(s.disk)},{L"R  MiB/s",decimal(s.read)},{L"W  MiB/s",decimal(s.write)},{L"NET  MiB/s",networkEnabled&&!data.network.name.empty()?decimal((data.network.up+data.network.down)/1048576.):L"—"},{L"BAT",metric(s.battery)},{L"CPU °C",metric(s.cpuHeat,L"°")},{L"CPU W",metric(s.cpuPower,L"")}});
     int i=0;
     for(auto& [label,value]:cells){
-        float x=21+(i%4)*109.f,y=(game?107:65)+(i/4)*(game?51.f:44.f);++i;
+        float x=21+(i%4)*109.f,y=(game?107:64)+(i/4)*(game?51.f:42.f);++i;
         c.box(x,y,102,game?46.f:41.f,12,c.ink,.064f);
         c.text(label,x+10,y+3,88,17,10,c.muted,1);
-        bool thermal=label==L"GPU °C"||label==L"HOT SPOT";
+        bool thermal=label==L"CPU °C"||label==L"GPU °C"||label==L"HOT SPOT";
         c.text(value,x+10,y+18,90,25,16,thermal&&value!=L"—"?(_wtoi(value.c_str())>85?0xff815b:c.accent):c.ink,1);
     }
     bool frame=game && metrics!=2;
     int count=int(frame?s.graph.size():s.history.size());
-    c.text(frame?(s.etw?L"DXGI   ms":L"FRAME   ms"):L"CPU   %",23,game?269.f:265.f,95,28,12,c.accent,1);
+    if(!game){c.text(L"CPU",24,286,43,23,11,c.accent,1);}
+    if(game)c.text(frame?(s.etw?L"DXGI   ms":L"FRAME   ms"):L"CPU   %",23,game?269.f:265.f,95,28,12,c.accent,1);
     float dx=330.f/89;
     for(int j=1;j<count;j++){
-        auto point=[&](int k){return (game?303.f:296.f)-float(std::clamp(frame?s.graph[k]/40.:s.history[k]/100.,0.,1.))*(game?39:49);};
+        auto point=[&](int k){return (game?303.f:308.f)-float(std::clamp(frame?s.graph[k]/40.:s.history[k]/100.,0.,1.))*(game?39:29);};
         if(!frame&&(s.history[j]<0||s.history[j-1]<0))continue;
         c.line(114+(j-1)*dx,point(j-1),114+j*dx,point(j),c.accent,2);
     }

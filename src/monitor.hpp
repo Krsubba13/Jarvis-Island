@@ -3,17 +3,18 @@
 #include <sstream>
 #include "hardware.hpp"
 #include "trace.hpp"
+#include "cpu.hpp"
 namespace island::v1 {
 // Английские пути PDH одинаковы для русской и английской локализации.
 // Суммируем процессы одного движка GPU, затем выбираем наиболее занятый движок.
 struct Counters {
-    PDH_HQUERY query{}; PDH_HCOUNTER values[8]{};
+    PDH_HQUERY query{}; PDH_HCOUNTER values[7]{};
     Counters(){
         PdhOpenQueryW(nullptr,0,&query);
         int i=0;
         for(auto path:{LR"(\Processor(_Total)\% Processor Time)",LR"(\GPU Engine(*)\Utilization Percentage)",
             LR"(\GPU Adapter Memory(*)\Dedicated Usage)",LR"(\PhysicalDisk(_Total)\Disk Read Bytes/sec)",
-            LR"(\PhysicalDisk(_Total)\Disk Write Bytes/sec)",LR"(\Network Interface(*)\Bytes Total/sec)",
+            LR"(\PhysicalDisk(_Total)\Disk Write Bytes/sec)",
             LR"(\PhysicalDisk(_Total)\% Idle Time)",LR"(\Processor Information(_Total)\Processor Frequency)"})
             PdhAddEnglishCounterW(query,path,0,&values[i++]);
         PdhCollectQueryData(query);
@@ -41,8 +42,8 @@ struct Counters {
         MEMORYSTATUSEX m{}; m.dwLength=sizeof(m);
         s.ram=GlobalMemoryStatusEx(&m)?int(m.dwMemoryLoad):-1;
         s.cpu=int(sample(0)); s.gpu=std::min(100,int(sample(1))); s.vram=int(sample(2,1048576));
-        s.read=sample(3,1048576); s.write=sample(4,1048576); 
-        int idle=int(sample(6)); s.disk=idle<0?-1:100-idle; s.mhz=int(sample(7));
+        s.read=sample(3,1048576); s.write=sample(4,1048576);
+        int idle=int(sample(5)); s.disk=idle<0?-1:100-idle; s.mhz=int(sample(6));
         SYSTEM_POWER_STATUS p{}; s.battery=GetSystemPowerStatus(&p)&&p.BatteryLifePercent<=100?p.BatteryLifePercent:-1;
         s.history.push_back(s.cpu); if(s.history.size()>90)s.history.pop_front();
     }
@@ -114,6 +115,8 @@ inline void foreground(System& s){
         && !listed(c.read(L"exclude"),s.app) && c.get(L"auto",1,1,s.app);
 }
 inline void monitorLoop(std::stop_token stop){
+    winrt::init_apartment();
+    CpuSensors sensors;if(monitoring)sensors.connect();
     std::unique_ptr<DxgiTrace> trace;
     System state; Hardware hardware; PresentStream stream; std::unique_ptr<Counters> counters;
     long long cpu=0,gpu=0; int samples=0,peak=-1;
@@ -140,7 +143,7 @@ inline void monitorLoop(std::stop_token stop){
         state=next;
         if(monitoring){
             if(!counters)counters=std::make_unique<Counters>();
-            counters->update(state);hardware.update(state);
+            counters->update(state);hardware.update(state);sensors.read(state);
         }else counters.reset();
         if(state.game){
             if(trace){
@@ -157,6 +160,6 @@ inline void monitorLoop(std::stop_token stop){
         {std::lock_guard lock(mutex);shared.system=state;}
         pauseWorker(stop,1000*std::max(1,interval.load()));
     }
-    finish();
+    finish();trace.reset();sensors.service=nullptr;winrt::uninit_apartment();
 }
 }
