@@ -1,5 +1,12 @@
 # Changes
 
+## 0.3.0 — local preview
+
+- New dashboard with transport controls, clock and resource rings, navigation tiles and tools.
+- Drag to six anchors or two side handles. Per-game placement includes edge mode.
+- Circular countdown, pause and resume, quick durations, local quiet intervals and opt-in daily totals.
+- System volume wheel and mute. Expanded UI probe for docking, timer and quiet mode.
+
 ## 0.2.0 — local preview
 
 - New Graphite capsule, independent animated activity blocks, home view, calendar, device controls and a persistent navigation row.

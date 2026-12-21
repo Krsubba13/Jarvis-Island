@@ -46,8 +46,9 @@ int main(int argc,char** argv){
     std::jthread monitor(monitorLoop),network(networkLoop),media(mediaLoop),audio(loopback);
     if(listen){
         pump(3300);capture(panel.hwnd,L"session");pinned=true;selectPage(0);pump(700);capture(panel.hwnd,L"player");
-        selectPage(5);pump(550);capture(panel.hwnd,L"dashboard");
         std::cout<<"connected "<<data.media.connected<<" playing "<<data.media.playing<<" pcm "<<data.sound<<" art "<<bool(data.media.art)<<"\n";
+        // На главной захват аудио останавливается, проверяем PCM до перехода.
+        selectPage(5);pump(550);capture(panel.hwnd,L"dashboard");
     }else{
         pump(3000);capture(panel.hwnd,L"compact");
         for(int i=0;i<56;i++){
