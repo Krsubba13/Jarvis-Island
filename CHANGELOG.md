@@ -1,5 +1,14 @@
 # Changes
 
+## 0.2.0 — local preview
+
+- New Graphite capsule, independent animated activity blocks, home view, calendar, device controls and a persistent navigation row.
+- Event-driven GSMTC selection, queued commands, shared track state and paused playback retention.
+- IP Helper interface selection and directional rate graphs. Optional CPU Package readings from an existing WMI provider.
+- Native DXGI timing, profile controls and frame probe. Added the matching server separately in Display Control.
+- Tray restart and exit, Explorer recovery, bounded WinRT waits, verified setup payload and restoration on failed replacement.
+- Unsigned. See [measurements and remaining checks](docs/REPORT.md).
+
 ## 0.1.0 — local preview
 
 - Native x64 island, animated hover, glass rendering, bilingual settings, tray and shortcuts.

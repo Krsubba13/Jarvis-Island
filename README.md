@@ -4,19 +4,19 @@
 
 Modern Liquid Glass-inspired dynamic island for Windows 11 with media controls, notifications, hardware monitoring, gaming overlay and Jarvis ecosystem integration.
 
-**Preview, unsigned.** Native C++20 desktop application for x64. Free under MIT with no account, ads, subscription or Jarvis core dependency. No stable release yet.
+**0.2.0 Preview, unsigned.** Native C++20 desktop application for x64. Free under MIT with no account, ads, subscription or Jarvis core dependency. No stable release yet.
 
 ![Live island transition](docs/motion.gif)
 
-Hover to expand and move away to collapse. Pin the panel with the pin button. Right-click the panel or left-click the tray icon for Settings. General → Quit stops all workers. The clock page includes the alarm switch. Set its time on the Clock and alarms settings page.
+Hover to expand and move away to collapse. Pin the panel with the pin button. Right-click the panel or left-click the tray icon for Settings. Right-click the tray icon to open, hide, toggle game mode, restart or quit. Closing Settings leaves the island running. Launch with --home or --player to pin an expanded view. The clock page includes the alarm switch. Set its time on the Clock and alarms settings page.
 
-![Windows media session](docs/music.png)
+![Graphite dashboard](docs/home.png)
 ![System counters](docs/monitor.png)
 
-- Direct2D, DirectWrite, DWM, per-monitor DPI and six screen anchors.
+- Direct2D, DirectWrite, DWM, per-monitor DPI and six screen anchors. Graphite is the default. Music, timer, network and game blocks expand separately.
 - Windows media sessions, transport, master volume and optional WASAPI loopback. Audio samples stay in memory.
 - Clock, calendar, persisted countdown, daily or one-shot alarm, stopwatch.
-- PDH and optional driver counters. [Game mode](docs/GAMING.md) reads an external PresentMon CSV. No game injection.
-- [Display Control](https://github.com/Krsubba13/Jarvis-Display-Control) needs a future [JDC/1 server](docs/API.md). Notification access requires a signed identity package and Windows consent. The EXE installer alone does not provide that identity.
+- PDH and optional driver counters. [Game mode](docs/GAMING.md) uses PID-filtered DXGI ETW with a PresentMon CSV fallback. No game injection.
+- [Display Control](https://github.com/Krsubba13/Jarvis-Display-Control) requires the separate [JDC/1 server](docs/API.md) build. Notification access requires a signed identity package and Windows consent. The EXE installer alone does not provide that identity.
 
 See [limitations](docs/LIMITATIONS.md) before installation. Do not rely on this preview for critical reminders.

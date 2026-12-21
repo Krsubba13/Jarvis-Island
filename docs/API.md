@@ -4,11 +4,13 @@ The C++ namespace `island::v1` contains internal source interfaces. Snapshot is 
 
 ## Display Control JDC/1
 
-Proposed local protocol. The Island client contacts `\\.\pipe\Jarvis.DisplayControl.v1` only with Devices open. Display Control does not yet implement this server. Server requirements include a DACL granting only the current user, PIPE_REJECT_REMOTE_CLIENTS, FILE_FLAG_FIRST_PIPE_INSTANCE, message mode and verification of client SID and session. The client verifies server process SID and session, limits responses to 16 KiB, uses identification-level security and cancels pending operations after 400 ms. A same-user process can impersonate the server. No pairing secret or network address is transmitted.
+Local protocol implemented in a separate Display Control change. The Island client contacts `\\.\pipe\Jarvis.DisplayControl.v1` only with Devices open. The server was added locally in Display Control commit c8cbb94. Public availability is not implied. Server requirements include a DACL granting only the current user, PIPE_REJECT_REMOTE_CLIENTS, FILE_FLAG_FIRST_PIPE_INSTANCE, message mode and verification of client SID and session. The client verifies server process SID and session, limits responses to 16 KiB, uses identification-level security and cancels pending operations after 400 ms. A same-user process can impersonate the server. No pairing secret or network address is transmitted.
 
-Each connection carries one UTF-16LE message in each direction without BOM or NUL. TAB separates fields. LF ends lines. Send `JDC/1<TAB>LIST` or `JDC/1<TAB>SET<TAB>id<TAB>key<TAB>value`. Keys are brightness and volume (0–100), mute (0 or 1), input (advertised identifier). Success starts with `JDC/1<TAB>OK`, followed by the synchronized list of devices, one per line. Fields are id, label, online, brightness, volume, mute, input, then supported inputs. Use a dash for unavailable values. IDs use 1–64 ASCII letters, digits, dot, underscore or hyphen. Reject embedded control characters, unknown fields and unsupported operations. No retry of SET on failure.
+Each connection carries one UTF-16LE message in each direction without BOM or NUL. TAB separates fields. LF ends lines. Send `JDC/1<TAB>LIST` or `JDC/1<TAB>SET<TAB>id<TAB>key<TAB>value`. Keys are brightness and volume (0–100), mute (0 or 1), input (advertised identifier). Success starts with `JDC/1<TAB>OK`, followed by a snapshot of devices, one per line. Fields are id, label, online, brightness, volume, mute, input, then supported inputs. Use a dash for unavailable values. IDs use 1–64 ASCII letters, digits, dot, underscore or hyphen. Reject embedded control characters, unknown fields and unsupported operations. SET acknowledges enqueueing. The next LIST reports the state after device processing. No retry of SET on failure.
 
-## PresentMon
+## PresentMon fallback
+
+When enabled, native DXGI ETW takes precedence after the first valid batch. Disable it in Game mode before starting a new session to use only external CSV.
 
 Read [PresentMon console reference](https://github.com/GameTechDev/PresentMon/blob/main/README-ConsoleApplication.md). Supply your own console binary. From PowerShell with a game PID in `$gameId`, start a new capture before switching to the game.
 

@@ -25,3 +25,19 @@ References: [Microsoft notification listener](https://learn.microsoft.com/en-us/
 ## Distribution
 
 The workflow builds on Windows, checks version tags against VERSION and stages a review artifact. It has read-only repository permission. No automatic push or publication. For a stable release, complete the test matrix, review the exact tree, verify the installer hash, obtain owner confirmation, then tag the tested commit and attach the matching installer, checksum and release notes.
+
+## Optional desktop tests
+
+Configure a separate build directory from an interactive Windows desktop.
+
+```powershell
+cmake -S . -B build-probes -A x64 -DISLAND_PROBES=ON
+cmake --build build-probes --config Release
+Push-Location build-probes
+.\Release\UiProbe.exe
+.\Release\UiProbe.exe --media
+.\Release\FrameProbe.exe
+Pop-Location
+```
+
+The UI probe saves BMP frames under captures in its working directory. The media option reads the current session. Treat captures as private. The frame probe displays a simple DXGI window for 18 seconds. To compare overlay overhead, add FrameProbe.exe in Game profiles, run the probe with and without Island, verify that it has focus and repeat. VSync limits sensitivity. Neither probe ships in Setup.
