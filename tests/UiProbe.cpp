@@ -43,7 +43,7 @@ int main(int argc,char** argv){
     cfg.set(L"minutes",25);cfg.set(L"timerSeconds",0);cfg.set(L"network",1);
     cfg.set(L"media",listen||queueTest?1:0);cfg.set(L"stats",0);cfg.set(L"skin",6);cfg.set(L"netBlock",0);
     cfg.set(L"position",1);cfg.set(L"screen",0);cfg.set(L"follow",0);
-    displays();
+    displays();readWindowsQuiet();
     winrt::check_hresult(D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED,factory.put()));
     winrt::check_hresult(DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED,__uuidof(IDWriteFactory),reinterpret_cast<IUnknown**>(fonts.put_void())));
     WNDCLASSW cls{};cls.hInstance=GetModuleHandleW(nullptr);cls.lpfnWndProc=procedure;cls.lpszClassName=L"JarvisIslandProbe";
@@ -80,6 +80,27 @@ int main(int argc,char** argv){
         for(int modeValue:{1,2,0}){click(377,261);if(data.media.repeat!=modeValue)return 35;}
         click(340,261);if(page!=15)return 36;
         click(364,80);if(page!=5)return 37;
+        auto mouse=[](UINT msg,int x,int y){
+            SendMessageW(panel.hwnd,msg,msg==WM_LBUTTONDOWN?MK_LBUTTON:0,MAKELPARAM(int(x*dpi/96),int(y*dpi/96)));
+        };
+        // Реальный указатель остаётся вне стенда. Windows вправе поставить
+        // WM_MOUSELEAVE сразу после синтетического движения. Обрабатываем
+        // каждый из двух отсчётов до следующей выборки очереди сообщений.
+        mouse(WM_MOUSEMOVE,302,261);tick();pump(175);
+        if(!volumeBar.open){
+            std::cout<<"hover failure volume="<<data.media.volume<<" connected="<<data.media.connected
+                <<" page="<<page<<" hideAt="<<volumeBar.hideAt<<" now="<<GetTickCount64()<<"\n";
+            return 47;
+        }
+        capture(panel.hwnd,L"volumeHover");
+        mouse(WM_MOUSEMOVE,301,226);tick();pump(115);
+        mouse(WM_LBUTTONDOWN,223,191);
+        mouse(WM_MOUSEMOVE,281,170);
+        if(!volumeBar.dragging||targetVolume<47||targetVolume>51)return 48;
+        mouse(WM_LBUTTONUP,338,191);
+        if(volumeBar.dragging||targetVolume<93||targetVolume>96)return 49;
+        mouse(WM_MOUSEMOVE,63,76);pump(650);
+        if(volumeBar.open||volumeBar.opacity.x>.01)return 50;
         auto& bar=volumeBar;
         bar.update(100,.05,true,302,261);
         bar.update(290,.05,true,304,230);
@@ -96,7 +117,8 @@ int main(int argc,char** argv){
     }else if(listen){
         pump(3300);capture(panel.hwnd,L"session");pinned=true;selectPage(0);pump(700);capture(panel.hwnd,L"player");
         std::cout<<"connected "<<data.media.connected<<" playing "<<data.media.playing<<" pcm "<<data.sound<<" art "<<bool(data.media.art)<<"\n";
-        // На главной захват аудио останавливается, проверяем PCM до перехода.
+        showList(0);pump(1400);capture(panel.hwnd,L"sessionList");
+        std::cout<<"Visible sessions "<<data.media.sessions.size()<<"\n";
         selectPage(5);pump(550);capture(panel.hwnd,L"dashboard");
     }else{
         pump(3000);capture(panel.hwnd,L"compact");

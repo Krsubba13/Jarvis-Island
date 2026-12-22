@@ -104,12 +104,13 @@ inline void drawSection(Canvas& c,int group){
         else c.text(value,555,y,200,51,14,c.accent,1,true);
         y+=57;
     };
-    auto toggle=[&](Str name,Str key,bool value,bool local=false){
+    auto toggle=[&](Str name,Str key,bool value,bool local=false,Action custom={}){
         c.line(292,y+53,741,y+53,c.ink,1,.08f);
         c.text(name,289,y,388,51,17,c.ink);
         c.box(696,y+10,55,31,16,value?c.accent:c.muted,value?1.f:.35f);
         c.box(value?724.f:700.f,y+14,23,23,12,value?c.base:0xffffff);
-        c.hit(286,y,470,51,[=]{change(key,!value,local);});
+        if(custom)c.hit(286,y,470,51,custom);
+        else c.hit(286,y,470,51,[=]{change(key,!value,local);});
         y+=57;
     };
     auto cycle=[&](Str name,Str key,int value,int max,Str title,bool local=false){
@@ -326,7 +327,7 @@ inline void drawSection(Canvas& c,int group){
         Str names[]={tr(L"Часы",L"Clock"),tr(L"Уведомления",L"Notifications"),tr(L"Система",L"System"),tr(L"Сеть",L"Network"),tr(L"Устройства",L"Devices"),tr(L"Игра",L"Game"),tr(L"Дизайн",L"Design")};
         for(int i=0;i<7;i++){
             int bit=1<<i;
-            row(names[i],iconMask&bit?tr(L"Показан",L"Visible"):tr(L"Скрыт",L"Hidden"),[bit]{change(L"icons",iconMask^bit);});
+            toggle(names[i],L"",bool(iconMask&bit),false,[bit]{change(L"icons",iconMask^bit);});
         }
         toggle(tr(L"Статус в капсуле",L"Compact status"),L"statusIcon",showStatus);
         toggle(tr(L"Заряд / нагрузка в капсуле",L"Compact battery / load"),L"loadIcon",showLoad);

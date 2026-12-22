@@ -65,7 +65,7 @@ struct LocalQueue {
         fresh.CommandManager().IsEnabled(false);
         fresh.AutoPlay(false);fresh.Source(next);
         if(player)player.Close();
-        player=fresh;list=next;names=std::move(tracks);
+        player=fresh;list=next;names=std::move(tracks);active=false;
     }
     void select(unsigned index){
         if(!list||index>=names.size())return;
@@ -88,7 +88,7 @@ struct LocalQueue {
         }}
     }
     void snapshot(Media& m){
-        m.localTracks=names;
+        if(listingSessions)m.localTracks=names;
         if(!active)return;
         auto state=player.PlaybackSession();
         unsigned index=list.CurrentItemIndex();if(index>=names.size())index=0;

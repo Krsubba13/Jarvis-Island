@@ -187,10 +187,10 @@ struct MediaStateManager {
             m.playing=info.PlaybackStatus()==Status::Playing;
             auto controls=info.Controls();
             if(controls){
-                m.canShuffle=controls.IsShuffleEnabled();m.canRepeat=controls.IsRepeatEnabled();
                 try{
-                    if(auto shuffle=info.IsShuffleActive()){m.shuffle=shuffle.Value();m.canShuffle=controls.IsShuffleEnabled();}
-                    if(auto repeat=info.AutoRepeatMode()){m.repeat=int(repeat.Value());m.canRepeat=controls.IsRepeatEnabled();}
+                    m.canShuffle=controls.IsShuffleEnabled();m.canRepeat=controls.IsRepeatEnabled();
+                    if(auto shuffle=info.IsShuffleActive())m.shuffle=shuffle.Value();
+                    if(auto repeat=info.AutoRepeatMode())m.repeat=int(repeat.Value());
                 }catch(...){}
                 m.seek=controls.IsPlaybackPositionEnabled();m.play=controls.IsPlayEnabled();
                 m.pause=controls.IsPauseEnabled();m.toggle=controls.IsPlayPauseToggleEnabled();
@@ -217,8 +217,8 @@ struct MediaStateManager {
         }
         local.snapshot(m);
         m.liked=favorites.entries.contains(trackKey(m));
-        m.favorites.assign(favorites.entries.begin(),favorites.entries.end());
         if(listingSessions){
+            m.favorites.assign(favorites.entries.begin(),favorites.entries.end());
             for(auto& src:sources)if(src->valid)try{
                 Str label(src->session.SourceAppUserModelId());
                 if(src->id==m.id)label=m.title+L" · "+m.source;

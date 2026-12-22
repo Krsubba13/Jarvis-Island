@@ -1,5 +1,11 @@
 # Changes
 
+## 0.4.1 — local preview
+
+- Hover volume control with pointer capture and coalesced endpoint writes. Removed navigation tooltips.
+- Windows session list, local playback queue, persistent favorites, repeat and shuffle feedback.
+- Fixed network speed units and per-icon visibility. Follow Windows notification mode where available.
+
 ## 0.4.0 — local preview
 
 - Native 422 DIP panel with scrollable preferences, integrated media controls and a separate network view.

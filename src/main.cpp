@@ -144,6 +144,7 @@ inline int tick(){
     auto oldX=spring.x;auto oldFade=fade.x;
     bool moving=spring.step(open,dt,speed/100.,bounce/100.);
     moving|=activity.update(dt);
+    if(volumeBar.dragging&&(page!=5||!mediaEnabled||!data.media.connected||data.media.volume<0))ReleaseCapture();
     moving|=volumeBar.update(ms,dt,open&&spring.x>.94&&page==5&&mediaEnabled&&data.media.connected&&data.media.volume>=0,panel.mx,panel.my);
     moving|=feedback.update(ms,dt);
     moving|=capsule.step(ms<feedback.until?242:activity.total,dt,1.1,.12);
@@ -217,8 +218,11 @@ LRESULT CALLBACK procedure(HWND w,UINT msg,WPARAM key,LPARAM param){
         TRACKMOUSEEVENT tracking{sizeof(TRACKMOUSEEVENT),TME_LEAVE,w,0};TrackMouseEvent(&tracking);
         float factor=96/(main?dpi:GetDpiForWindow(w)*1.f);
         c.mx=GET_X_LPARAM(param)*factor;c.my=GET_Y_LPARAM(param)*factor;
-        if(msg==WM_LBUTTONDOWN&&volumeBar.open&&page==5&&volumeBar.onTrack(c.mx,c.my)){
+        if(msg==WM_LBUTTONDOWN&&volumeBar.open&&page==5&&spring.x>.94&&volumeBar.onTrack(c.mx,c.my)){
             volumeBar.dragging=true;SetCapture(w);
+        }
+        if(volumeBar.dragging&&(page!=5||!mediaEnabled)){
+            volumeBar={};ReleaseCapture();return 0;
         }
         if(volumeBar.dragging){
             volumeBar.move(c.mx,GetTickCount64());

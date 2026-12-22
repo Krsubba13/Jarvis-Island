@@ -141,3 +141,7 @@ src/library.hpp, playlist.hpp, media.hpp, dashboard.hpp, platform.hpp, island.hp
 ### 0.4.1 · Проверить нативную очередь, сохранение отметок, громкость и настройки
 
 tests/UiProbe.cpp. CTest 2/2, UiProbe и UiProbe --queue OK. Три бесшумных WAV, NotificationMode 0. Далее уточнение управления и проверка мышью.
+
+### 0.4.1 · Завершить проверку мыши и списка сессий в 0.4.1
+
+В src/main.cpp, media.hpp, library.hpp, settings.hpp, notifications.hpp уточнены захват, переключатели, время жизни подписки и объём снимков. README, CHANGELOG, docs/native-*.png, tests/UiProbe.cpp. CTest 2/2 и UiProbe OK, одна сессия браузера. Первый тест наведения получил WM_MOUSELEAVE до кадра, после явной обработки движения в тесте UiProbe --queue OK. Далее чистая сборка.

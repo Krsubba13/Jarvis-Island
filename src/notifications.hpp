@@ -24,9 +24,12 @@ inline void readWindowsQuiet() noexcept {
 inline void noticeLoop(std::stop_token stop){
     winrt::init_apartment();
     readWindowsQuiet();
+    // Revoker хранит слабую ссылку. Удерживаем менеджер всё время подписки.
+    winrt::Windows::UI::Notifications::ToastNotificationManagerForUser manager{nullptr};
     winrt::Windows::UI::Notifications::ToastNotificationManagerForUser::NotificationModeChanged_revoker subscription;
     try{
-        subscription=winrt::Windows::UI::Notifications::ToastNotificationManager::GetDefault().NotificationModeChanged(
+        manager=winrt::Windows::UI::Notifications::ToastNotificationManager::GetDefault();
+        subscription=manager.NotificationModeChanged(
             winrt::auto_revoke,[](auto const&,auto const&){readWindowsQuiet();});
     }catch(...){}
     unsigned poll{};
@@ -58,6 +61,6 @@ inline void noticeLoop(std::stop_token stop){
         }catch(...){noticeMode=-1;log("notification access unavailable");}
         pauseWorker(stop,1500);
     }
-    subscription.revoke();winrt::uninit_apartment();
+    subscription.revoke();manager=nullptr;winrt::uninit_apartment();
 }
 }
