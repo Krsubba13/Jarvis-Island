@@ -13,12 +13,14 @@ async function shot(name){
  if(process.env.ISLAND_CAPTURE)await p.screenshot({path:process.env.ISLAND_CAPTURE+'/p-'+name+'.png',clip:{x:b.x-12,y:2,width:b.width+24,height:b.height+28}});
 }
 const scrollToGroup=i=>get('#group'+i).evaluate(x=>x.scrollIntoView({block:'start'}));
-await shot('home');await foot('fold');await shot('mini');
+assert.equal(await get('#island').getAttribute('data-fx'),'glow');
+await shot('home');
+assert.equal(await get('#island').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(0, 0, 0)');await foot('fold');await shot('mini');
 for(const [a,kind] of [['language','layout'],['up','volume'],['mute','mute']]){
- await foot(a);await shot(kind);assert.equal(await get('#hud').getAttribute('data-kind'),kind)
+ await foot(a);await shot(kind);assert.equal(await get('#hud').getAttribute('data-kind'),kind);assert.equal(await get('#island').getAttribute('data-fx'),'glow')
 }
 await foot('mute');await wait(1900);assert(!(await get('#hud').evaluate(el=>el.classList.contains('show'))));
-await get('#mini').hover();await wait(640);await nav('settings');await shot('settings');assert.equal((await get('#island').boundingBox()).width,422);assert.equal(await get('.rail').count(),0);await p.mouse.move(900,600);await wait(1150);assert(await get('.settings').isVisible());
+await get('#mini').hover();await wait(640);await nav('settings');await shot('settings');assert.equal(await get('[data-k=theme]').inputValue(),'5');await scrollToGroup(6);await shot('oled-motion');assert.equal((await get('#island').boundingBox()).width,422);assert.equal(await get('.rail').count(),0);await p.mouse.move(900,600);await wait(1150);assert(await get('.settings').isVisible());
 await scrollToGroup(2);await get('[data-k=net]').uncheck();assert.equal(await get('nav [data-a=net]').count(),0);
 await click('back');assert(await get('.hero').isVisible());
 await nav('pin');await nav('cpu');await shot('cpu');await click('detail');await shot('detail');assert.equal(await get('nav [data-a=music]').count(),0);

@@ -9,7 +9,7 @@ button,input,select{font:inherit;color:inherit;cursor:pointer;accent-color:var(-
 button,select{border:0;border-radius:12px;background:#a0aec61a;padding:10px 15px;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background .16s,transform .15s,color .16s}
 button:hover,select:hover{background:#aabbcc30}button:active{transform:scale(.94)}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--a)}option{background:#20242a;color:white}
 svg{width:19px;height:19px;flex:none;vertical-align:middle}
-#island{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:radial-gradient(ellipse at 15% 0%,#a2bddd15,transparent 58%),rgba(9,11,15,var(--glass));color:#f6f7fa;isolation:isolate;backdrop-filter:blur(30px) saturate(135%);box-shadow:0 24px 65px #03081650,0 6px 12px #080b1328,inset 0 1px 1px #ffffff38,inset 0 0 0 1px #cbd9ff15;overflow:hidden;border-radius:var(--radius);transition:width calc(.38s * var(--s)) var(--curve),height calc(.39s * var(--s)) var(--curve),border-radius .28s,background-color .2s;--curve:cubic-bezier(.21,.98,.28,1.035);z-index:2}
+#island{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:radial-gradient(ellipse at 15% 0%,#a2bddd15,transparent 58%),rgba(9,11,15,var(--glass));color:#f6f7fa;isolation:isolate;backdrop-filter:blur(30px) saturate(135%);box-shadow:0 24px 65px #03081650,0 6px 12px #080b1328,inset 0 1px 1px #ffffff38,inset 0 0 0 1px #cbd9ff15;overflow:hidden;border-radius:var(--radius);transition:width var(--morph) var(--curve),height var(--morph) var(--curve),border-radius var(--morph) var(--curve),background-color .3s ease;--morph:calc(.48s * var(--s));--curve:cubic-bezier(.25,.55,.24,1);z-index:2}
 #island.closed{border-radius:28px}#mini{padding:6px 14px;gap:13px;font-weight:600;white-space:nowrap;position:absolute;left:50%;transform:translateX(-50%);height:40px;font-size:13px}
 #mini .art{width:27px;height:27px;border-radius:8px}#mini .track{max-width:145px;text-overflow:ellipsis;overflow:hidden}
 .row,nav,.line,.group,.transport,#mini{display:flex;align-items:center}.row,.line,nav{justify-content:space-between}.group,.row{gap:12px}
@@ -18,7 +18,9 @@ nav{gap:3px;margin:0 0 12px}nav button,.icon{background:transparent;color:var(--
 nav button.active,.active{color:var(--a);background:color-mix(in srgb,var(--a) 13%,transparent)}
 nav button:hover,.icon:hover{color:inherit}nav i{height:17px;width:1px;background:#99adc335}
 #view{max-height:calc(100dvh - 149px);overflow:auto;scrollbar-width:thin;scrollbar-color:#95a5b84a transparent;padding:2px}
-#shell,#mini{animation:appear .24s both}#mini{animation-delay:.11s}#view>section{animation:enter .29s both}
+#shell,#mini{animation:appear calc(.32s * var(--s)) ease-out calc(.065s * var(--s)) both}
+#mini{animation-delay:calc(.12s * var(--s));transition:filter .22s}
+#view>section.arriving{animation:enter calc(.32s * var(--s)) var(--curve) both}
 @keyframes appear{from{opacity:0}to{opacity:1}}@keyframes enter{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
 [hidden]{display:none!important}
 #island{--muted:#a2abb9;--card:#b2c3dd10;--hair:#afc3df1a}
@@ -230,7 +232,14 @@ footer{gap:2px}footer button{padding:8px}footer span{padding:0 5px}
 [data-fx=glow] #hud .level i{background:linear-gradient(90deg,color-mix(in srgb,var(--signal),#8d70ff),var(--signal))}
 [data-fx=glow] #hud .level,[data-fx=glow] #hud .keycap{box-shadow:0 0 12px color-mix(in srgb,var(--signal) 45%,transparent)}
 [data-fx=glow] #hud .arrival,[data-fx=glow] #hud svg{filter:drop-shadow(0 0 5px var(--signal))}
-[data-fx=glow] #hud .arrival{animation-name:bloom}
+/* Неон плавно подсвечивает новое событие без скачка масштаба. */
+[data-fx=glow] #hud{translate:0 -3px;transition:opacity calc(.32s * var(--s)) ease,translate calc(.36s * var(--s)) var(--curve)}
+[data-fx=glow] #hud.show{translate:0 0}
+[data-fx=glow] #hud .arrival,[data-fx=glow] #hud .keycap,[data-fx=glow] #hud[data-kind] svg{animation:neonIn calc(.42s * var(--s)) var(--curve) both}
+[data-fx=glow] #hud .level i{transition:transform calc(.29s * var(--s)) cubic-bezier(.22,.65,.25,1)}
+[data-fx=glow] #hud .level{animation:neonLight calc(.72s * var(--s)) ease-out both}
+@keyframes neonIn{from{opacity:0;transform:translateY(3px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes neonLight{from{box-shadow:0 0 0 transparent}to{box-shadow:0 0 12px color-mix(in srgb,var(--signal) 45%,transparent)}}
 [data-fx=steps] #hud .level{height:12px;border-radius:2px;mask-image:repeating-linear-gradient(90deg,#000 0 4px,transparent 4px 7px)}
 [data-fx=steps] #hud .level i{transition-timing-function:steps(20)}
 [data-fx=steps] #hud .keycap{border-radius:3px;box-shadow:none}
@@ -315,7 +324,7 @@ const labels={design:'Дизайн',collapse:'Свернуть',shuffle:'В сл
 const icon=k=>'<svg viewBox="0 0 24 24" fill="'+(['prev','next','pause','play'].includes(k)?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>';
 const btn=(a,t,c='')=>'<button data-a="'+a+'" class="'+c+'">'+t+'</button>';
 const ib=(a,k=a,c='icon')=>'<button data-a="'+a+'" title="'+labels[k]+'" aria-label="'+labels[k]+'" class="'+c+'">'+icon(k)+'</button>';
-const s={page:'home',last:'home',open:true,pin:false,auto:true,session:true,playing:true,track:0,volume:64,progress:53,drawer:"",shuffle:false,repeat:true,favorites:new Set(),traffic:false,net:true,game:false,device:false,note:false,quiet:false,detail:false,theme:0,delay:1000,enter:150,speed:100,bounce:35,opacity:95,radius:32,meters:true,cpuLoad:true,gpuLoad:true,ramLoad:true,vramLoad:false,shape:0,side:1,edge:0,clockType:0,font:0,uiFont:0,twelve:false,seconds:false,tool:'timer',watchStart:0,watchSaved:0,sec:0,paused:0,skin:1,gaming:false,metrics:new Set(['fps','gpuTemp','cpuTemp']),rest:0,block:0,backdrop:1,paper:'',ink:'',photo:'',breakAt:0,due:false,month:0,brightness:68,contrast:52,speaker:38,limit:100,minutes:5,until:0,adapter:0,source:0};
+const s={page:'home',last:'home',open:true,pin:false,auto:true,session:true,playing:true,track:0,volume:64,progress:53,drawer:"",shuffle:false,repeat:true,favorites:new Set(),traffic:false,net:true,game:false,device:false,note:false,quiet:false,detail:false,theme:5,delay:1000,enter:150,speed:100,bounce:20,opacity:100,radius:32,meters:true,cpuLoad:true,gpuLoad:true,ramLoad:true,vramLoad:false,shape:0,side:1,edge:0,clockType:0,font:0,uiFont:0,twelve:false,seconds:false,tool:'timer',watchStart:0,watchSaved:0,sec:0,paused:0,skin:1,gaming:false,metrics:new Set(['fps','gpuTemp','cpuTemp']),rest:0,block:0,backdrop:1,paper:'',ink:'',photo:'',breakAt:0,due:false,month:0,brightness:68,contrast:52,speaker:38,limit:100,minutes:5,until:0,adapter:0,source:0};
 const tracks=[['GET OUT OF MY HEAD','Red Leather',198],['Тихий океан','Волна',238],['После дождя','Ближний космос',216]];
 const art=()=>'<div class="art" style="filter:hue-rotate('+s.track*83+'deg)"></div>';
 const timecode=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
@@ -347,7 +356,7 @@ const fonts=['Segoe UI','Consolas','Georgia','Arial','Bahnschrift','Trebuchet MS
 // имя палитры. Состояние медиаплеера и события Windows не сохраняются.
 const styles=[['auto','Авто'],['smooth','Плавно'],['glow','Неон'],['steps','Сегменты'],['glass','Стекло'],
  ['wave','Волна'],['spring','Пружина'],['comet','Комета'],['shutter','Затвор'],['echo','Эхо'],['prism','Призма'],['still','Без движения']];
-const defaults=['smooth','glow','glass','glass','steps','steps','smooth','glow','steps','glass','steps','glass','glow','glow','glow'];
+const defaults=['smooth','glow','glass','glass','steps','glow','smooth','glow','steps','glass','steps','glass','glow','glow','glow'];
 const kinds={layout:'Раскладка',volume:'Громкость',mute:'Мьют'};
 const storageKey='JarvisIsland.preview.motion.v1';
 const profiles=Object.create(null);
@@ -649,7 +658,7 @@ function theme(){
  island.style.backgroundSize='cover';island.style.backgroundPosition='center';
  island.style.setProperty('--radius',s.radius+'px');
  island.style.setProperty('--s',100/s.speed);
- island.style.setProperty('--curve','cubic-bezier(.2,.88,.27,'+(1+s.bounce*.002)+')');
+ island.style.setProperty('--curve','cubic-bezier(.25,.55,.24,'+(1+(s.bounce-20)*.0015)+')');
 }
 function fill(el){el.style.setProperty('--pct',(el.value-el.min)*100/(el.max-el.min)+'%')}
 // События не меняют маршрут или положение прокрутки. Повторные сообщения
@@ -661,12 +670,12 @@ function showSignal(kind,html){
  hud.dataset.kind=kind;
  island.dataset.fx=effect(kind);
  if(html)hud.innerHTML=html;
- if(html){hud.classList.remove('show');void hud.offsetWidth}
+ if(html&&island.dataset.fx!=='glow'){hud.classList.remove('show');void hud.offsetWidth}
  hud.classList.add('show');
  size();
  dismiss=setTimeout(()=>{
   hud.classList.remove('show');size();
-  cleanup=setTimeout(()=>{hud.innerHTML='';hud.dataset.kind='';island.dataset.fx=defaults[s.theme]},Math.ceil(22000/s.speed));
+  cleanup=setTimeout(()=>{hud.innerHTML='';hud.dataset.kind='';island.dataset.fx=defaults[s.theme]},Math.ceil(38000/s.speed));
  },profile().duration);
 }
 function showLayout(next){
@@ -685,7 +694,7 @@ function showAudio(volume,off){
  bar.style.transform='scaleX('+(off?0:volume/100)+')';
  hud.querySelector('strong').textContent=off?'Без звука':volume+'%';
  const speaker=hud.querySelector('svg');
- speaker.classList.remove('ripple');void speaker.offsetWidth;speaker.classList.add('ripple');
+ if(island.dataset.fx!=='glow'){speaker.classList.remove('ripple');void speaker.offsetWidth;speaker.classList.add('ripple')}
 }
 function demoVolume(delta){
  s.volume=Math.min(100,Math.max(0,lastVolume+delta));
@@ -730,7 +739,10 @@ function render(){
  const scroll=keep?view.scrollTop:0;
  const key=keep?document.activeElement?.dataset.k:null;
  view.classList.toggle('preferences',prefs);
- view.innerHTML='<section>'+content()+'</section>';updateWatch();
+ // Повторная отрисовка текущего раздела не должна заново запускать его появление.
+ const changed=view.dataset.page!==s.page;
+ view.dataset.page=s.page;
+ view.innerHTML=(changed?'<section class="arriving">':'<section>')+content()+'</section>';updateWatch();
  if(key)view.querySelector('[data-k="'+key+'"]')?.focus({preventScroll:true});
  view.scrollTop=scroll;
  }else{
