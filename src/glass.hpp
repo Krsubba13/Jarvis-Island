@@ -110,6 +110,11 @@ struct Canvas {
             MARGINS margins{-1,-1,-1,-1};DwmExtendFrameIntoClientArea(hwnd,&margins);
             DwmSetWindowAttribute(hwnd,DWMWA_SYSTEMBACKDROP_TYPE,&effect,sizeof(effect));backdrop=effect;
         }
+        if(theme==6){
+            base=0;ink=0xf5f7fc;muted=0xa7afc0;
+            box(0,0,w,h,radius,base,opacity);
+            box(.6f,.6f,w-1.2f,h-1.2f,radius,ink,.1f,true);return;
+        }
         if(compact){
             light=false;ink=0xf8f9fa;muted=0xb6bec8;
             box(0,0,w,h,radius,0x050608,.98f);

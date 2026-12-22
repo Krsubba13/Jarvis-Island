@@ -60,11 +60,11 @@ inline void arrange(){
     auto r=monitors[monitorIndex%monitors.size()];
     float t=float(std::clamp(spring.x,0.,1.));
     float factor=dpi/96;
-    int width=int((activity.total+(472-activity.total)*t)*factor+.5f),height=int((34+288*t)*factor+.5f);
+    int width=int((capsule.x+(422-capsule.x)*t)*factor+.5f),height=int((40+(extent.x-40)*t)*factor+.5f);
     int x=position%3==0?r.left+14:position%3==1?(r.left+r.right-width)/2:r.right-width-14;
     int y=position<3?r.top+12:r.bottom-height-12;
     if(position>=6){
-        width=int((16+456*t)*factor+.5f);height=int((76+246*t)*factor+.5f);
+        width=int((16+406*t)*factor+.5f);height=int((76+(extent.x-76)*t)*factor+.5f);
         x=position==6?r.left:r.right-width;
         y=std::clamp<int>(r.top+MulDiv(r.bottom-r.top,dockHeight,1000)-height/2,r.top,r.bottom-height);
     }
@@ -113,7 +113,7 @@ inline int tick(){
         auto r=monitors[monitorIndex%monitors.size()];
         HMONITOR display=MonitorFromRect(&r,2);UINT dx=96,dy=96;
         GetDpiForMonitor(display,MDT_EFFECTIVE_DPI,&dx,&dy);
-        dpi=std::min({dx*scale/100.f,(r.right-r.left-30)*96.f/602,(r.bottom-r.top-30)*96.f/322});
+        dpi=std::min({dx*scale/100.f,(r.right-r.left-30)*96.f/602,(r.bottom-r.top-30)*96.f/630});
         MONITORINFOEXW info{};info.cbSize=sizeof(info);GetMonitorInfoW(display,&info);
         DEVMODEW dm{};dm.dmSize=sizeof(dm);
         if(EnumDisplaySettingsW(info.szDevice,ENUM_CURRENT_SETTINGS,&dm))refreshRate=std::clamp(int(dm.dmDisplayFrequency),60,360);
@@ -133,6 +133,9 @@ inline int tick(){
     auto oldX=spring.x;auto oldFade=fade.x;
     bool moving=spring.step(open,dt,speed/100.,bounce/100.);
     moving|=activity.update(dt);
+    moving|=feedback.update(ms,dt);
+    moving|=capsule.step(ms<feedback.until?242:activity.total,dt,1.1,.12);
+    moving|=extent.step(pageHeight(),dt,speed/100.,.1);
     if(data.media.playing&&data.media.updated&&ms>data.media.updated){
         data.media.position+=(ms-data.media.updated)*data.media.rate/1000.;
         data.media.updated=ms;
@@ -269,7 +272,7 @@ int run(HINSTANCE instance,Str arguments){
     tray.uCallbackMessage=WM_APP+1;tray.hIcon=wc.hIcon;wcscpy_s(tray.szTip,L"Jarvis Island");Shell_NotifyIconW(NIM_ADD,&tray);
     for(int i=0;i<3;i++)if(!RegisterHotKey(panel.hwnd,i+2,MOD_CONTROL|MOD_ALT|MOD_SHIFT|MOD_NOREPEAT,L"PSU"[i]))log("hotkey unavailable");
     std::jthread display([](std::stop_token stop){bridge.run(stop);});
-    std::jthread network(networkLoop),monitor(monitorLoop),media(mediaLoop),audio(loopback),notices(noticeLoop);
+    std::jthread audioEvents(endpointLoop),network(networkLoop),monitor(monitorLoop),media(mediaLoop),audio(loopback),notices(noticeLoop);
     auto timer=CreateWaitableTimerExW(nullptr,nullptr,CREATE_WAITABLE_TIMER_HIGH_RESOLUTION,TIMER_ALL_ACCESS);
     bool running=true;
     while(running){

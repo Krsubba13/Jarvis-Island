@@ -18,13 +18,14 @@ inline void refresh(){
         return int(local&&!profile.empty()?cfg.get(key,value,max,profile):value);
     };
     english=get(L"en",0,1); position=get(L"position",1,7,true);dockHeight=get(L"dockHeight",500,1000);monitorIndex=get(L"screen",0,32);
-    theme=get(L"skin",5,5,true);
+    theme=get(L"skin",6,16,true);
+    for(int i=0;i<3;i++)motion[i]=get(motionKey(i,theme),0,11);
     networkEnabled=get(L"network",1,1);networkPeriod=std::max(250,get(L"netPeriod",1000,5000));
     networkThreshold=std::max(1,get(L"threshold",128,10000));netBytes=get(L"bytes",0,1);
     adapter=unsigned(cfg.get(L"adapter",0,UINT_MAX));
     musicBlock=get(L"musicBlock",1,1);gameBlock=get(L"gameBlock",1,1);timerBlock=get(L"timerBlock",1,1);
-    networkBlock=get(L"netBlock",1,1);priority=get(L"priority",0,2);bounce=get(L"bounce",50,100);opacity=std::max(40,get(L"opacity",86,100,true));
-    shine=get(L"shine",85,100);rounding=std::max(10,get(L"radius",30,44));blur=get(L"blur",1,1);
+    networkBlock=get(L"netBlock",1,1);priority=get(L"priority",0,2);bounce=get(L"bounce",20,100);opacity=std::max(40,get(L"opacity",100,100,true));
+    shine=get(L"shine",85,100);rounding=std::max(10,get(L"radius",32,44));blur=get(L"blur",0,1);
     speed=std::max(25,get(L"speed",100,200));delayIn=get(L"open",130,2000);delayOut=get(L"close",360,3000);
     saturation=get(L"saturation",95,100);scale=std::max(65,get(L"scale",100,150,true));
     mode=get(L"visual",1,4);mediaEnabled=get(L"media",1,1,true);autoMusic=get(L"follow",0,1);
@@ -42,7 +43,7 @@ inline void refresh(){
         UnregisterHotKey(panel.hwnd,1);
         if(!RegisterHotKey(panel.hwnd,1,MOD_CONTROL|MOD_ALT|MOD_SHIFT|MOD_NOREPEAT,L"IJO"[hotkey]))log("hotkey unavailable");
     }
-    tint=theme==4?unsigned(get(L"tint",0x34b6bd,0xffffff)):theme==2?0xa476ff:theme==5?0x8ac9e6:theme==1?0x5788b0:systemTint;
+    tint=theme==4?unsigned(get(L"tint",0x34b6bd,0xffffff)):theme==2?0xa476ff:theme==5?0x8ac9e6:theme==1?0x5788b0:theme==6?0x4fe8ff:systemTint;
     if((!mediaEnabled&&page==0)||(!monitoring&&page==2)||(!games&&page==3))selectPage(1);
     if(prefs.hwnd)InvalidateRect(prefs.hwnd,nullptr,FALSE);
     ++generation;
@@ -111,7 +112,7 @@ inline void drawSettings(){
         c.text(number(value)+unit,606,y,105,51,14,c.accent,1,true);
         c.button(L"+",716,y+7,38,37,[=]{change(key,std::min(high,value+step),local);});y+=57;
     };
-    Str themes[]={L"Liquid Glass Light",L"Liquid Glass Dark",L"Jarvis Violet",L"Windows",tr(L"Своя тема",L"Custom"),L"Graphite Dark"};
+    Str themes[]={L"Liquid Glass Light",L"Liquid Glass Dark",L"Jarvis Violet",L"Windows",tr(L"Своя тема",L"Custom"),L"Graphite Dark",L"OLED Black",L"Glass",L"Pine",L"Bordeaux",L"Amber",L"Ice",L"Ruby",L"Mint",L"Indigo",L"Rose",L"Plum"};
     Str places[]={tr(L"Слева вверху",L"Top left"),tr(L"По центру вверху",L"Top center"),tr(L"Справа вверху",L"Top right"),
         tr(L"Слева внизу",L"Bottom left"),tr(L"По центру внизу",L"Bottom center"),tr(L"Справа внизу",L"Bottom right"),
         tr(L"Левая грань",L"Left edge"),tr(L"Правая грань",L"Right edge")};
@@ -127,7 +128,7 @@ inline void drawSettings(){
         });
         row(L"Jarvis Island",tr(L"Завершить",L"Quit"),[]{PostMessageW(panel.hwnd,WM_CLOSE,0,0);});break;
     case 1:
-        cycle(tr(L"Тема",L"Theme"),L"skin",theme,5,themes[theme],true);
+        cycle(tr(L"Тема",L"Theme"),L"skin",theme,16,themes[theme],true);
         range(tr(L"Непрозрачность",L"Opacity"),L"opacity",opacity,40,100,5,L"%",true);
         toggle(tr(L"Размытие DWM",L"DWM blur"),L"blur",blur);
         range(tr(L"Блики",L"Highlights"),L"shine",shine,0,100,5,L"%");
@@ -221,7 +222,7 @@ inline void drawSettings(){
         };
         local(tr(L"Автоматически",L"Automatic"),L"auto",1,1);
         local(tr(L"Позиция",L"Position"),L"position",position,7,places);
-        local(tr(L"Тема",L"Theme"),L"skin",theme,5,themes);
+        local(tr(L"Тема",L"Theme"),L"skin",theme,16,themes);
         c.button(tr(L"Тишина",L"Quiet"),272,y,239,42,[app]{cfg.set(L"quiet",!cfg.get(L"quiet",1,1,app),app);refresh();},cfg.get(L"quiet",1,1,app)!=0);
         c.button(tr(L"Музыка",L"Music"),524,y,242,42,[app]{cfg.set(L"media",!cfg.get(L"media",1,1,app),app);refresh();},cfg.get(L"media",1,1,app)!=0);break;}
     case 10:{

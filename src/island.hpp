@@ -53,6 +53,7 @@ inline void drawAudio(Canvas& c,float x,float y,float width,float height,int cou
     }
 }
 #include "routines.hpp"
+#include "signals.hpp"
 #include "activity.hpp"
 inline void drawPlayer(Canvas& c){
     auto& m=data.media;
@@ -137,7 +138,7 @@ inline void drawNotices(Canvas& c){
 }
 inline int tooltip=-1;
 inline ULONGLONG tooltipSince{};
-inline float shapeRadius(float progress){return 17+(rounding-17)*progress;}
+inline float shapeRadius(float progress){return 20+(rounding-20)*progress;}
 inline void toolView(Canvas& c){
     Str names[]={tr(L"Итоги дня",L"Daily summary"),tr(L"Календарь",L"Calendar"),tr(L"Устройства",L"Devices"),
         tr(L"Сеть",L"Network"),tr(L"Оформление",L"Appearance"),tr(L"Снимок области",L"Screen snip")};
@@ -168,7 +169,7 @@ inline void drawPanel(){
     if(t<.36f){
         c.alpha=1-t/.36f;
         c.target->SetTransform(Matrix3x2F::Translation((c.w-activity.total)/2,(c.h-34)/2));
-        if(position<6)compactView(c);
+        if(position<6){c.alpha*=1-float(feedback.visibility.x);compactView(c);}
         c.target->SetTransform(Matrix3x2F::Identity());
         if(position>=6)c.box(c.w/2-2,c.h/2-18,4,36,2,data.media.playing?c.accent:c.ink);
     }else{
@@ -245,6 +246,6 @@ inline void drawPanel(){
             c.box(x,51,130,29,12,c.ink,.98f);c.text(labels[tooltip],x,51,130,29,12,c.base,1,true);
         }
     }
-    c.end();
+    feedback.draw(c);c.end();
 }
 }
