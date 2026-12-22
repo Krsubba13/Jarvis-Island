@@ -34,6 +34,7 @@ int main(int argc,char** argv){
     winrt::init_apartment(winrt::apartment_type::single_threaded);
     home=fs::current_path()/L"captures";fs::create_directories(home);cfg.file=home/L"probe.ini";createProfile(cfg.file);
     bool listen=argc>1&&std::string_view(argv[1])=="--media";
+    cfg.set(L"minutes",25);cfg.set(L"timerSeconds",0);cfg.set(L"network",1);
     cfg.set(L"media",listen?1:0);cfg.set(L"stats",0);cfg.set(L"skin",6);cfg.set(L"netBlock",0);
     cfg.set(L"position",1);cfg.set(L"screen",0);cfg.set(L"follow",0);
     displays();
@@ -85,8 +86,38 @@ int main(int argc,char** argv){
             if(!panel.target||panel.hits.size()<13)return 9;
             capture(panel.hwnd,L"settings"+number(i));
         }
+        // Доставляем обычные сообщения нашему окну. Глобальный курсор,
+        // громкость и активное приложение пользователя не меняются.
+        auto click=[](int x,int y){
+            auto point=MAKELPARAM(int(x*dpi/96),int(y*dpi/96));
+            SendMessageW(panel.hwnd,WM_LBUTTONDOWN,MK_LBUTTON,point);
+            SendMessageW(panel.hwnd,WM_LBUTTONUP,0,point);pump(80);
+        };
+        jumpTo(1);InvalidateRect(panel.hwnd,nullptr,FALSE);pump(100);
+        click(308,170);if(options.size()!=17)return 17;
+        click(172,140);if(!options.empty()||theme!=3)return 18;
+        change(L"skin",6);
+        SendMessageW(panel.hwnd,WM_MOUSEWHEEL,MAKEWPARAM(0,-120),0);pump(70);
+        if(scroll<80||abs(panel.w-422)>2)return 19;
+        jumpTo(3);InvalidateRect(panel.hwnd,nullptr,FALSE);pump(110);
+        click(206,211);if(feedback.preview!=6)return 20;
         feedback.show(1,65,false);pump(300);capture(panel.hwnd,L"volume");
         if(!IsWindow(panel.hwnd))return 16;
+        pump(1550);click(350,82);pump(480);
+        if(page!=2||abs(panel.h-306)>2)return 21;
+        selectPage(1);pump(550);click(178,276);
+        if(minutes!=10)return 22;
+        click(291,195);if(minutes!=11)return 23;
+        click(291,234);if(timerSeconds!=1)return 24;
+        change(L"minutes",25);change(L"timerSeconds",0);
+        selectPage(3);pump(550);int mask=gameMask;
+        click(42,345);if(gameMask!=(mask^1))return 25;
+        click(42,345);if(gameMask!=mask)return 26;
+        change(L"network",0);selectPage(5);pump(550);
+        if(panel.hits.size()<10)return 27;
+        change(L"network",1);
+        pinned=false;pump(700);feedback.show(0,100,false,L"EN");pump(370);
+        capture(panel.hwnd,L"layout");
     }
     monitor.request_stop();network.request_stop();media.request_stop();audio.request_stop();
     panel.reset();DestroyWindow(panel.hwnd);

@@ -32,8 +32,8 @@ inline void refresh(){
     monitoring=get(L"monitor",1,1);games=get(L"gaming",1,1);stats=get(L"stats",1,1);
     interval=std::max(1,get(L"interval",2,10,true));metrics=get(L"metrics",0,2,true);
     autoFold=get(L"foldTimer",1,1);summaryEnabled=get(L"summary",0,1);
-    quietUntil=cfg.get(L"quietUntil");pausedSeconds=cfg.get(L"pausedSeconds",0,10800);
-    timerSpan=cfg.get(L"timerSpan",get(L"minutes",5,180)*60,10800);
+    quietUntil=cfg.get(L"quietUntil");pausedSeconds=cfg.get(L"pausedSeconds",0,10859);
+    timerSpan=cfg.get(L"timerSpan",get(L"minutes",25,180)*60,10859);
     dnd=get(L"dnd",0,1);quietGame=get(L"quiet",1,1,true);timeout=std::max(1,get(L"timeout",5,30));
     clock12=get(L"12h",0,1);daily=get(L"daily",0,1);minutes=get(L"minutes",25,180);timerSeconds=get(L"timerSeconds",0,59);
     alarmMinute=get(L"minute",480,1439);sound=get(L"sound",0,2);deadline=cfg.get(L"deadline");alarm=cfg.get(L"alarm");
@@ -91,21 +91,47 @@ inline void drawSection(Canvas& c,int group){
     float y=109;
     auto row=[&](Str name,Str value,Action action={},bool on=false){
         c.line(292,y+53,741,y+53,c.ink,1,.08f);c.text(name,289,y,270,51,17,c.ink);
-        if(action)c.button(value,565,y+7,189,37,action,on);
+        if(action){
+            c.hit(565,y+5,189,41,action);
+            float hover=c.animate(565,y,inside(c.hits.back().rect,c.mx,c.my));
+            c.box(565,y+5,189,41,14,c.ink,.07f+hover*.08f);
+            c.text(value,576,y+4,159,42,16,c.ink,1,!on);
+            if(on)c.text(L"⌄",722,y+1,28,40,17,c.muted,1,true);
+        }
         else c.text(value,555,y,200,51,14,c.accent,1,true);
         y+=57;
     };
     auto toggle=[&](Str name,Str key,bool value,bool local=false){
-        row(name,value?tr(L"Вкл.",L"On"):tr(L"Выкл.",L"Off"),[=]{change(key,!value,local);},value);
+        c.line(292,y+53,741,y+53,c.ink,1,.08f);
+        c.text(name,289,y,388,51,17,c.ink);
+        c.box(696,y+10,55,31,16,value?c.accent:c.muted,value?1.f:.35f);
+        c.box(value?724.f:700.f,y+14,23,23,12,value?c.base:0xffffff);
+        c.hit(286,y,470,51,[=]{change(key,!value,local);});
+        y+=57;
     };
     auto cycle=[&](Str name,Str key,int value,int max,Str title,bool local=false){
         row(name,title,[=]{change(key,(value+1)%(max+1),local);},true);
     };
+    // Подписи копируем в действие, поскольку локальные массивы живут
+    // только до конца отрисовки. Выбор сохраняется при отпускании кнопки.
+    auto choices=[&](Str name,Str key,int value,const auto& list,bool local=false,Str caption=L""){
+        std::vector<Str> entries(std::begin(list),std::end(list));
+        row(name,caption.empty()?entries[value]:caption,[=]{
+            picker(entries,value,[=](int index){change(key,index,local);});
+        },true);
+    };
     auto range=[&](Str name,Str key,int value,int low,int high,int step,Str unit,bool local=false){
-        c.line(292,y+53,741,y+53,c.ink,1,.08f);c.text(name,289,y,259,51,17,c.ink);
-        c.button(L"−",566,y+7,38,37,[=]{change(key,std::max(low,value-step),local);});
-        c.text(number(value)+unit,606,y,105,51,14,c.accent,1,true);
-        c.button(L"+",716,y+7,38,37,[=]{change(key,std::min(high,value+step),local);});y+=57;
+        c.line(292,y+53,741,y+53,c.ink,1,.08f);c.text(name,289,y,194,51,17,c.ink);
+        float fill=115.f*(value-low)/std::max(1,high-low);
+        c.box(493,y+24,115,5,2,c.ink,.19f);c.box(493,y+24,fill,5,2,c.ink);
+        c.box(485+fill,y+18,16,16,8,c.ink);
+        c.hit(485,y+4,131,43,[=]{
+            float f=std::clamp(((panel.mx+194)/.77f-493)/115.f,0.f,1.f);
+            change(key,std::clamp(low+int(std::round(f*(high-low)/step))*step,low,high),local);
+        });
+        c.button(L"−",619,y+7,29,37,[=]{change(key,std::max(low,value-step),local);});
+        c.text(number(value)+unit,648,y,76,51,15,c.accent,1,true);
+        c.button(L"+",725,y+7,29,37,[=]{change(key,std::min(high,value+step),local);});y+=57;
     };
     auto& themes=themeNames;
     Str places[]={tr(L"Слева вверху",L"Top left"),tr(L"По центру вверху",L"Top center"),tr(L"Справа вверху",L"Top right"),
@@ -114,16 +140,17 @@ inline void drawSection(Canvas& c,int group){
     switch(group){
     case 0:
         toggle(tr(L"Английский язык",L"English"),L"en",english);
-        row(tr(L"Автозапуск",L"Start with Windows"),startup()?tr(L"Вкл.",L"On"):tr(L"Выкл.",L"Off"),[]{startup(true);});
+        if(previewMode)row(tr(L"Автозапуск",L"Startup"),tr(L"Пробный запуск",L"Preview"));
+        else row(tr(L"Автозапуск",L"Start with Windows"),startup()?tr(L"Вкл.",L"On"):tr(L"Выкл.",L"Off"),[]{startup(true);});
         row(tr(L"Настройки",L"Preferences"),tr(L"Экспорт",L"Export"),[]{transfer(true);});
         row(L"",tr(L"Импорт",L"Import"),[]{transfer(false);});
         row(tr(L"По умолчанию",L"Defaults"),tr(L"Сбросить",L"Reset"),[]{
             CopyFileW(cfg.file.c_str(),(home/L"backup.ini").c_str(),FALSE);
-            DeleteFileW(cfg.file.c_str());createProfile(cfg.file);cfg.set(L"schema",1);noticeMode=0;refresh();
+            DeleteFileW(cfg.file.c_str());createProfile(cfg.file);cfg.set(L"schema",1);noticeMode=0;pinned=false;refresh();
         });
         row(L"Jarvis Island",tr(L"Завершить",L"Quit"),[]{PostMessageW(panel.hwnd,WM_CLOSE,0,0);});break;
     case 1:
-        cycle(tr(L"Тема",L"Theme"),L"skin",theme,16,themes[theme],true);
+        choices(tr(L"Тема",L"Theme"),L"skin",theme,themes,true);
         range(tr(L"Непрозрачность",L"Opacity"),L"opacity",opacity,40,100,5,L"%",true);
         toggle(tr(L"Размытие DWM",L"DWM blur"),L"blur",blur);
         range(tr(L"Блики",L"Highlights"),L"shine",shine,0,100,5,L"%");
@@ -135,19 +162,19 @@ inline void drawSection(Canvas& c,int group){
         }break;
     case 2:
         cycle(tr(L"Приоритет",L"Priority"),L"priority",priority,2,priority==1?tr(L"Игры",L"Games"):priority==2?tr(L"Музыка",L"Music"):tr(L"Таймер",L"Timer"));
-        cycle(tr(L"Расположение",L"Position"),L"position",position,7,places[position],true);
+        choices(tr(L"Расположение",L"Position"),L"position",position,places,true);
         cycle(tr(L"Монитор",L"Monitor"),L"screen",monitorIndex,std::max(0,int(monitors.size())-1),number(monitorIndex+1));
         range(tr(L"Масштаб",L"Scale"),L"scale",scale,65,150,5,L"%",true);
         toggle(tr(L"Скрывать на полном экране",L"Hide in fullscreen"),L"hideFull",cfg.get(L"hideFull",1));
         toggle(tr(L"Скрывать и в играх",L"Also hide in games"),L"hideGame",cfg.get(L"hideGame"));
-        row(tr(L"Закрепление",L"Pin"),pinned?L"✓":L"—",[]{pinned=!pinned;});break;
+        row(tr(L"Закреплять при запуске",L"Pin at startup"),cfg.get(L"pin")?tr(L"Да",L"Yes"):tr(L"Нет",L"No"),[]{pinned=!cfg.get(L"pin");change(L"pin",pinned);});break;
     case 3:{
         int id=motionTheme<0?theme:motionTheme;
-        row(tr(L"Для темы",L"For theme"),themeNames[id],[id]{motionTheme=(id+1)%17;});
+        row(tr(L"Для темы",L"For theme"),themeNames[id],[id]{picker({std::begin(themeNames),std::end(themeNames)},id,[](int index){motionTheme=index;});},true);
         Str names[]={tr(L"Авто",L"Auto"),tr(L"Плавно",L"Smooth"),tr(L"Неон",L"Neon"),tr(L"Стекло",L"Glass"),tr(L"Сегменты",L"Steps"),tr(L"Волна",L"Wave"),tr(L"Пружина",L"Spring"),tr(L"Комета",L"Comet"),tr(L"Затвор",L"Shutter"),tr(L"Эхо",L"Echo"),tr(L"Призма",L"Prism"),tr(L"Статика",L"Still")};
         for(int i=0;i<3;i++){
             auto key=motionKey(i,id);int n=int(cfg.get(key,0,11));
-            cycle(i==0?tr(L"Раскладка",L"Layout"):i==1?tr(L"Громкость",L"Volume"):tr(L"Мьют",L"Mute"),key,n,11,n?names[n]:names[0]+L" · "+names[defaultMotion(id)]);
+            choices(i==0?tr(L"Раскладка",L"Layout"):i==1?tr(L"Громкость",L"Volume"):tr(L"Мьют",L"Mute"),key,n,names,false,n?names[n]:names[0]+L" · "+names[defaultMotion(id)]);
             pill(c,L"▷",494,y-49,42,38,[i,id]{feedback.show(i,69,i==2,L"RU");feedback.preview=id;});
         }
         range(tr(L"Время показа",L"Event duration"),L"eventDuration",feedbackDuration,450,4000,100,L" ms");
@@ -161,7 +188,7 @@ inline void drawSection(Canvas& c,int group){
         Str modes[]={tr(L"Выкл.",L"Off"),tr(L"Спектр",L"Spectrum"),tr(L"Волна",L"Wave"),tr(L"Полосы",L"Bars"),tr(L"Компактный",L"Compact")};
         toggle(tr(L"Медиасессии",L"Media sessions"),L"media",mediaEnabled,true);
         toggle(tr(L"Переход к музыке",L"Follow playback"),L"follow",autoMusic);
-        cycle(L"WASAPI Loopback",L"visual",mode,4,modes[mode]);break;}
+        choices(L"WASAPI Loopback",L"visual",mode,modes);break;}
     case 5:
         row(tr(L"Доступ Windows",L"Windows access"),noticeMode==1?tr(L"Отключить",L"Disable"):noticeMode<0?tr(L"Нет доступа",L"Unavailable"):tr(L"Запросить",L"Request"),[]{
             if(noticeMode==1){noticeMode=0;cfg.set(L"notifications",0);clearHistory=true;}else requestAccess();
@@ -172,8 +199,8 @@ inline void drawSection(Canvas& c,int group){
         row(tr(L"Фильтр источников",L"Source filter"),tr(L"Сбросить",L"Reset"),[]{cfg.set(L"blocked",L"");});break;
     case 6:{
         const wchar_t* faces[]={L"Digital",L"Seconds",L"Tiles",L"Flip",L"Analog",L"Orbits",L"Neon",L"Invert",L"Shadow",L"Line"};
-        cycle(tr(L"Вид часов",L"Clock style"),L"face",clockFace,9,faces[clockFace]);
-        cycle(tr(L"Шрифт",L"Font"),L"font",clockFont,35,families[clockFont]);
+        choices(tr(L"Вид часов",L"Clock style"),L"face",clockFace,faces);
+        choices(tr(L"Шрифт",L"Font"),L"font",clockFont,families);
         toggle(tr(L"Свернуть при старте",L"Fold on timer start"),L"foldTimer",autoFold);
         toggle(tr(L"Таймер в капсуле",L"Compact timer"),L"timerBlock",timerBlock);
         toggle(tr(L"12-часовой формат",L"12-hour format"),L"12h",clock12);
@@ -185,7 +212,7 @@ inline void drawSection(Canvas& c,int group){
         cycle(tr(L"Системный звук",L"System sound"),L"sound",sound,2,number(sound+1));break;}
     case 7:{
         const wchar_t* kinds[]={L"Rings",L"Bold",L"Dots",L"Bars",L"Line",L"Glow",L"Fill",L"Pulse",L"Tiles"};
-        cycle(tr(L"Индикаторы",L"Indicators"),L"indicator",indicator,8,kinds[indicator]);
+        choices(tr(L"Индикаторы",L"Indicators"),L"indicator",indicator,kinds);
         for(int i=0;i<4;i++){
             int bit=1<<i;
             row(std::array{L"CPU",L"GPU",L"RAM",L"VRAM"}[i],loadMask&bit?tr(L"Вкл.",L"On"):tr(L"Выкл.",L"Off"),[bit]{change(L"loads",loadMask^bit);},loadMask&bit);
@@ -229,9 +256,9 @@ inline void drawSection(Canvas& c,int group){
             numberField(L"scale",tr(L"Масштаб, %",L"Scale, %"),100,65,150,5);
             break;
         }
-        auto local=[&](Str label,Str key,int def,int max,Str* choices=nullptr){
+        auto local=[&](Str label,Str key,int def,int max,Str* variants=nullptr){
             int v=int(cfg.get(key,def,max,app));
-            row(label,choices?choices[v]:number(v),[=]{cfg.set(key,(v+1)%(max+1),app);refresh();});
+            row(label,variants?variants[v]:number(v),[=]{cfg.set(key,(v+1)%(max+1),app);refresh();});
         };
         local(tr(L"Автоматически",L"Automatic"),L"auto",1,1);
         local(tr(L"Позиция",L"Position"),L"position",position,7,places);

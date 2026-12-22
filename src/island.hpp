@@ -5,7 +5,7 @@ namespace island::v1 {
 inline Config cfg;
 inline Canvas panel;
 inline Snapshot data;
-inline bool english{},pinned{},hidden{},pass{},expanded{},lite{},gameView{},dnd{},quietGame{},clock12{},daily{},autoMusic{},blur{},ringing{};
+inline bool previewMode{},english{},pinned{},hidden{},pass{},expanded{},lite{},gameView{},dnd{},quietGame{},clock12{},daily{},autoMusic{},blur{},ringing{};
 inline int dockHeight=500;
 inline int page{},section=1,position{},monitorIndex{},theme{},opacity{},shine{},rounding{},speed{},delayIn{},delayOut{},mode{},minutes{},alarmMinute{},sound{},timeout{},scale{},hotkey{},metrics{},noticeIndex{},monthOffset{},saturation{};
 inline unsigned tint{},systemTint{};
@@ -22,12 +22,19 @@ inline Str decimal(double value){
 }
 inline Str fps(double value){return value>0?decimal(value):L"—";}
 inline int previousPage=5;
+inline std::vector<Str> options;
+inline int firstOption{},currentOption{};
+inline std::function<void(int)> chooseOption;
+inline void picker(std::vector<Str> entries,int current,std::function<void(int)> select){
+    options=std::move(entries);currentOption=current;chooseOption=select;
+    firstOption=std::max(0,std::min(int(options.size())-9,current-3));
+}
 inline float scroll{},scrollLimit{};
 inline void selectPage(int index){
     if(index==0)index=5;
     if(page==index)return;
     if(index==11)previousPage=page;
-    page=index;fade={};scroll=0;++generation;
+    options.clear();page=index;fade={};scroll=0;++generation;
 }
 inline void settings();
 inline void refresh();
@@ -159,7 +166,7 @@ inline void drawPanel(){
     c.radius=std::min(c.w/2,shapeRadius(t));c.lite=lite;c.glow=shine/100.f;
     auto color=data.media.art&&page==5?data.media.art->color:tint;
     c.glass(theme,blend(0x89939b,color,saturation/100.f),opacity/100.f,blur,t<.12f);
-    if(textColor)c.ink=swatches[textColor];
+    if(textColor&&page!=11&&page!=12)c.ink=swatches[textColor];
     if(t<.36f){
         c.alpha=1-t/.36f;
         c.target->SetTransform(Matrix3x2F::Translation((c.w-activity.total)/2,(c.h-34)/2));
@@ -262,6 +269,10 @@ inline void drawPanel(){
             x=std::clamp(tooltip*43.f-26,12.f,330.f);
             c.box(x,51,130,29,12,c.ink,.98f);c.text(labels[tooltip],x,51,130,29,12,c.base,1,true);
         }
+    }
+    if(feedback.visibility.x>.25&&c.h>80){
+        c.box(14,12,322,37,18,c.base,.97f);
+        c.hit(14,12,322,37,[]{});
     }
     feedback.draw(c);c.end();
 }

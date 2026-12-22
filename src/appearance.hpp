@@ -54,6 +54,17 @@ inline void drawSettings(Canvas& c){
     float height=0;for(int id:sectionOrder)height+=sectionSize(id);
     scrollLimit=height-470;scroll=std::clamp(scroll,0.f,scrollLimit);
     if(c.h<126)return;
+    if(!options.empty()){
+        c.hit(0,55,422,550,[]{options.clear();});
+        c.box(16,108,390,461,18,c.ink,.065f);
+        for(int i=firstOption;i<std::min(int(options.size()),firstOption+9);i++){
+            pill(c,options[i],32,121+(i-firstOption)*44.f,358,38,[i]{chooseOption(i);options.clear();},currentOption==i);
+        }
+        pill(c,L"↑",34,522,80,33,[]{firstOption=std::max(0,firstOption-9);});
+        pill(c,tr(L"Закрыть",L"Close"),126,522,170,33,[]{options.clear();});
+        pill(c,L"↓",308,522,80,33,[]{firstOption=std::min(std::max(0,int(options.size())-9),firstOption+9);});
+        return;
+    }
     c.target->PushAxisAlignedClip(RectF(0,106,422,c.h-12),D2D1_ANTIALIAS_MODE_ALIASED);
     float y=106-scroll;
     for(int id:sectionOrder){

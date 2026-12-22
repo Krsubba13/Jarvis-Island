@@ -82,7 +82,7 @@ struct Feedback{
         if(preview>=0){fx=int(cfg.get(motionKey(kind,preview),0,11));if(!fx)fx=defaultMotion(preview);}
         float a=lite||fx==11?float(GetTickCount64()<until):float(visibility.x);
         float phase=float(GetTickCount64()-start)*.009f;
-        float x=(c.w-226)/2,y=(c.h>80?15.f:5.f)+(1-a)*5;
+        float x=c.h>80?62.f:(c.w-226)/2,y=(c.h>80?15.f:5.f)+(1-a)*5;
         unsigned col=mute?0xff6484:c.accent;
         auto saved=c.alpha;c.alpha=a;
         c.box(x,y,226,30,15,c.light?0xe2e7ef:0x10141b);

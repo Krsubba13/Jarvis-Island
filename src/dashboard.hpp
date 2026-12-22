@@ -100,6 +100,17 @@ inline void homeView(Canvas& c){
         pill(c,tr(L"Включить плеер",L"Enable player"),105,199,212,40,[]{change(L"media",1,true);});return;
     }
     auto& m=data.media;
+    if(!m.connected){
+        c.text(tr(L"Нет медиасессии",L"No media session"),32,160,358,35,18,c.ink,1,true);
+        c.text(tr(L"Быстрый таймер",L"Quick timer"),32,198,358,23,13,c.muted,1,true);
+        for(int i=0;i<4;i++){
+            int n=std::array{5,10,15,30}[i];
+            pill(c,number(n)+tr(L" мин",L" min"),38+i*88.f,233,81,36,[n]{
+                clockTool=0;selectPage(1);if(!deadline&&!pausedSeconds)startCountdown(60*n);
+            });
+        }
+        return;
+    }
     if(m.art)c.flare(67,190,103,63,m.art->color,.19f);
     auto alpha=c.alpha;
     if(m.playing)c.alpha*=.25f+.75f*float(activity.trackFade.x);

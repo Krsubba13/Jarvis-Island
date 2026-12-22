@@ -179,7 +179,8 @@ LRESULT CALLBACK procedure(HWND w,UINT msg,WPARAM key,LPARAM param){
     switch(msg){
     case WM_MOUSEWHEEL:
         if(page==11){
-            scroll=std::clamp(scroll-GET_WHEEL_DELTA_WPARAM(key)*.82f,0.f,scrollLimit);
+            if(!options.empty())firstOption=std::clamp(firstOption+(GET_WHEEL_DELTA_WPARAM(key)>0?-2:2),0,std::max(0,int(options.size())-9));
+            else scroll=std::clamp(scroll-GET_WHEEL_DELTA_WPARAM(key)*.82f,0.f,scrollLimit);
             InvalidateRect(w,nullptr,FALSE);return 0;
         }
         if(main && (page==0||page==5) && spring.x>.9 && mediaEnabled){
@@ -230,7 +231,7 @@ LRESULT CALLBACK procedure(HWND w,UINT msg,WPARAM key,LPARAM param){
         InvalidateRect(w,nullptr,FALSE);return 0;}
     case WM_RBUTTONUP:if(main)settings();return 0;
     case WM_HOTKEY:
-        if(key==1)hidden=!hidden;
+        if(key==1){hidden=!hidden;++generation;}
         if(key==2)setPass(!pass);
         if(key==3)settings();
         if(key==4)pinned=!pinned;
@@ -254,7 +255,9 @@ int run(HINSTANCE instance,Str arguments){
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     winrt::init_apartment(winrt::apartment_type::single_threaded);
     PWSTR local=nullptr;winrt::check_hresult(SHGetKnownFolderPath(FOLDERID_LocalAppData,0,nullptr,&local));
-    home=fs::path(local)/L"JarvisIsland";CoTaskMemFree(local);
+    wchar_t module[MAX_PATH]{};GetModuleFileNameW(nullptr,module,MAX_PATH);
+    previewMode=fs::path(module).filename()==L"JarvisIsland_Preview.exe";
+    home=fs::path(local)/(previewMode?L"JarvisIslandPreview":L"JarvisIsland");CoTaskMemFree(local);
     fs::create_directories(home);cfg.file=home/L"settings.ini";createProfile(cfg.file);cfg.set(L"schema",1);
     if(cfg.read(L"games").empty())cfg.set(L"games",L"FortniteClient-Win64-Shipping.exe;cs2.exe;dota2.exe;GTA5.exe;RocketLeague.exe;MetroExodus.exe");
     if(cfg.read(L"games")==L"FortniteClient-Win64-Shipping.exe;cs2.exe;dota2.exe;GTA5.exe;RocketLeague.exe")
@@ -268,7 +271,7 @@ int run(HINSTANCE instance,Str arguments){
     if(!RegisterClassW(&wc))return 2;
     panel.hwnd=CreateWindowExW(WS_EX_TOPMOST|WS_EX_NOACTIVATE|WS_EX_TOOLWINDOW,wc.lpszClassName,L"Jarvis Island",WS_POPUP,0,0,232,44,nullptr,nullptr,instance,nullptr);
     if(!panel.hwnd)return 3;
-    refresh();pinned=arguments==L"--home"||arguments==L"--player";
+    refresh();pinned=previewMode||cfg.get(L"pin")||arguments==L"--home"||arguments==L"--player";
     selectPage(arguments==L"--player"&&mediaEnabled?0:5);arrange();ShowWindow(panel.hwnd,SW_SHOWNOACTIVATE);
     tray.cbSize=sizeof(tray);tray.hWnd=panel.hwnd;tray.uID=1;tray.uFlags=NIF_ICON|NIF_MESSAGE|NIF_TIP;
     tray.uCallbackMessage=WM_APP+1;tray.hIcon=wc.hIcon;wcscpy_s(tray.szTip,L"Jarvis Island");Shell_NotifyIconW(NIM_ADD,&tray);
