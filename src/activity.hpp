@@ -45,7 +45,11 @@ struct Activity {
         order={Alarm,Timer,Music,NetworkRate,Game,Toast};
         if(priority==1||(gameView&&priority==0))order={Alarm,Game,Timer,Music,NetworkRate,Toast};
         if(priority==2)order={Alarm,Music,NetworkRate,Timer,Toast,Game};
-        float available=454;total=clock12?104.f:82.f;bool moving=false;
+        // В режиме музыки меняется длина строки названия. Под размер
+        // часов резервируем место отдельно, включая AM/PM.
+        total=float(std::max(compactWidth,clock12?104:70));
+        widths[Music]=std::max(148.f,float(musicWidth)-total);
+        float available=std::min(454.f,594.f-total);bool moving=false;
         for(int i:order){
             bool show=active[i]&&widths[i]<=available;
             if(show)available-=widths[i];
@@ -80,8 +84,8 @@ inline void compactView(Canvas& c){
             auto& m=activity.track;
             c.alpha*=std::clamp(float(activity.trackFade.x),0.f,1.f);
             c.cover(m.art,x+4,5,24);
-            c.text(m.title,x+36,0,115,34,12,c.ink,1);
-            drawAudio(c,x+156,17,25,17,visual==4?4:6);
+            c.text(m.title,x+36,0,activity.widths[Music]-77,34,12,c.ink,1);
+            drawAudio(c,x+activity.widths[Music]-36,17,25,17,visual==4?4:6);
         }else if(i==NetworkRate){
             c.text(L"↓",x+5,1,13,16,12,0x65e7c1,1);
             c.text(L"↑",x+5,16,13,16,12,0x80baff,1);
@@ -97,7 +101,7 @@ inline void compactView(Canvas& c){
     }
     c.alpha=alpha;
     if(x>8)c.line(x-4,9,x-4,25,c.ink,1,.17f);
-    c.text(formatTime(time(nullptr),clock12?L"%I:%M %p":L"%H:%M"),x,0,clock12?88.f:66.f,34,clock12?13:15,c.ink,1,true);
+    c.text(formatTime(time(nullptr),clock12?L"%I:%M %p":L"%H:%M"),x,0,float(std::max(compactWidth,clock12?104:70)-16),34,clock12?13:15,c.ink,1,true);
 }
 inline void networkGraph(Canvas& c,float x,float y,float width,float height){
     auto& history=data.network.history;double maxRate=1000;

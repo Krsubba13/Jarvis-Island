@@ -54,11 +54,12 @@ inline void arrange(){
     auto r=monitors[monitorIndex%monitors.size()];
     float t=float(std::clamp(spring.x,0.,1.));
     float factor=dpi/96;
-    int width=int((capsule.x+(422-capsule.x)*t)*factor+.5f),height=int((40+(extent.x-40)*t)*factor+.5f);
+    int width=int(islandSpan(capsule.x,containerWidth.x,spring.x,5)*factor+.5f);
+    int height=int(islandSpan(40,extent.x,spring.x,2)*factor+.5f);
     int x=position%3==0?r.left+14:position%3==1?(r.left+r.right-width)/2:r.right-width-14;
     int y=position<3?r.top+12:r.bottom-height-12;
     if(position>=6){
-        width=int((16+406*t)*factor+.5f);height=int((76+(extent.x-76)*t)*factor+.5f);
+        width=int(islandSpan(16,containerWidth.x,spring.x,2)*factor+.5f);height=int(islandSpan(76,extent.x,spring.x,3)*factor+.5f);
         x=position==6?r.left:r.right-width;
         y=std::clamp<int>(r.top+MulDiv(r.bottom-r.top,dockHeight,1000)-height/2,r.top,r.bottom-height);
     }
@@ -123,7 +124,7 @@ inline int tick(){
         if(ms-sampledDisplay>=1000||oldScale!=scale||oldMonitor!=monitorIndex){
         sampledDisplay=ms;oldScale=scale;oldMonitor=monitorIndex;
         GetDpiForMonitor(display,MDT_EFFECTIVE_DPI,&dx,&dy);
-        dpi=std::min({dx*scale/100.f,(r.right-r.left-30)*96.f/602,(r.bottom-r.top-30)*96.f/630});
+        dpi=std::min({dx*scale/100.f,(r.right-r.left-30)*96.f/602,(r.bottom-r.top-30)*96.f/650});
         MONITORINFOEXW info{};info.cbSize=sizeof(info);GetMonitorInfoW(display,&info);
         DEVMODEW dm{};dm.dmSize=sizeof(dm);
         if(EnumDisplaySettingsW(info.szDevice,ENUM_CURRENT_SETTINGS,&dm))refreshRate=std::clamp(int(dm.dmDisplayFrequency),60,360);
@@ -138,11 +139,20 @@ inline int tick(){
     if(over!=hovering){hovering=over;hoverChanged=ms;if(!over){panel.mx=panel.my=-1;dirty=true;}}
     if(!over)foldUntilLeave=false;
     if(foldUntilLeave)expanded=false;
-    else if(!drag.armed&&ms-hoverChanged>=ULONGLONG(over?delayIn:delayOut))expanded=over;
+    else if(!drag.armed&&(over?hoverOpen:hoverClose)&&ms-hoverChanged>=ULONGLONG(over?delayIn:delayOut))expanded=over;
     bool open=activeScrub||volumeBar.dragging||page==11||expanded||pinned||popupUntil>seconds;
+    if(page!=11||ringing)motionTest=MotionTest::Idle;
+    if(motionTest==MotionTest::Waiting&&ms>=motionDue)motionTest=MotionTest::Closing;
+    if(motionTest==MotionTest::Closing&&spring.x==0){
+        motionTest=MotionTest::Resting;motionDue=ms+350+delayIn;
+    }
+    if(motionTest==MotionTest::Resting&&ms>=motionDue)motionTest=MotionTest::Opening;
+    if(motionTest==MotionTest::Opening&&spring.x==1)motionTest=MotionTest::Idle;
+    if(motionTest==MotionTest::Closing||motionTest==MotionTest::Resting)open=false;
     if(open&&page==7)bridge.enabled=true;
     auto oldX=spring.x;auto oldFade=fade.x;
-    bool moving=spring.step(open,dt,speed/100.,bounce/100.);
+    bool moving=spring.step(open,dt,(open?openSpeed:closeSpeed)/100.,(open?openBounce:closeBounce)/100.);
+    moving|=containerWidth.step(openWidth,dt,1.15,0);
     moving|=activity.update(dt);
     if(volumeBar.dragging&&(page!=5||!mediaEnabled||!data.media.connected||data.media.volume<0))ReleaseCapture();
     moving|=volumeBar.update(ms,dt,open&&spring.x>.94&&page==5&&mediaEnabled&&data.media.connected&&data.media.volume>=0,panel.mx,panel.my);
@@ -219,7 +229,9 @@ LRESULT CALLBACK procedure(HWND w,UINT msg,WPARAM key,LPARAM param){
     case WM_MOUSEMOVE:case WM_LBUTTONDOWN:case WM_LBUTTONUP:{
         TRACKMOUSEEVENT tracking{sizeof(TRACKMOUSEEVENT),TME_LEAVE,w,0};TrackMouseEvent(&tracking);
         float factor=96/(main?dpi:GetDpiForWindow(w)*1.f);
-        c.mx=GET_X_LPARAM(param)*factor;c.my=GET_Y_LPARAM(param)*factor;
+        if(motionTest!=MotionTest::Idle&&msg==WM_LBUTTONDOWN){motionTest=MotionTest::Idle;return 0;}
+        c.mx=contentLayout.localX(GET_X_LPARAM(param)*factor);
+        c.my=contentLayout.localY(GET_Y_LPARAM(param)*factor);
         if(main&&msg==WM_LBUTTONDOWN&&spring.x>.94){
             for(auto it=c.hits.rbegin();it!=c.hits.rend();++it){
                 if(!inside(it->rect,c.mx,c.my))continue;

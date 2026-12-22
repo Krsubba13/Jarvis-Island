@@ -29,6 +29,14 @@ inline void refresh(){
     networkBlock=get(L"netBlock",0,1);priority=get(L"priority",0,2);bounce=get(L"bounce",20,100);opacity=std::max(40,get(L"opacity",100,100,true));
     shine=get(L"shine",85,100);rounding=std::max(10,get(L"radius",32,44));blur=get(L"blur",0,1);
     speed=std::max(25,get(L"speed",100,200));delayIn=get(L"open",130,2000);delayOut=get(L"close",360,3000);
+    compactWidth=std::max(70,get(L"compactWidth",82,144));
+    musicWidth=std::max(230,get(L"musicWidth",274,420));
+    openWidth=std::max(360,get(L"openWidth",422,550));
+    // Старые профили наследуют общую скорость и пружину до первой настройки.
+    openSpeed=std::max(25,get(L"openSpeed",speed,200));
+    closeSpeed=std::max(25,get(L"closeSpeed",speed,200));
+    openBounce=get(L"openBounce",bounce,100);closeBounce=get(L"closeBounce",bounce,100);
+    hoverOpen=get(L"hoverOpen",1,1);hoverClose=get(L"hoverClose",1,1);
     saturation=get(L"saturation",95,100);scale=std::max(65,get(L"scale",100,150,true));
     mode=get(L"visual",1,4);mediaEnabled=get(L"media",1,1,true);autoMusic=get(L"follow",0,1);
     monitoring=get(L"monitor",1,1);games=get(L"gaming",1,1);stats=get(L"stats",1,1);
@@ -88,7 +96,7 @@ inline void drawSection(Canvas& c,int group){
         tr(L"Анимации",L"Motion"),tr(L"Музыка",L"Music"),tr(L"Уведомления",L"Notifications"),
         tr(L"Часы и будильники",L"Clock and alarms"),tr(L"Мониторинг системы",L"System monitor"),
         tr(L"Игровой режим",L"Game mode"),tr(L"Игровые профили",L"Game profiles"),tr(L"Устройства",L"Devices"),
-        tr(L"Горячие клавиши",L"Hotkeys"),tr(L"Производительность",L"Performance"),tr(L"Диагностика",L"Diagnostics"),tr(L"О программе",L"About"),tr(L"Сеть",L"Network"),tr(L"Значки острова",L"Island icons")};
+        tr(L"Горячие клавиши",L"Hotkeys"),tr(L"Производительность",L"Performance"),tr(L"Диагностика",L"Diagnostics"),tr(L"О программе",L"About"),tr(L"Сеть",L"Network"),tr(L"Значки острова",L"Island icons"),tr(L"Ширина острова",L"Island width"),tr(L"Открытие и закрытие",L"Opening and closing")};
     c.text(labels[group],278,66,470,40,17,c.muted,1);
     float y=109;
     auto row=[&](Str name,Str value,Action action={},bool on=false){
@@ -181,10 +189,33 @@ inline void drawSection(Canvas& c,int group){
         }
         range(tr(L"Время показа",L"Event duration"),L"eventDuration",feedbackDuration,450,4000,100,L" ms");
         row(tr(L"Эффекты темы",L"Theme effects"),tr(L"Сбросить",L"Reset"),[id]{for(int i=0;i<3;i++)cfg.set(motionKey(i,id),0);refresh();});
-        range(tr(L"Пружина",L"Spring"),L"bounce",bounce,0,100,10,L"%");
-        range(tr(L"Скорость",L"Speed"),L"speed",speed,25,200,25,L"%");
-        range(tr(L"Раскрытие",L"Open delay"),L"open",delayIn,0,2000,50,L" ms");
-        range(tr(L"Сворачивание",L"Close delay"),L"close",delayOut,0,3000,50,L" ms");break;}
+        range(tr(L"Отскок блоков",L"Widget bounce"),L"bounce",bounce,0,100,5,L"%");
+        range(tr(L"Смена блоков",L"Widget speed"),L"speed",speed,25,200,5,L"%");break;}
+    case 17:
+        range(tr(L"Часы",L"Clock"),L"compactWidth",compactWidth,70,144,2,L"");
+        range(tr(L"С музыкой",L"With music"),L"musicWidth",musicWidth,230,420,2,L"");
+        range(tr(L"Открытый остров",L"Open island"),L"openWidth",openWidth,360,550,2,L"");
+        row(tr(L"Ширина в DIP",L"Width in DIP"),tr(L"Сбросить",L"Reset"),[]{
+            cfg.set(L"compactWidth",82);cfg.set(L"musicWidth",274);change(L"openWidth",422);
+        });break;
+    case 18:
+        toggle(tr(L"Открывать при наведении",L"Open on hover"),L"hoverOpen",hoverOpen);
+        range(tr(L"Задержка открытия",L"Open delay"),L"open",delayIn,0,2000,10,L" ms");
+        range(tr(L"Скорость открытия",L"Open speed"),L"openSpeed",openSpeed,25,200,5,L"%");
+        range(tr(L"Отскок открытия",L"Open bounce"),L"openBounce",openBounce,0,100,5,L"%");
+        toggle(tr(L"Сворачивать при уходе мыши",L"Close on pointer exit"),L"hoverClose",hoverClose);
+        range(tr(L"Задержка закрытия",L"Close delay"),L"close",delayOut,0,3000,10,L" ms");
+        range(tr(L"Скорость закрытия",L"Close speed"),L"closeSpeed",closeSpeed,25,200,5,L"%");
+        range(tr(L"Отскок закрытия",L"Close bounce"),L"closeBounce",closeBounce,0,100,5,L"%");
+        pill(c,tr(L"Проверить",L"Preview"),290,y+6,218,40,[]{
+            motionTest=MotionTest::Waiting;motionDue=GetTickCount64()+delayOut;
+        },true);
+        pill(c,tr(L"Сбросить",L"Reset"),522,y+6,218,40,[]{
+            cfg.set(L"openSpeed",100);cfg.set(L"closeSpeed",100);
+            cfg.set(L"openBounce",20);cfg.set(L"closeBounce",20);
+            cfg.set(L"open",130);cfg.set(L"close",360);
+            cfg.set(L"hoverOpen",1);change(L"hoverClose",1);
+        });break;
     case 4:{
         toggle(tr(L"Музыка в капсуле",L"Compact music"),L"musicBlock",musicBlock);
         Str modes[]={tr(L"Выкл.",L"Off"),tr(L"Спектр",L"Spectrum"),tr(L"Волна",L"Wave"),tr(L"Полосы",L"Bars"),tr(L"Компактный",L"Compact")};

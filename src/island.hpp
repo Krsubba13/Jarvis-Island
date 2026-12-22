@@ -13,7 +13,15 @@ inline int dockHeight=500;
 inline int page{},section=1,position{},monitorIndex{},theme{},opacity{},shine{},rounding{},speed{},delayIn{},delayOut{},mode{},minutes{},alarmMinute{},sound{},timeout{},scale{},hotkey{},metrics{},noticeIndex{},monthOffset{},saturation{};
 inline unsigned tint{},systemTint{};
 inline time_t deadline{},alarm{},popupUntil{},watchStart{},watchSaved{};
-inline Spring spring,fade;
+inline Spring spring,fade,containerWidth{422};
+inline IslandLayout contentLayout;
+inline int compactWidth=82,musicWidth=274,openWidth=422;
+inline int openSpeed=100,closeSpeed=100,openBounce=20,closeBounce=20;
+inline bool hoverOpen=true,hoverClose=true;
+// При проверке остаёмся на текущем месте в ленте настроек.
+enum class MotionTest {Idle,Waiting,Closing,Resting,Opening};
+inline MotionTest motionTest{};
+inline ULONGLONG motionDue{};
 inline Str profile;
 inline std::vector<RECT> monitors;
 inline float dpi=96;
@@ -178,6 +186,7 @@ inline void drawPanel(){
     c.glass(theme,blend(0x89939b,color,saturation/100.f),opacity/100.f,blur,t<.12f);
     drawPhoto(c);
     if(textColor&&page!=11&&page!=12)c.ink=swatches[textColor];
+    contentLayout={};
     if(t<.36f){
         c.alpha=1-t/.36f;
         c.target->SetTransform(Matrix3x2F::Translation((c.w-activity.total)/2,(c.h-34)/2));
@@ -185,6 +194,10 @@ inline void drawPanel(){
         c.target->SetTransform(Matrix3x2F::Identity());
         if(position>=6)c.box(c.w/2-2,c.h/2-18,4,36,2,data.media.playing?c.accent:c.ink);
     }else{
+        contentLayout=IslandLayout::fit(float(containerWidth.x),c.h);
+        contentLayout.left+=(c.w-float(containerWidth.x))*.5f;
+        c.target->SetTransform(Matrix3x2F::Scale(contentLayout.zoom,contentLayout.zoom)*
+            Matrix3x2F::Translation(contentLayout.left,contentLayout.top));
         c.alpha=std::clamp((t-.36f)*1.6f,0.f,1.f);
         constexpr int pages[]={5,1,4,2,13,7,3,12,11};
         Str labels[]={tr(L"Главная",L"Home"),tr(L"Таймер",L"Timer"),tr(L"События",L"Alerts"),tr(L"Система",L"System"),tr(L"Сеть",L"Network"),tr(L"Экран",L"Display"),tr(L"Игра",L"Game"),tr(L"Дизайн",L"Design"),tr(L"Настройки",L"Settings")};
@@ -287,6 +300,6 @@ inline void drawPanel(){
         c.hit(14,12,322,37,[]{});
     }
     if(t>.97f&&(page==5||page==15))mediaFeedback(c);
-    feedback.draw(c);c.end();
+    feedback.draw(c);c.target->SetTransform(Matrix3x2F::Identity());c.end();
 }
 }

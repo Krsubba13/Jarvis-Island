@@ -24,6 +24,27 @@ struct Spring {
         return true;
     }
 };
+// Внутренние элементы не растягиваем по горизонтали. В широком окне
+// добавляем поля, в узком равномерно вписываем всю панель. Обратное
+// преобразование используется и для ввода мыши, включая захват ползунка.
+struct IslandLayout {
+    static constexpr float designWidth=422;
+    float zoom=1,left{},top{};
+    static IslandLayout fit(float width,float height){
+        float fitScale=std::min(1.f,width/designWidth);
+        return {fitScale,(width-designWidth*fitScale)/2,height*(1-fitScale)/2};
+    }
+    float localX(float x)const{return (x-left)/zoom;}
+    float localY(float y)const{return (y-top)/zoom;}
+};
+// Ограничиваем отдачу отдельно от интерполяции. У закрытой капсулы
+// запас меньше, чтобы часы и обложка не касались края при отскоке.
+inline double islandSpan(double closed,double opened,double progress,double recoil){
+    double linear=std::lerp(closed,opened,std::clamp(progress,0.,1.));
+    if(progress<0)return closed+std::max(-recoil,progress*recoil*14);
+    if(progress>1)return opened+std::min(opened*.035,(progress-1)*opened*.65);
+    return linear;
+}
 // Абсолютное время сохраняется в профиле. После пробуждения пропущенные
 // ежедневные сигналы объединяем в один и переходим к следующей местной дате.
 inline time_t nextAlarm(time_t now,int minute){

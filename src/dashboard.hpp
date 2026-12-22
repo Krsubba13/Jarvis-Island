@@ -5,9 +5,11 @@ template<class F> void region(Canvas& c,float scaleBy,float x,float y,F render,f
     float px=c.mx,py=c.my;
     c.mx=(px-x)/scaleBy;c.my=(py-y)/scaleBy;
     auto first=c.hits.size();
-    c.target->SetTransform(Matrix3x2F::Scale(scaleBy,scaleBy)*Matrix3x2F::Translation(x,y));
+    Matrix3x2F parent;
+    c.target->GetTransform(&parent);
+    c.target->SetTransform(Matrix3x2F::Scale(scaleBy,scaleBy)*Matrix3x2F::Translation(x,y)*parent);
     render();
-    c.target->SetTransform(Matrix3x2F::Identity());
+    c.target->SetTransform(parent);
     c.mx=px;c.my=py;
     for(size_t i=first;i<c.hits.size();++i){
         auto& r=c.hits[i].rect;
