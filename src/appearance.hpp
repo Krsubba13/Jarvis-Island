@@ -41,7 +41,7 @@ inline void design(Canvas& c){
 }
 inline int sectionOrder[]={1,3,2,16,6,7,4,5,15,8,9,10,0,11,12,13,14};
 inline float sectionSize(int id){
-    int counts[]={6,theme==4?7:6,7,10,4,7,10,8,8,8,7,4,2,3,3,8,7};
+    int counts[]={6,theme==4?7:6,7,10,5,7,10,8,8,8,7,4,2,3,3,8,7};
     return 40+counts[id]*44.f;
 }
 inline void jumpTo(int id){

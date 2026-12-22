@@ -66,6 +66,9 @@ inline void mediaFeedback(Canvas& c){
     if(GetTickCount64()>=resultUntil)return;
     Str label;
     switch(resultCode){
+    case -15:label=tr(L"Откройте Яндекс Музыку из настроек",L"Launch Yandex Music from settings");break;
+    case -16:label=tr(L"Недоступно в этом режиме Яндекс Музыки",L"Unavailable in this playback mode");break;
+    case 17:label=tr(L"Команда отправлена в Яндекс Музыку",L"Sent to Yandex Music");break;
     case -10:label=tr(L"Источник не поддерживает перемешивание",L"Source declined shuffle");break;
     case -11:label=tr(L"Источник не поддерживает повтор",L"Source declined repeat");break;
     case -12:label=tr(L"Не удалось сохранить избранное",L"Could not save favorites");break;

@@ -191,7 +191,14 @@ inline void drawSection(Canvas& c,int group){
         Str modes[]={tr(L"Выкл.",L"Off"),tr(L"Спектр",L"Spectrum"),tr(L"Волна",L"Wave"),tr(L"Полосы",L"Bars"),tr(L"Компактный",L"Compact")};
         toggle(tr(L"Медиасессии",L"Media sessions"),L"media",mediaEnabled,true);
         toggle(tr(L"Переход к музыке",L"Follow playback"),L"follow",autoMusic);
-        choices(L"WASAPI Loopback",L"visual",mode,modes);break;}
+        choices(L"WASAPI Loopback",L"visual",mode,modes);
+        row(L"Яндекс Музыка",data.media.yandexReady?tr(L"Подключено",L"Connected"):tr(L"Запустить",L"Launch"),[]{
+            wchar_t folder[MAX_PATH]{};
+            if(FAILED(SHGetFolderPathW(nullptr,CSIDL_LOCAL_APPDATA,nullptr,0,folder)))return;
+            auto exe=fs::path(folder)/L"Programs"/L"YandexMusic"/L"Яндекс Музыка.exe";
+            if(INT_PTR(ShellExecuteW(panel.hwnd,L"open",exe.c_str(),L"--force-renderer-accessibility",nullptr,SW_SHOWNORMAL))<=32)
+                mediaResult=-15;
+        });break;}
     case 5:
         row(tr(L"Доступ Windows",L"Windows access"),noticeMode==1?tr(L"Отключить",L"Disable"):noticeMode<0?tr(L"Нет доступа",L"Unavailable"):tr(L"Запросить",L"Request"),[]{
             if(noticeMode==1){noticeMode=0;cfg.set(L"notifications",0);clearHistory=true;}else requestAccess();

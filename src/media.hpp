@@ -3,6 +3,7 @@
 #include <numbers>
 #include <winrt/Windows.Media.h>
 #include "library.hpp"
+#include "yandex.hpp"
 namespace island::v1 {
 namespace control=winrt::Windows::Media::Control;
 using Session=control::GlobalSystemMediaTransportControlsSession;
@@ -50,6 +51,8 @@ inline std::shared_ptr<Cover> artwork(control::GlobalSystemMediaTransportControl
 // События не переносят данные в UI. Обработчик лишь пробуждает единственный
 // поток-владелец. Даже запоздалый вызов старого источника не может опубликовать трек.
 struct MediaStateManager {
+    YandexBridge yandex;
+    ULONGLONG nextAccessibility{};
     Manager manager{nullptr};
     using Status=control::GlobalSystemMediaTransportControlsSessionPlaybackStatus;
     struct Source {
@@ -137,6 +140,18 @@ struct MediaStateManager {
         }catch(...){level=-1;}
         for(auto cmd:queue){
             if(stop.stop_requested())return;
+            if(cmd.action==15||((cmd.action==10||cmd.action==11||cmd.action==12)&&cmd.key.starts_with(L"YM:"))){
+                auto source=pick();
+                mediaResult=-15;
+                if(source&&source->id==cmd.id&&last.yandex&&last.id==cmd.id&&cmd.key==L"YM:"+trackKey(last)){
+                    try{
+                        auto props=bounded(source->session.TryGetMediaPropertiesAsync());
+                        if(props&&props.Title()==last.title&&props.Artist()==last.artist)
+                            mediaResult=yandex.invoke(last,cmd.action);
+                    }catch(...){log("Yandex control unavailable");}
+                }
+                continue;
+            }
             if(cmd.action==12){
                 if(!cmd.key.empty())mediaResult=favorites.toggle(cmd.key)?12:-12;
                 continue;
@@ -178,7 +193,8 @@ struct MediaStateManager {
             m.connected=true;m.id=selected->id;m.manual=chosen==m.id;m.count=unsigned(sources.size());
             m.source=session.SourceAppUserModelId();
             Str key=m.source;CharLowerBuffW(key.data(),DWORD(key.size()));
-            if(key.find(L"yandexmusic")!=Str::npos||key.find(L"яндекс музыка")!=Str::npos)m.source=L"Яндекс Музыка";
+            m.yandex=yandexId(key);
+            if(m.yandex||key.find(L"yandexmusic")!=Str::npos||key.find(L"яндекс музыка")!=Str::npos)m.source=L"Яндекс Музыка";
             else if(key.find(L"yandex")!=Str::npos||key.starts_with(L"browser.exe"))m.source=L"Яндекс Браузер";
             else if(key.starts_with(L"msedge"))m.source=L"Microsoft Edge";
             else if(key.starts_with(L"chrome"))m.source=L"Google Chrome";
@@ -216,7 +232,16 @@ struct MediaStateManager {
             if(!same)log("media track updated");
         }
         local.snapshot(m);
-        m.liked=favorites.entries.contains(trackKey(m));
+        if(m.yandex){
+            if(last.yandex&&m.id==last.id&&trackKey(m)==trackKey(last)&&queue.empty()&&GetTickCount64()<nextAccessibility){
+                m.yandexReady=last.yandexReady;m.liked=last.liked;
+                m.canRepeat=last.canRepeat;m.repeat=last.repeat;
+                m.canShuffle=last.canShuffle;m.shuffle=last.shuffle;
+            }else try{
+                yandex.refresh(m);nextAccessibility=GetTickCount64()+6500;
+            }catch(...){log("Yandex accessibility unavailable");}
+        }
+        else m.liked=favorites.entries.contains(trackKey(m));
         if(listingSessions){
             m.favorites.assign(favorites.entries.begin(),favorites.entries.end());
             for(auto& src:sources)if(src->valid)try{

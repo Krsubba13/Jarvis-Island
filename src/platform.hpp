@@ -80,6 +80,7 @@ inline void createProfile(fs::path file){
 }
 struct Cover { std::vector<BYTE> pixels; unsigned color=0x9878ff; };
 struct Media {
+    bool yandex{},yandexReady{};
     bool canShuffle{},shuffle{},canRepeat{},liked{};int repeat{};
     Str title,artist,source,album;
     std::vector<std::pair<uint64_t,Str>> sessions;
