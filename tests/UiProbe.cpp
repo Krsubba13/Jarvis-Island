@@ -7,20 +7,23 @@
 #include <iostream>
 using namespace island::v1;
 void capture(HWND owner,Str name){
-    RECT r{0,0,panel.viewport.right-panel.viewport.left,panel.viewport.bottom-panel.viewport.top};
+    RECT r{};GetClientRect(owner,&r);
+    auto view=panel.viewport;
     auto dc=GetDC(owner);auto cache=CreateCompatibleDC(dc);
     BITMAPINFO info{};auto& hdr=info.bmiHeader;hdr.biSize=sizeof(hdr);
     hdr.biWidth=r.right;hdr.biHeight=-r.bottom;hdr.biPlanes=1;hdr.biBitCount=32;
     void* bits{};auto bitmap=CreateDIBSection(dc,&info,DIB_RGB_COLORS,&bits,nullptr,0);
     auto old=SelectObject(cache,bitmap);
-    SetViewportOrgEx(cache,-panel.viewport.left,-panel.viewport.top,nullptr);
     if(!PrintWindow(owner,cache,PW_RENDERFULLCONTENT))throw std::runtime_error("capture");
     GdiFlush();
     BITMAPFILEHEADER file{};file.bfType=0x4d42;file.bfOffBits=sizeof(file)+sizeof(hdr);
-    file.bfSize=file.bfOffBits+r.right*r.bottom*4;
+    hdr.biWidth=view.right-view.left;hdr.biHeight=view.top-view.bottom;
+    file.bfSize=file.bfOffBits+hdr.biWidth*(-hdr.biHeight)*4;
     std::ofstream out(home/(name+L".bmp"),std::ios::binary);
     out.write(reinterpret_cast<char*>(&file),sizeof(file));out.write(reinterpret_cast<char*>(&hdr),sizeof(hdr));
-    out.write(static_cast<char*>(bits),r.right*r.bottom*4);
+    // PrintWindow рисует всё окно от (0,0), включая поля за областью ввода.
+    for(int y=view.top;y<view.bottom;y++)
+        out.write(static_cast<char*>(bits)+4*(y*r.right+view.left),hdr.biWidth*4);
     SelectObject(cache,old);DeleteObject(bitmap);DeleteDC(cache);ReleaseDC(owner,dc);
 }
 void pump(int ms){
@@ -80,6 +83,24 @@ int main(int argc,char** argv){
         }
         std::cout<<"HWND moves="<<moves<<" resizes="<<resizes<<" visible changes="<<changes
             <<" center shifts="<<drift<<" reversals="<<reverse<<"\n";
+        HoverAnchor anchor;
+        if(!anchor.update(true,{500,20},false)||!anchor.update(false,{500,20},true)||
+           anchor.update(false,{504,20},true)||anchor.update(false,{500,20},true))return 92;
+        // Изменение формы не должно захватывать мышь на прозрачных полях.
+        for(int dock=0;dock<8;dock++){
+            position=dock;spring={};arrange();
+            RECT host{};GetWindowRect(panel.hwnd,&host);
+            for(double progress:{0.,.1,.35,.6,1.,.4,0.}){
+                spring.x=progress;arrange();
+                RECT check{};GetWindowRect(panel.hwnd,&check);
+                if(!EqualRect(&host,&check))return 93;
+                auto view=panel.viewport;
+                HRGN region=CreateRectRgn(0,0,0,0);
+                if(!GetWindowRgn(panel.hwnd,region)||!PtInRegion(region,(view.left+view.right)/2,(view.top+view.bottom)/2)
+                    ||PtInRegion(region,view.left-1,view.top+5))return 94;
+                DeleteObject(region);
+            }
+        }
         DestroyWindow(panel.hwnd);
         return (moves||resizes||drift||reverse||changes<20)?91:0;
     }

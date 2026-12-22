@@ -9,6 +9,19 @@ namespace island::v1 {
 inline bool hovering{},hideFull{},occluded{};
 #include "area_capture.hpp"
 inline ULONGLONG hoverChanged{};
+// У широкой музыкальной капсулы край может уйти из-под неподвижного
+// указателя при открытии. Пока курсор не сдвинулся, это не уход мыши.
+// Форма HWND при этом остаётся точной: клик вне панели достаётся фону.
+struct HoverAnchor {
+    POINT last{};
+    bool armed{};
+    bool update(bool inside,POINT pt,bool retain){
+        if(inside){last=pt;armed=true;}
+        else if(!retain||std::abs(pt.x-last.x)>2||std::abs(pt.y-last.y)>2)armed=false;
+        return inside||armed;
+    }
+};
+inline HoverAnchor hoverAnchor;
 inline int refreshRate=60;
 inline NOTIFYICONDATAW tray{};
 inline void displays(){
@@ -165,9 +178,10 @@ inline int tick(){
     bool invisible=hidden||hideFull;
     if(areaCapture.window){visual=0;return 100;}
     if(occluded!=invisible){occluded=invisible;ShowWindow(panel.hwnd,invisible?SW_HIDE:SW_SHOWNOACTIVATE);dirty=true;}
-    if(invisible){bridge.enabled=false;visual=0;return 160;}
+    if(invisible){hoverAnchor={};bridge.enabled=false;visual=0;return 160;}
     POINT cursor{};GetCursorPos(&cursor);
-    bool over=!pass && WindowFromPoint(cursor)==panel.hwnd;
+    bool over=hoverAnchor.update(!pass&&WindowFromPoint(cursor)==panel.hwnd,cursor,
+        expanded&&!pass&&!foldUntilLeave&&!drag.moving);
     if(over!=hovering){hovering=over;hoverChanged=ms;if(!over){panel.mx=panel.my=-1;dirty=true;}}
     if(!over)foldUntilLeave=false;
     if(foldUntilLeave)expanded=false;
