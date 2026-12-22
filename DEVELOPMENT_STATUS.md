@@ -145,3 +145,7 @@ tests/UiProbe.cpp. CTest 2/2, UiProbe и UiProbe --queue OK. Три бесшум
 ### 0.4.1 · Завершить проверку мыши и списка сессий в 0.4.1
 
 В src/main.cpp, media.hpp, library.hpp, settings.hpp, notifications.hpp уточнены захват, переключатели, время жизни подписки и объём снимков. README, CHANGELOG, docs/native-*.png, tests/UiProbe.cpp. CTest 2/2 и UiProbe OK, одна сессия браузера. Первый тест наведения получил WM_MOUSELEAVE до кадра, после явной обработки движения в тесте UiProbe --queue OK. Далее чистая сборка.
+
+### 0.4.1 · Локальная сборка 0.4.1 Preview готова к проверке
+
+docs/REPORT.md и docs/FILES.txt обновлены. Чистый Release x64 acfb844, CTest 2/2, запуск, обновление, откат и удаление прошли. Далее проверка владельцем. Команды внешнему сервису и физическое переключение DND не тестировались. Публикации нет.
