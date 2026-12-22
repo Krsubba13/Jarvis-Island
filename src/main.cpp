@@ -81,6 +81,14 @@ inline int tick(){
     auto now=std::chrono::steady_clock::now();auto ms=GetTickCount64();auto seconds=time(nullptr);
     double dt=std::chrono::duration<double>(now-previousTick).count();previousTick=now;
     bool dirty=clock!=seconds || generation!=seen;clock=seconds;seen=generation;
+    static int lastMic=-1;
+    int mic=micState.load();
+    if(mic!=lastMic){dirty=true;lastMic=mic;}
+    if(int result=micResult.exchange(-1);result>=0){
+        feedback.show(3,0,result!=0,result==2?tr(L"Микрофон недоступен",L"Microphone unavailable"):
+            result?tr(L"Микрофон выключен",L"Microphone muted"):tr(L"Микрофон включён",L"Microphone on"));
+        dirty=true;
+    }
     if(auto result=mediaResult.exchange(0)){
         resultCode=result;resultUntil=ms+2100;dirty=true;
     }

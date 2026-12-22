@@ -17,12 +17,56 @@ struct AudioEvents: winrt::implements<AudioEvents,IAudioEndpointVolumeCallback>{
         return S_OK;
     }
 };
+// Чётный номер поколения обозначает включённый микрофон, младший
+// бит — системное отключение звука. При замене устройства отклоняем
+// старый клик, чтобы он не включил другой микрофон.
+inline std::atomic<int> micState{-1},micRequest{-1},micResult{-1};
+inline void toggleMicrophone(){
+    int state=micState.load();
+    if(state<0){micResult=2;return;}
+    micRequest=state;
+    if(volumeWake)SetEvent(volumeWake.get());
+}
+struct Microphone {
+    com_ptr<IAudioEndpointVolume> volume;
+    Str id;
+    int serial{};
+    // Только управление конечной точкой. Запись звука и чтение
+    // аудиопотока микрофона не нужны.
+    void update(int request){
+        try{
+            auto devices=winrt::create_instance<IMMDeviceEnumerator>(__uuidof(MMDeviceEnumerator));
+            com_ptr<IMMDevice> device;
+            winrt::check_hresult(devices->GetDefaultAudioEndpoint(eCapture,eConsole,device.put()));
+            LPWSTR name{};winrt::check_hresult(device->GetId(&name));
+            Str next=name;CoTaskMemFree(name);
+            if(!volume||next!=id){
+                volume=nullptr;
+                winrt::check_hresult(device->Activate(__uuidof(IAudioEndpointVolume),CLSCTX_ALL,nullptr,volume.put_void()));
+                id=next;serial+=2;
+            }
+            BOOL muted{};winrt::check_hresult(volume->GetMute(&muted));
+            if(request>=0&&request==serial+int(muted!=0)){
+                winrt::check_hresult(volume->SetMute(!(request&1),nullptr));
+                winrt::check_hresult(volume->GetMute(&muted));
+            }
+            int state=serial+int(muted!=0);
+            micState=state;
+            if(request>=0)micResult=(state==(request^1))?(state&1):2;
+        }catch(...){
+            volume=nullptr;micState=-1;
+            if(request>=0)micResult=2;
+        }
+    }
+};
 inline void endpointLoop(std::stop_token stop){
     winrt::init_apartment();
+    Microphone microphone;
     auto sink=winrt::make_self<AudioEvents>();
     com_ptr<IAudioEndpointVolume> current;
     Str id;
     while(!stop.stop_requested()){
+        microphone.update(micRequest.exchange(-1));
         try{
             auto device=speakers();LPWSTR name{};
             winrt::check_hresult(device->GetId(&name));Str next=name;CoTaskMemFree(name);
@@ -43,6 +87,7 @@ inline void endpointLoop(std::stop_token stop){
         auto expires=GetTickCount64()+2000;
         while(!stop.stop_requested()&&GetTickCount64()<expires){
             if(volumeWake)WaitForSingleObject(volumeWake.get(),100);else Sleep(50);
+            if(int request=micRequest.exchange(-1);request>=0)microphone.update(request);
             int next=targetVolume.exchange(-1);
             if(next>=0&&current){
                 if(FAILED(current->SetMasterVolumeLevelScalar(next/100.f,nullptr)))break;
@@ -94,16 +139,28 @@ struct Feedback{
     }
     void draw(Canvas& c){
         if(visibility.x<=0)return;
-        int fx=motion[kind]?motion[kind]:defaultMotion(theme);
+        int style=kind>=3?2:kind;
+        int fx=motion[style]?motion[style]:defaultMotion(theme);
         if(preview>=0){fx=int(cfg.get(motionKey(kind,preview),0,11));if(!fx)fx=defaultMotion(preview);}
         float a=lite||fx==11?float(GetTickCount64()<until):float(visibility.x);
         float phase=float(GetTickCount64()-start)*.009f;
-        float x=c.h>80?62.f:(c.w-226)/2,y=(c.h>80?15.f:5.f)+(1-a)*5;
+        float x=c.h>80?(page==5?29.f:62.f):(c.w-226)/2,y=(c.h>80?15.f:5.f)+(1-a)*5;
         unsigned col=mute?0xff6484:c.accent;
         auto saved=c.alpha;c.alpha=a;
         c.box(x,y,226,30,15,c.light?0xe2e7ef:0x10141b);
         if(fx==2||fx==10)c.flare(x+108,y+15,120,23,col,.36f);
         if(fx==3)c.box(x+1,y+1,224,28,14,c.ink,.32f,true);
+        if(kind>=3){
+            // Вспышка и расходящееся кольцо сопровождают подтверждённый
+            // результат команды, без имитации сигнала микрофона.
+            float progress=std::min(1.f,phase/4);
+            if(!lite&&fx!=11)c.box(x+18-14*progress,y+15-14*progress,28*progress,28*progress,
+                14*progress,col,1-progress,true);
+            c.text(kind==4?L"\xE7C3":L"\xE720",x+5,y,26,30,15,col,2,true);
+            if(kind==3&&mute)c.line(x+11,y+8,x+25,y+22,col,2);
+            c.text(language,x+34,y,186,30,12,c.ink,1,true);
+            c.alpha=saved;return;
+        }
         float pulse=fx==6?8*sinf(phase)*expf(-phase*.4f):fx==2?2*sinf(phase):0;
         c.text(kind==0?L"\xE765":mute?L"\xE74F":L"\xE767",x+5,y-pulse,32,30,16,col,2,true);
         float amount=fx==11?(mute?0:volume/100.f):float(level.x);

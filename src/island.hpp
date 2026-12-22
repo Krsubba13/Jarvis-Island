@@ -157,6 +157,21 @@ inline void drawNotices(Canvas& c){
     }else c.text(noticeMode==1?tr(L"Нет новых уведомлений",L"No new notifications"):tr(L"Нет доступа к уведомлениям",L"Notification access unavailable"),24,123,414,60,17,c.muted);
 }
 inline float shapeRadius(float progress){return 20+(rounding-20)*progress;}
+inline void startAreaCapture();
+// Короткие действия главной страницы. Звуковая кнопка управляет
+// только входом, не затрагивая громкость проигрывателя.
+inline void quickActions(Canvas& c){
+    int state=micState.load();
+    bool muted=state>=0&&(state&1);
+    unsigned ink=state<0?c.muted:muted?0xff6484:c.accent;
+    c.hit(275,16,29,29,toggleMicrophone);
+    float hover=c.animate(275,16,inside(c.hits.back().rect,c.mx,c.my));
+    c.box(275,16,29,29,14.5f,ink,.12f+.12f*hover);
+    c.text(L"\xE720",275,16,29,29,15,ink,2,true);
+    if(muted)c.line(283,24,296,37,ink,1.9f);
+    if(state<0)c.text(L"?",294,29,10,14,10,c.ink,1,true);
+    pill(c,L"\xE7C3",307,16,29,29,startAreaCapture,false,14);
+}
 inline void toolView(Canvas& c){
     Str names[]={tr(L"Итоги дня",L"Daily summary"),tr(L"Календарь",L"Calendar"),tr(L"Устройства",L"Devices"),
         tr(L"Сеть",L"Network"),tr(L"Оформление",L"Appearance"),tr(L"Снимок области",L"Screen snip")};
@@ -206,14 +221,15 @@ inline void drawPanel(){
         // Главная и настройки всегда доступны для восстановления значков.
         auto visible=[](int i){return i==0||i==8||((iconMask&(1<<(i-1)))&&(i!=4||networkEnabled));};
         int count=0;for(int i=0;i<9;i++)if(visible(i))++count;
-        float step=std::min(36.f,218.f/(count-1));
+        float activeWidth=page==5?80.f:98.f;
+        float step=std::min(36.f,(page==5?168.f:218.f)/(count-1));
         bool selectedVisible=false;
         for(int i=0;i<9;i++)if(visible(i)&&pages[i]==selected)selectedVisible=true;
-        c.box(14,13,6+(selectedVisible?98+step*(count-1):step*count),35,18,c.ink,.078f);
+        c.box(14,13,6+(selectedVisible?activeWidth+step*(count-1):step*count),35,18,c.ink,.078f);
         for(int i=0;i<9;i++){
             int index=pages[i];if(!visible(i))continue;
             bool active=index==selected;
-            float w=active?98.f:step;
+            float w=active?activeWidth:step;
             c.hit(x,16,w,29,[index]{
                 if(index==11){section=1;settings();return;}
                 if(index==2&&!monitoring){section=7;settings();return;}
@@ -224,9 +240,10 @@ inline void drawPanel(){
             if(active)c.flare(x+w/2,30,64,23,c.ink,.24f);
             c.box(x,16,w,29,15,c.ink,active?1.f:c.animate(x,16,over)*.13f);
             c.text(Str(1,L"\xE80F\xE823\xEA8F\xE9D9\xE701\xE7F4\xE7FC\xE790\xE713"[i]),x,16,active?30.f:w,29,14,active?c.base:c.ink,2,true);
-            if(active)c.text(labels[i],x+27,15,w-29,30,12,c.base,1,true);
+            if(active)c.text(labels[i],x+25,15,w-27,30,12,c.base,1,true);
             x+=w;
         }
+        if(page==5)quickActions(c);
         pill(c,L"\xE718",340,16,29,29,[]{pinned=!pinned;},pinned,14);
         pill(c,L"\xE921",374,16,29,29,[]{pinned=expanded=false;foldUntilLeave=true;popupUntil=0;if(page==11)selectPage(previousPage);},false,13);
         float appear=std::clamp(float(fade.x),0.f,1.f);c.alpha*=appear;
@@ -296,8 +313,9 @@ inline void drawPanel(){
 
     }
     if(feedback.visibility.x>.25&&c.h>80){
-        c.box(14,12,322,37,18,c.base,.97f);
-        c.hit(14,12,322,37,[]{});
+        float width=page==5?256.f:322.f;
+        c.box(14,12,width,37,18,c.base,.97f);
+        c.hit(14,12,width,37,[]{});
     }
     if(t>.97f&&(page==5||page==15))mediaFeedback(c);
     feedback.draw(c);c.target->SetTransform(Matrix3x2F::Identity());c.end();
