@@ -83,6 +83,7 @@ inline void loads(Canvas& c){
         c.text(labels[i],x-24,111,48,19,10,c.muted,1,true);x-=49;
     }
 }
+#include "playlist.hpp"
 // Область между значком и шкалой оставляем проходимой. Захват мыши
 // удерживает слайдер при выходе за край до отпускания левой кнопки.
 struct VolumeBubble {
@@ -125,7 +126,7 @@ inline void homeView(Canvas& c){
     }
     auto& m=data.media;
     if(!m.connected){
-        c.text(tr(L"Нет медиасессии",L"No media session"),32,160,358,35,18,c.ink,1,true);
+        pill(c,tr(L"Треки и файлы",L"Tracks and files"),105,159,212,34,[]{showList(1);});
         c.text(tr(L"Быстрый таймер",L"Quick timer"),32,198,358,23,13,c.muted,1,true);
         for(int i=0;i<4;i++){
             int n=std::array{5,10,15,30}[i];
@@ -142,7 +143,7 @@ inline void homeView(Canvas& c){
     c.text(m.title.empty()?tr(L"Нет медиасессии",L"No media session"):m.title,90,158,296,24,16,c.ink,1);
     c.text(m.artist+(m.artist.empty()?L"":L" · ")+(m.source.empty()?L"Windows":m.source),90,182,245,21,13,c.muted);
     c.alpha=alpha;
-    c.hit(26,153,366,56,[]{transport(4);});
+    c.hit(26,153,366,56,[]{showList(0);});
     drawAudio(c,341,192,48,16,mode==4?6:14);
     auto stamp=[](double t){auto str=duration(int(t));return t<3600?str.substr(t<600?4:3):str;};
     bool valid=m.length>0&&m.length<2147483647.;
@@ -155,16 +156,21 @@ inline void homeView(Canvas& c){
     if(valid&&m.seek)c.hit(left,212,len,22,[=]{transport(7,std::clamp(int(100*(panel.mx-left)/len),0,100));});
     auto key=[&](float x,wchar_t glyph,int command,bool enabled,bool active=false){
         float side=command==1?42.f:32.f;
-        if(enabled){
-            c.hit(x-side/2,261-side/2,side,side,[command]{if(command==8)volumeBar.reveal(GetTickCount64());else transport(command);});
+        if(enabled||command==10||command==11){
+            c.hit(x-side/2,261-side/2,side,side,[command,id=m.id,keyName=command==12?trackKey(m):Str{}]{
+                if(command==8)volumeBar.reveal(GetTickCount64());
+                else if(command==4)showList(id==localSession?1:0);
+                else transport(command,0,id,keyName);
+            });
             c.box(x-side/2,261-side/2,side,side,side/2,c.ink,command==1?1.f:.14f*c.animate(x,261,inside(c.hits.back().rect,c.mx,c.my)));
         }
-        c.text(Str(1,glyph),x-16,244,32,34,17,!enabled?blend(c.ink,c.base,.58f):command==1?c.base:active?c.accent:c.ink,2,true);
+        c.text(Str(1,glyph),x-16,244,32,34,17,!enabled?blend(c.ink,c.base,.58f):command==1?c.base:active?(command==12?0xff6484:c.accent):c.ink,2,true);
     };
     key(46,0xE8B1,10,m.canShuffle,m.shuffle);key(83,m.liked?0xEB52:0xEB51,12,m.connected,m.liked);
     key(160,0xE892,2,m.previous);key(211,m.playing?0xE769:0xE768,1,m.toggle||(m.playing?m.pause:m.play));
     key(262,0xE893,3,m.next);key(302,m.muted?0xE74F:0xE767,8,m.volume>=0,m.muted);
-    key(340,0xE700,4,m.count>0,m.manual);key(377,m.repeat==1?0xE8ED:0xE8EE,11,m.canRepeat,m.repeat!=0);
+    key(340,0xE700,4,true,m.manual);key(377,m.repeat==1?0xE8ED:0xE8EE,11,m.canRepeat,m.repeat!=0);
+    if(m.repeat==1)c.text(L"1",384,241,13,16,10,c.accent,1,true);
     if(volumeBar.opacity.x>.005){
         int level=volumeBar.pending>=0?volumeBar.pending:std::max(0,m.volume);
         float fill=1.26f*level;

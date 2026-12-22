@@ -80,6 +80,10 @@ inline int tick(){
     auto now=std::chrono::steady_clock::now();auto ms=GetTickCount64();auto seconds=time(nullptr);
     double dt=std::chrono::duration<double>(now-previousTick).count();previousTick=now;
     bool dirty=clock!=seconds || generation!=seen;clock=seconds;seen=generation;
+    if(auto result=mediaResult.exchange(0)){
+        resultCode=result;resultUntil=ms+2100;dirty=true;
+    }
+    if(resultUntil&&ms>=resultUntil){resultUntil=0;dirty=true;}
     if(quietUntil&&seconds>=quietUntil)quietFor(0);
     dayLog.update(seconds);
     if(deadline && seconds>=deadline){
@@ -99,7 +103,7 @@ inline int tick(){
         if(data.media.playing && !playing)dirty=true;
         if(page!=11 && !ringing && !silenced() && !(gameView&&quietGame) && data.unread>unread){
             selectPage(4);popupUntil=seconds+timeout;noticeIndex=0;
-        }else if(page!=11&&!playing&&data.media.playing&&mediaEnabled&&autoMusic&&!gameView&&!ringing)selectPage(0);
+        }else if(page!=11&&page!=15&&!playing&&data.media.playing&&mediaEnabled&&autoMusic&&!gameView&&!ringing)selectPage(0);
         sample=ms;
     }
     static time_t lastBreak{};
@@ -186,6 +190,10 @@ LRESULT CALLBACK procedure(HWND w,UINT msg,WPARAM key,LPARAM param){
     if(main&&msg==explorerReady){Shell_NotifyIconW(NIM_ADD,&tray);return 0;}
     switch(msg){
     case WM_MOUSEWHEEL:
+        if(page==15){
+            listOffset=std::clamp(listOffset+(GET_WHEEL_DELTA_WPARAM(key)>0?-1:1),0,listLimit);
+            InvalidateRect(w,nullptr,FALSE);return 0;
+        }
         if(page==11){
             if(!options.empty())firstOption=std::clamp(firstOption+(GET_WHEEL_DELTA_WPARAM(key)>0?-2:2),0,std::max(0,int(options.size())-9));
             else scroll=std::clamp(scroll-GET_WHEEL_DELTA_WPARAM(key)*.82f,0.f,scrollLimit);

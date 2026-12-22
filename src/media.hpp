@@ -2,7 +2,7 @@
 #include "platform.hpp"
 #include <numbers>
 #include <winrt/Windows.Media.h>
-#include <set>
+#include "library.hpp"
 namespace island::v1 {
 namespace control=winrt::Windows::Media::Control;
 using Session=control::GlobalSystemMediaTransportControlsSession;
@@ -64,10 +64,8 @@ struct MediaStateManager {
     std::vector<std::unique_ptr<Source>> sources;
     uint64_t sequence{},chosen{},missingSince{},lastCover{};
     Media last;
-    // Отметки живут в процессе. Названия треков не попадают в журнал
-    // и не отправляются в музыкальный сервис.
-    std::set<Str> favorites;
-    static Str trackKey(const Media& m){return m.source+L"\t"+m.artist+L"\t"+m.title;}
+    Favorites favorites;
+    LocalQueue local;
     void connect(){
         auto signal=[](auto const&,auto const&){++mediaEvents;};
         if(!manager){
@@ -118,9 +116,13 @@ struct MediaStateManager {
     // Метаданные публикуются одним снимком. Последний корректный снимок
     // переживает короткую паузу в списке сессий при переходе к следующему треку.
     void update(std::stop_token stop){
-        connect();
         std::deque<TransportCommand> queue;
-        {std::lock_guard lock(mutex);queue.swap(commands);}
+        std::vector<fs::path> files;
+        {std::lock_guard lock(mutex);queue.swap(commands);files.swap(pendingFiles);}
+        if(!files.empty())try{
+            local.load(files,stop);mediaResult=14;
+        }catch(...){mediaResult=-14;}
+        try{connect();}catch(...){sources.clear();manager=nullptr;}
         int level=last.volume;BOOL muted=FALSE;
         try{
             auto volume=endpoint<IAudioEndpointVolume>();float scalar{};
@@ -135,17 +137,28 @@ struct MediaStateManager {
         }catch(...){level=-1;}
         for(auto cmd:queue){
             if(stop.stop_requested())return;
-            if(cmd.action==4){cycle();continue;}
-            auto p=pick();if(!p||p->id!=cmd.id)continue;
+            if(cmd.action==12){
+                if(!cmd.key.empty())mediaResult=favorites.toggle(cmd.key)?12:-12;
+                continue;
+            }
+            if(cmd.action==14){
+                try{local.select(unsigned(cmd.value));}catch(...){mediaResult=-14;}
+                continue;
+            }
+            if(cmd.action==13){local.leave();chosen=cmd.id;continue;}
+            if(cmd.action==4){local.leave();cycle();continue;}
+            if(cmd.id==localSession){
+                try{local.command(cmd.action,cmd.value);}catch(...){mediaResult=-14;}
+                continue;
+            }
+            auto p=pick();if(!p||p->id!=cmd.id){if(cmd.action==10||cmd.action==11)mediaResult=-cmd.action;continue;}
             auto& session=p->session;
             try{
-                if(cmd.action==10&&last.canShuffle)bounded(session.TryChangeShuffleActiveAsync(!last.shuffle));
-                if(cmd.action==11&&last.canRepeat)bounded(session.TryChangeAutoRepeatModeAsync(
-                    static_cast<winrt::Windows::Media::MediaPlaybackAutoRepeatMode>((last.repeat+1)%3)));
-                if(cmd.action==12){
-                    auto key=trackKey(last);
-                    if(!favorites.erase(key))favorites.insert(key);
-                }
+                // Возможности и текущее состояние возвращаются независимо.
+                // Даже при пустом состоянии пробуем штатную команду и проверяем ответ.
+                if(cmd.action==10)mediaResult=bounded(session.TryChangeShuffleActiveAsync(!last.shuffle))?10:-10;
+                if(cmd.action==11)mediaResult=bounded(session.TryChangeAutoRepeatModeAsync(
+                    static_cast<winrt::Windows::Media::MediaPlaybackAutoRepeatMode>((last.repeat+1)%3)))?11:-11;
                 if(cmd.action==1){
                     if(last.toggle)bounded(session.TryTogglePlayPauseAsync());
                     else if(p->playing)bounded(session.TryPauseAsync());else bounded(session.TryPlayAsync());
@@ -153,12 +166,13 @@ struct MediaStateManager {
                 if(cmd.action==2)bounded(session.TrySkipPreviousAsync());
                 if(cmd.action==3)bounded(session.TrySkipNextAsync());
                 if(cmd.action==7&&last.seek)bounded(session.TryChangePlaybackPositionAsync(int64_t(last.length*1e5*cmd.value)));
-            }catch(...){log("media command failed");}
+            }catch(...){if(cmd.action==10||cmd.action==11)mediaResult=-cmd.action;log("media command failed");}
         }
         auto selected=pick(); Media m;
-        if(!selected){
+        if(local.active){missingSince=0;}
+        else if(!selected){
             if(!missingSince)missingSince=GetTickCount64();
-            if(GetTickCount64()-missingSince<1400 && last.id)return;
+            if(GetTickCount64()-missingSince<1400 && last.id&&last.id!=localSession&&queue.empty()&&files.empty())return;
         }else{
             missingSince=0;auto session=selected->session;
             m.connected=true;m.id=selected->id;m.manual=chosen==m.id;m.count=unsigned(sources.size());
@@ -173,6 +187,7 @@ struct MediaStateManager {
             m.playing=info.PlaybackStatus()==Status::Playing;
             auto controls=info.Controls();
             if(controls){
+                m.canShuffle=controls.IsShuffleEnabled();m.canRepeat=controls.IsRepeatEnabled();
                 try{
                     if(auto shuffle=info.IsShuffleActive()){m.shuffle=shuffle.Value();m.canShuffle=controls.IsShuffleEnabled();}
                     if(auto repeat=info.AutoRepeatMode()){m.repeat=int(repeat.Value());m.canRepeat=controls.IsRepeatEnabled();}
@@ -195,11 +210,25 @@ struct MediaStateManager {
             if(!props)throw winrt::hresult_error(E_PENDING);
             m.title=props.Title();m.artist=props.Artist();m.album=props.AlbumTitle();
             if(m.title.empty())m.title=m.source.empty()?L"Audio":m.source;
-            m.liked=favorites.contains(trackKey(m));
             bool same=last.id==m.id&&last.title==m.title&&last.artist==m.artist&&last.album==m.album;
             if(same&&(last.art||m.updated-lastCover<5000))m.art=last.art;
             else try{lastCover=m.updated;m.art=artwork(props);}catch(...){log("thumbnail unavailable");}
             if(!same)log("media track updated");
+        }
+        local.snapshot(m);
+        m.liked=favorites.entries.contains(trackKey(m));
+        m.favorites.assign(favorites.entries.begin(),favorites.entries.end());
+        if(listingSessions){
+            for(auto& src:sources)if(src->valid)try{
+                Str label(src->session.SourceAppUserModelId());
+                if(src->id==m.id)label=m.title+L" · "+m.source;
+                else if(m.sessions.size()<12){
+                    auto props=bounded(src->session.TryGetMediaPropertiesAsync());
+                    if(props)label=Str(props.Title())+L" · "+label;
+                }
+                m.sessions.emplace_back(src->id,label);
+                if(stop.stop_requested())return;
+            }catch(...){}
         }
         m.volume=level;m.muted=muted!=FALSE;
         if(last.id!=m.id||last.playing!=m.playing)log(m.playing?"media playing":m.id?"media paused":"media empty");
@@ -215,7 +244,7 @@ inline void mediaLoop(std::stop_token stop){
     while(!stop.stop_requested()){
         if(!mediaEnabled){
             state.reset();nextPoll=0;
-            {std::lock_guard lock(mutex);shared.media={};commands.clear();}
+            {std::lock_guard lock(mutex);shared.media={};commands.clear();pendingFiles.clear();}
             pauseWorker(stop,200);continue;
         }
         if(seen==mediaEvents&&GetTickCount64()<nextPoll){pauseWorker(stop,50);continue;}
@@ -223,7 +252,7 @@ inline void mediaLoop(std::stop_token stop){
         try{
             if(!state)state=std::make_unique<MediaStateManager>();
             state->update(stop);failures=0;
-            nextPoll=GetTickCount64()+(state->last.playing?1500:3000);
+            nextPoll=GetTickCount64()+(state->local.active?500:state->last.playing?1500:3000);
         }catch(...){
             if(!failures++)log("media retry");
             if(failures>=4){

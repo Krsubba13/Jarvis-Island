@@ -133,3 +133,7 @@ src/signals.hpp, dashboard.hpp, main.cpp, island.hpp, VERSION. Захват мы
 ### 0.4.1 · Выбор сетевых единиц, скрытие значков и синхронизация тишины Windows
 
 src/activity.hpp, appearance.hpp, settings.hpp, telemetry_view.hpp, island.hpp, notifications.hpp, routines.hpp, main.cpp. NotificationMode доступен в системе. Далее плеер и тесты.
+
+### 0.4.1 · Очередь Windows MediaPlayer и локальные отметки, список сессий и результат команд GSMTC
+
+src/library.hpp, playlist.hpp, media.hpp, dashboard.hpp, platform.hpp, island.hpp, main.cpp, signals.hpp, installer/Island.iss. Проверка очереди и сохранения отметок далее.

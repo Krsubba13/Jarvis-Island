@@ -82,6 +82,9 @@ struct Cover { std::vector<BYTE> pixels; unsigned color=0x9878ff; };
 struct Media {
     bool canShuffle{},shuffle{},canRepeat{},liked{};int repeat{};
     Str title,artist,source,album;
+    std::vector<std::pair<uint64_t,Str>> sessions;
+    std::vector<Str> localTracks,favorites;
+    unsigned trackIndex{};
     uint64_t id{},updated{}; unsigned count{};
     bool muted{},playing{},seek{},connected{},manual{},play{},pause{},toggle{},next{},previous{};
     double rate=1;
@@ -117,12 +120,15 @@ struct Snapshot {
 inline std::mutex mutex;
 inline Snapshot shared;
 // Команда привязана к показанной сессии. Очередь сохраняет серию быстрых нажатий.
-struct TransportCommand {int action,value;uint64_t id;};
+struct TransportCommand {int action,value;uint64_t id;Str key;};
+inline std::vector<fs::path> pendingFiles;
+inline std::atomic<int> mediaResult{};
+inline std::atomic<bool> listingSessions{};
 inline std::deque<TransportCommand> commands;
 inline std::atomic<unsigned> mediaEvents{1};
-inline void transport(int action,int value=0){
+inline void transport(int action,int value=0,uint64_t session=0,Str key={}){
     std::lock_guard lock(mutex);
-    if(commands.size()<64)commands.push_back({action,value,shared.media.id});
+    if(commands.size()<64)commands.push_back({action,value,action==13||session?session:shared.media.id,std::move(key)});
     ++mediaEvents;
 }
 inline std::atomic<int> visual{},interval{2},noticeMode{},monitoring{1},games{1},stats{1};

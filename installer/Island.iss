@@ -116,6 +116,8 @@ begin
         DeleteFile(Folder+'backup.ini');
         DeleteFile(Folder+'events.log');
         DeleteFile(Folder+'sessions.tsv');
+        DeleteFile(Folder+'favorites.tsv');
+        DeleteFile(Folder+'favorites.tsv.tmp');
         RemoveDir(Folder);
       end;
   end;

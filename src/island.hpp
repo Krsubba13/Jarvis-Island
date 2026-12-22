@@ -37,6 +37,7 @@ inline void selectPage(int index){
     if(index==0)index=5;
     if(page==index)return;
     if(index==11)previousPage=page;
+    if(listingSessions.exchange(index==15)!=(index==15))++mediaEvents;
     options.clear();page=index;fade={};scroll=0;++generation;
 }
 inline void settings();
@@ -181,7 +182,7 @@ inline void drawPanel(){
         constexpr int pages[]={5,1,4,2,13,7,3,12,11};
         Str labels[]={tr(L"Главная",L"Home"),tr(L"Таймер",L"Timer"),tr(L"События",L"Alerts"),tr(L"Система",L"System"),tr(L"Сеть",L"Network"),tr(L"Экран",L"Display"),tr(L"Игра",L"Game"),tr(L"Дизайн",L"Design"),tr(L"Настройки",L"Settings")};
         float x=17;
-        int selected=page==14?3:page==6?1:page==8?4:page==9||page==10?5:page;
+        int selected=page==15?5:page==14?3:page==6?1:page==8?4:page==9||page==10?5:page;
         // Главная и настройки всегда доступны для восстановления значков.
         auto visible=[](int i){return i==0||i==8||((iconMask&(1<<(i-1)))&&(i!=4||networkEnabled));};
         int count=0;for(int i=0;i<9;i++)if(visible(i))++count;
@@ -209,6 +210,7 @@ inline void drawPanel(){
         pill(c,L"\xE718",340,16,29,29,[]{pinned=!pinned;},pinned,14);
         pill(c,L"\xE921",374,16,29,29,[]{pinned=expanded=false;foldUntilLeave=true;popupUntil=0;if(page==11)selectPage(previousPage);},false,13);
         float appear=std::clamp(float(fade.x),0.f,1.f);c.alpha*=appear;
+        if(page==15)playlist(c);
         if(page==11)drawSettings(c);
         if(page==12)design(c);
         if(page==13)networkScreen(c);
@@ -276,6 +278,7 @@ inline void drawPanel(){
         c.box(14,12,322,37,18,c.base,.97f);
         c.hit(14,12,322,37,[]{});
     }
+    if(t>.97f&&(page==5||page==15))mediaFeedback(c);
     feedback.draw(c);c.end();
 }
 }
