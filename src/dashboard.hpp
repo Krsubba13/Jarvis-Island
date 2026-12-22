@@ -83,7 +83,31 @@ inline void loads(Canvas& c){
         c.text(labels[i],x-24,111,48,19,10,c.muted,1,true);x-=49;
     }
 }
-inline bool volumeBar{};
+// Область между значком и шкалой оставляем проходимой. Захват мыши
+// удерживает слайдер при выходе за край до отпускания левой кнопки.
+struct VolumeBubble {
+    bool open{},dragging{};
+    int pending=-1;
+    ULONGLONG hideAt{},settleAt{};
+    Spring opacity;
+    static bool onTrack(float x,float y){return x>=211&&x<=352&&y>=174&&y<=210;}
+    void reveal(ULONGLONG now){open=true;hideAt=now+260;}
+    void move(float x,ULONGLONG now){
+        int next=std::clamp(int(std::lround((x-219)*100/126)),0,100);
+        if(next!=pending)requestVolume(next);
+        pending=next;settleAt=now+350;
+    }
+    bool update(ULONGLONG now,double dt,bool enabled,float x,float y){
+        if(!enabled){*this={};return false;}
+        if(inside(RectF(285,243,319,279),x,y)||dragging||
+            (open&&(inside(RectF(165,165,404,217),x,y)||inside(RectF(282,212,322,251),x,y))))reveal(now);
+        if(now>=hideAt)open=false;
+        if(!dragging&&now>=settleAt)pending=-1;
+        double old=opacity.x;
+        return opacity.step(open,dt,1.9,.05)||old!=opacity.x;
+    }
+};
+inline VolumeBubble volumeBar;
 inline void homeView(Canvas& c){
     wchar_t date[80]{};
     GetDateFormatEx(english?L"en-US":L"ru-RU",0,nullptr,L"dddd, d MMMM",date,80,nullptr);
@@ -132,7 +156,7 @@ inline void homeView(Canvas& c){
     auto key=[&](float x,wchar_t glyph,int command,bool enabled,bool active=false){
         float side=command==1?42.f:32.f;
         if(enabled){
-            c.hit(x-side/2,261-side/2,side,side,[command]{if(command==8)volumeBar=!volumeBar;else transport(command);});
+            c.hit(x-side/2,261-side/2,side,side,[command]{if(command==8)volumeBar.reveal(GetTickCount64());else transport(command);});
             c.box(x-side/2,261-side/2,side,side,side/2,c.ink,command==1?1.f:.14f*c.animate(x,261,inside(c.hits.back().rect,c.mx,c.my)));
         }
         c.text(Str(1,glyph),x-16,244,32,34,17,!enabled?blend(c.ink,c.base,.58f):command==1?c.base:active?c.accent:c.ink,2,true);
@@ -141,11 +165,17 @@ inline void homeView(Canvas& c){
     key(160,0xE892,2,m.previous);key(211,m.playing?0xE769:0xE768,1,m.toggle||(m.playing?m.pause:m.play));
     key(262,0xE893,3,m.next);key(302,m.muted?0xE74F:0xE767,8,m.volume>=0,m.muted);
     key(340,0xE700,4,m.count>0,m.manual);key(377,m.repeat==1?0xE8ED:0xE8EE,11,m.canRepeat,m.repeat!=0);
-    if(volumeBar){
-        c.box(178,171,221,41,17,c.light?0xe1e6f0:0x242934);
-        pill(c,m.muted?L"\xE74F":L"\xE767",184,176,30,30,[]{transport(9);},false,15);
-        c.box(222,189,118,4,2,c.ink,.2f);c.box(222,189,1.18f*std::max(m.volume,0),4,2,c.accent);
-        c.hit(218,175,126,33,[]{transport(8,int((panel.mx-222)/1.18f));});
-        c.text(metric(m.volume),345,174,48,34,12,c.ink,1,true);
+    if(volumeBar.opacity.x>.005){
+        int level=volumeBar.pending>=0?volumeBar.pending:std::max(0,m.volume);
+        float fill=1.26f*level;
+        c.alpha*=std::clamp(float(volumeBar.opacity.x),0.f,1.f);
+        c.box(170,170,230,43,19,c.light?0xe1e6f0:0x242934);
+        c.box(170,170,230,43,19,c.ink,.14f,true);
+        c.hit(170,170,230,43,[]{});
+        pill(c,m.muted?L"\xE74F":L"\xE767",176,176,30,30,[]{transport(9);},false,15);
+        c.box(219,189,126,5,2,c.ink,.2f);c.box(219,189,fill,5,2,c.accent);
+        c.box(212+fill,184,14,14,7,c.ink);
+        c.text(metric(level),352,174,45,34,12,c.ink,1,true);
+        c.alpha=alpha;
     }
 }

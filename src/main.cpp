@@ -135,11 +135,12 @@ inline int tick(){
     if(!over)foldUntilLeave=false;
     if(foldUntilLeave)expanded=false;
     else if(!drag.armed&&ms-hoverChanged>=ULONGLONG(over?delayIn:delayOut))expanded=over;
-    bool open=page==11||expanded||pinned||popupUntil>seconds;
+    bool open=volumeBar.dragging||page==11||expanded||pinned||popupUntil>seconds;
     if(open&&page==7)bridge.enabled=true;
     auto oldX=spring.x;auto oldFade=fade.x;
     bool moving=spring.step(open,dt,speed/100.,bounce/100.);
     moving|=activity.update(dt);
+    moving|=volumeBar.update(ms,dt,open&&spring.x>.94&&page==5&&mediaEnabled&&data.media.connected&&data.media.volume>=0,panel.mx,panel.my);
     moving|=feedback.update(ms,dt);
     moving|=capsule.step(ms<feedback.until?242:activity.total,dt,1.1,.12);
     moving|=extent.step(pageHeight(),dt,speed/100.,.1);
@@ -149,7 +150,7 @@ inline int tick(){
     }
     moving=fade.step(1,dt,1.35)||moving;
     visual=mediaEnabled&&data.media.playing&&((open&&page==5)||(!open&&musicBlock&&!lite))?mode:0;
-    if((tooltip>=0&&ms-tooltipSince>=450&&lastDraw<tooltipSince+450)||panel.animating||dirty||moving||oldX!=spring.x||oldFade!=fade.x||(visual&&ms-lastDraw>=32)||ms-lastDraw>1000){
+    if(panel.animating||dirty||moving||oldX!=spring.x||oldFade!=fade.x||(visual&&ms-lastDraw>=32)||ms-lastDraw>1000){
         arrange();InvalidateRect(panel.hwnd,nullptr,FALSE);UpdateWindow(panel.hwnd);lastDraw=ms;
     }
     return (moving||panel.animating)?(lite?25:std::max(2,1000/refreshRate)):visual?33:50;
@@ -202,12 +203,20 @@ LRESULT CALLBACK procedure(HWND w,UINT msg,WPARAM key,LPARAM param){
         EndPaint(w,&ps);return 0;}
     case WM_CAPTURECHANGED:
         if(main&&drag.armed){drag={};lastBounds={};++generation;}
-        c.pressed=false;return 0;
+        volumeBar.dragging=false;c.pressed=false;return 0;
     case WM_MOUSELEAVE:c.mx=c.my=-1;InvalidateRect(w,nullptr,FALSE);return 0;
     case WM_MOUSEMOVE:case WM_LBUTTONDOWN:case WM_LBUTTONUP:{
         TRACKMOUSEEVENT tracking{sizeof(TRACKMOUSEEVENT),TME_LEAVE,w,0};TrackMouseEvent(&tracking);
         float factor=96/(main?dpi:GetDpiForWindow(w)*1.f);
         c.mx=GET_X_LPARAM(param)*factor;c.my=GET_Y_LPARAM(param)*factor;
+        if(msg==WM_LBUTTONDOWN&&volumeBar.open&&page==5&&volumeBar.onTrack(c.mx,c.my)){
+            volumeBar.dragging=true;SetCapture(w);
+        }
+        if(volumeBar.dragging){
+            volumeBar.move(c.mx,GetTickCount64());
+            if(msg==WM_LBUTTONUP){volumeBar.dragging=false;ReleaseCapture();}
+            InvalidateRect(w,nullptr,FALSE);return 0;
+        }
         if(msg==WM_LBUTTONDOWN){
             if(!main && c.my<48 && c.mx<719){SendMessageW(w,WM_NCLBUTTONDOWN,HTCAPTION,0);return 0;}
             if(main&&(spring.x<.4||c.my<11)){

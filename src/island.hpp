@@ -138,8 +138,6 @@ inline void drawNotices(Canvas& c){
         c.button(tr(L"Скрыть источник",L"Block source"),247,240,202,36,[source=item.source]{cfg.set(L"blocked",cfg.read(L"blocked")+L";"+source);});
     }else c.text(noticeMode==1?tr(L"Нет новых уведомлений",L"No new notifications"):tr(L"Нет доступа к уведомлениям",L"Notification access unavailable"),24,123,414,60,17,c.muted);
 }
-inline int tooltip=-1;
-inline ULONGLONG tooltipSince{};
 inline float shapeRadius(float progress){return 20+(rounding-20)*progress;}
 inline void toolView(Canvas& c){
     Str names[]={tr(L"Итоги дня",L"Daily summary"),tr(L"Календарь",L"Calendar"),tr(L"Устройства",L"Devices"),
@@ -180,7 +178,6 @@ inline void drawPanel(){
         c.alpha=std::clamp((t-.36f)*1.6f,0.f,1.f);
         constexpr int pages[]={5,1,4,2,13,7,3,12,11};
         Str labels[]={tr(L"Главная",L"Home"),tr(L"Таймер",L"Timer"),tr(L"События",L"Alerts"),tr(L"Система",L"System"),tr(L"Сеть",L"Network"),tr(L"Экран",L"Display"),tr(L"Игра",L"Game"),tr(L"Дизайн",L"Design"),tr(L"Настройки",L"Settings")};
-        int hovered=-1;
         float x=17;
         int selected=page==14?3:page==6?1:page==8?4:page==9||page==10?5:page;
         float step=networkEnabled?27.2f:29.f;
@@ -196,7 +193,6 @@ inline void drawPanel(){
                 selectPage(index);
             });
             bool over=inside(c.hits.back().rect,c.mx,c.my);
-            if(over)hovered=i;
             if(active)c.flare(x+w/2,30,64,23,c.ink,.24f);
             c.box(x,16,w,29,15,c.ink,active?1.f:c.animate(x,16,over)*.13f);
             c.text(Str(1,L"\xE80F\xE823\xEA8F\xE9D9\xE701\xE7F4\xE7FC\xE790\xE713"[i]),x,16,active?30.f:w,29,14,active?c.base:c.ink,2,true);
@@ -205,7 +201,6 @@ inline void drawPanel(){
         }
         pill(c,L"\xE718",340,16,29,29,[]{pinned=!pinned;},pinned,14);
         pill(c,L"\xE921",374,16,29,29,[]{pinned=expanded=false;foldUntilLeave=true;popupUntil=0;if(page==11)selectPage(previousPage);},false,13);
-        if(hovered!=tooltip){tooltip=hovered;tooltipSince=GetTickCount64();}
         float appear=std::clamp(float(fade.x),0.f,1.f);c.alpha*=appear;
         if(page==11)drawSettings(c);
         if(page==12)design(c);
@@ -268,10 +263,7 @@ inline void drawPanel(){
             }
         }
         });
-        if(tooltip>=0&&GetTickCount64()-tooltipSince>450){
-            x=std::clamp(tooltip*43.f-26,12.f,330.f);
-            c.box(x,51,130,29,12,c.ink,.98f);c.text(labels[tooltip],x,51,130,29,12,c.base,1,true);
-        }
+
     }
     if(feedback.visibility.x>.25&&c.h>80){
         c.box(14,12,322,37,18,c.base,.97f);

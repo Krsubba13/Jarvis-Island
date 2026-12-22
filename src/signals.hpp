@@ -3,6 +3,14 @@
 // ни отрисовки на потоке обратного вызова нет. Старое устройство отпускаем
 // после переподключения, даже если исходный выход уже удалён.
 inline std::atomic<int> endpointState{-1};
+// Последняя координата важнее промежуточных. Один сигнал будит уже
+// подключённый поток Core Audio, без запросов метаданных GSMTC при движении.
+inline std::atomic<int> targetVolume{-1};
+inline winrt::handle volumeWake{CreateEventW(nullptr,FALSE,FALSE,nullptr)};
+inline void requestVolume(int value){
+    targetVolume=std::clamp(value,0,100);
+    if(volumeWake)SetEvent(volumeWake.get());
+}
 struct AudioEvents: winrt::implements<AudioEvents,IAudioEndpointVolumeCallback>{
     HRESULT STDMETHODCALLTYPE OnNotify(PAUDIO_VOLUME_NOTIFICATION_DATA e) noexcept override{
         if(e)endpointState=int(e->fMasterVolume*100+.5f)+(e->bMuted?128:0);
@@ -32,7 +40,15 @@ inline void endpointLoop(std::stop_token stop){
             if(current)current->UnregisterControlChangeNotify(sink.get());
             current=nullptr;endpointState=-1;
         }
-        pauseWorker(stop,2000);
+        auto expires=GetTickCount64()+2000;
+        while(!stop.stop_requested()&&GetTickCount64()<expires){
+            if(volumeWake)WaitForSingleObject(volumeWake.get(),100);else Sleep(50);
+            int next=targetVolume.exchange(-1);
+            if(next>=0&&current){
+                if(FAILED(current->SetMasterVolumeLevelScalar(next/100.f,nullptr)))break;
+                Sleep(12);
+            }
+        }
     }
     if(current)current->UnregisterControlChangeNotify(sink.get());
 }
