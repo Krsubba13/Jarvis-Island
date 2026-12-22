@@ -79,7 +79,7 @@ struct YandexPlayer {
             if(!player){player=name==L"Плеер";continue;}
             // В открытой очереди есть второй блок управления и отдельные
             // сердечки строк. Граница списка исключает команды этим строкам.
-            if(type==UIA_PaneControlTypeId){modal=true;continue;}
+            if(type==UIA_PaneControlTypeId||type==UIA_CustomControlTypeId){modal=true;continue;}
             if(type==UIA_TextControlTypeId&&name==title)matched=true;
             if(type!=UIA_ButtonControlTypeId)continue;
             if(name==L"Очередь воспроизведения"){
@@ -110,11 +110,13 @@ struct YandexBridge {
     }
     void refresh(Media& media){
         auto view=snapshot(media);
-        media.yandexReady=view.matched;
-        if(!view.matched)return;
-        media.liked=view.state(view.like)==1;
+        // Даже замороженное окно сообщает о доступных кнопках. Состояние
+        // сердечка принимаем только для совпадающего трека.
+        media.yandexReady=bool(view.like);
         media.canShuffle=bool(view.shuffle);
         media.canRepeat=bool(view.repeat);
+        if(!view.matched)return;
+        media.liked=view.state(view.like)==1;
         if(auto v=view.state(view.shuffle);v>=0)media.shuffle=v==1;
         if(auto v=view.state(view.repeat);v>=0)media.repeat=v==2?1:v?2:0;
     }
@@ -122,7 +124,6 @@ struct YandexBridge {
         auto view=snapshot(media);
         YandexWindow window;
         if(!window.main)return -15;
-        if(view.matched&&((action==15&&!view.queue)||(action==10&&!view.shuffle)||(action==11&&!view.repeat)))return -16;
         // Chromium блокирует Invoke у свёрнутого окна. Восстанавливаем его
         // без активации и повторно ищем элементы после смены дерева.
         bool minimized=IsIconic(window.main)!=FALSE;
@@ -149,7 +150,7 @@ struct YandexBridge {
             Sleep(160);
             if(GetForegroundWindow()!=window.main)ShowWindowAsync(window.main,SW_SHOWMINNOACTIVE);
         }
-        return accepted?17:-15;
+        return accepted?17:view.matched&&!target?-16:-15;
     }
 };
 }

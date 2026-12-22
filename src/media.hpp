@@ -142,14 +142,15 @@ struct MediaStateManager {
             if(stop.stop_requested())return;
             if(cmd.action==15||(cmd.action>=20&&cmd.action<=22)){
                 auto source=pick();
-                mediaResult=-15;
+                int result=-15;
                 if(source&&source->id==cmd.id&&last.yandex&&last.id==cmd.id&&cmd.key==trackKey(last)){
                     try{
                         auto props=bounded(source->session.TryGetMediaPropertiesAsync());
                         if(props&&props.Title()==last.title&&props.Artist()==last.artist)
-                            mediaResult=yandex.invoke(last,cmd.action==15?15:cmd.action-10);
+                            result=yandex.invoke(last,cmd.action==15?15:cmd.action-10);
                     }catch(...){log("Yandex control unavailable");}
                 }
+                mediaResult=result;
                 continue;
             }
             if(cmd.action==12){

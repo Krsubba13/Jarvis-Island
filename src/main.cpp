@@ -316,7 +316,7 @@ int run(HINSTANCE instance,Str arguments){
     if(!RegisterClassW(&wc))return 2;
     panel.hwnd=CreateWindowExW(WS_EX_TOPMOST|WS_EX_NOACTIVATE|WS_EX_TOOLWINDOW,wc.lpszClassName,L"Jarvis Island",WS_POPUP,0,0,232,44,nullptr,nullptr,instance,nullptr);
     if(!panel.hwnd)return 3;
-    refresh();pinned=(previewMode&&arguments.empty())||cfg.get(L"pin")||arguments==L"--home"||arguments==L"--player";
+    refresh();pinned=cfg.get(L"pin")||arguments==L"--home"||arguments==L"--player";
     selectPage(arguments==L"--player"&&mediaEnabled?0:5);arrange();ShowWindow(panel.hwnd,SW_SHOWNOACTIVATE);
     tray.cbSize=sizeof(tray);tray.hWnd=panel.hwnd;tray.uID=1;tray.uFlags=NIF_ICON|NIF_MESSAGE|NIF_TIP;
     tray.uCallbackMessage=WM_APP+1;tray.hIcon=wc.hIcon;wcscpy_s(tray.szTip,L"Jarvis Island");Shell_NotifyIconW(NIM_ADD,&tray);
