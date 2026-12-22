@@ -14,6 +14,7 @@ inline unsigned blend(unsigned a,unsigned b,float t){
     return result;
 }
 inline Str faceFamily=L"Segoe UI";
+extern unsigned surfaces[];
 struct Canvas {
     HWND hwnd{}; com_ptr<ID2D1HwndRenderTarget> target;com_ptr<ID2D1SolidColorBrush> brush;
     std::map<int,com_ptr<IDWriteTextFormat>> styles;
@@ -111,6 +112,7 @@ struct Canvas {
             MARGINS margins{-1,-1,-1,-1};DwmExtendFrameIntoClientArea(hwnd,&margins);
             DwmSetWindowAttribute(hwnd,DWMWA_SYSTEMBACKDROP_TYPE,&effect,sizeof(effect));backdrop=effect;
         }
+        if(theme>6)base=surfaces[theme];
         if(theme==6){
             base=0;ink=0xf5f7fc;muted=0xa7afc0;
             box(0,0,w,h,radius,base,opacity);

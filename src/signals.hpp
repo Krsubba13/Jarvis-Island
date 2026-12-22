@@ -3,7 +3,7 @@
 // ни отрисовки на потоке обратного вызова нет. Старое устройство отпускаем
 // после переподключения, даже если исходный выход уже удалён.
 inline std::atomic<int> endpointState{-1};
-struct AudioEvents final: winrt::implements<AudioEvents,IAudioEndpointVolumeCallback>{
+struct AudioEvents: winrt::implements<AudioEvents,IAudioEndpointVolumeCallback>{
     HRESULT STDMETHODCALLTYPE OnNotify(PAUDIO_VOLUME_NOTIFICATION_DATA e) noexcept override{
         if(e)endpointState=int(e->fMasterVolume*100+.5f)+(e->bMuted?128:0);
         return S_OK;
@@ -36,6 +36,7 @@ inline void endpointLoop(std::stop_token stop){
     }
     if(current)current->UnregisterControlChangeNotify(sink.get());
 }
+inline int feedbackDuration=1450;
 inline int motion[3]{},motionTheme=-1;
 inline Str motionKey(int index,int skin){return L"motion."+number(skin)+L"."+number(index);}
 inline int defaultMotion(int skin){
@@ -43,7 +44,7 @@ inline int defaultMotion(int skin){
     return effects[skin];
 }
 struct Feedback{
-    int kind{},volume{},last=-1;bool mute{};
+    int preview=-1,kind{},volume{},last=-1;bool mute{};
     HKL layout{};Str language;
     ULONGLONG start{},until{},sample{};
     Spring level,visibility;
@@ -51,7 +52,7 @@ struct Feedback{
         auto now=GetTickCount64();
         if(now>=until||event!=kind||event!=1)start=now;
         if(now>=until)level.x=value/100.;
-        kind=event;volume=value;mute=muted;language=label;until=now+1450;
+        preview=-1;kind=event;volume=value;mute=muted;language=label;until=now+feedbackDuration;
     }
     bool update(ULONGLONG now,double dt){
         if(now-sample>=80){
@@ -78,9 +79,10 @@ struct Feedback{
     void draw(Canvas& c){
         if(visibility.x<=0)return;
         int fx=motion[kind]?motion[kind]:defaultMotion(theme);
+        if(preview>=0){fx=int(cfg.get(motionKey(kind,preview),0,11));if(!fx)fx=defaultMotion(preview);}
         float a=lite||fx==11?float(GetTickCount64()<until):float(visibility.x);
         float phase=float(GetTickCount64()-start)*.009f;
-        float x=(c.w-226)/2,y=5+(1-a)*5;
+        float x=(c.w-226)/2,y=(c.h>80?15.f:5.f)+(1-a)*5;
         unsigned col=mute?0xff6484:c.accent;
         auto saved=c.alpha;c.alpha=a;
         c.box(x,y,226,30,15,c.light?0xe2e7ef:0x10141b);

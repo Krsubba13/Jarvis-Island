@@ -103,3 +103,6 @@ src/main.cpp, signals.hpp, island.hpp, settings.hpp, glass.hpp, VERSION. Общ�
 
 ### Этап 6 · Главная с плеером, навигация, стили часов и индикаторов, таймер с секундами
 src/dashboard.hpp, island.hpp, routines.hpp, activity.hpp, glass.hpp, main.cpp, platform.hpp, settings.hpp. Общая сборка и проверка запланированы на этап 11. Далее этап 7
+
+### Этап 7 · Вертикальные настройки, темы и эффекты внутри нативного острова
+src/appearance.hpp, settings.hpp, main.cpp, signals.hpp, island.hpp, glass.hpp, tests/UiProbe.cpp. Исправлен конфликт final с C++/WinRT из первой сборки. Общая сборка и проверка запланированы на этап 11. Далее этап 8

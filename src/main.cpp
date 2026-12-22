@@ -28,15 +28,9 @@ inline void setPass(bool enabled){
     panel.reset();++generation;
 }
 inline void settings(){
-    auto w=prefs.hwnd;
-    if(!IsWindowVisible(w)){
-        auto r=monitors[monitorIndex%monitors.size()];
-        UINT dx=96,dy=96;GetDpiForMonitor(MonitorFromRect(&r,2),MDT_EFFECTIVE_DPI,&dx,&dy);
-        int width=MulDiv(792,dx,96),height=MulDiv(640,dy,96);
-        SetWindowPos(w,HWND_TOP,(r.right+r.left-width)/2,(r.bottom+r.top-height)/2,width,height,SWP_SHOWWINDOW);
-        SetWindowRgn(w,CreateRoundRectRgn(0,0,width+1,height+1,48,48),TRUE);
-    }
-    SetForegroundWindow(w);InvalidateRect(w,nullptr,FALSE);
+    if(pass)setPass(false);
+    hidden=false;foldUntilLeave=false;expanded=true;
+    selectPage(11);jumpTo(section);section=1;motionTheme=-1;++generation;
 }
 // Перетаскивание не активирует окно. При отпускании сохраняем точку
 // привязки и относительную высоту, независимую от DPI экрана.
@@ -99,18 +93,17 @@ inline int tick(){
         bool playing=data.media.playing;int unread=data.unread;
         {std::lock_guard lock(mutex);data=shared;}
         if(gameView!=data.system.game || (gameView&&profile!=data.system.app)){
-            gameView=data.system.game;profile=gameView?data.system.app:L"";refresh();selectPage(gameView?3:mediaEnabled&&autoMusic&&data.media.playing?0:5);dirty=true;
+            gameView=data.system.game;profile=gameView?data.system.app:L"";refresh();if(page!=11)selectPage(gameView?3:mediaEnabled&&autoMusic&&data.media.playing?0:5);dirty=true;
         }
         if(endpointState>=0){data.media.volume=endpointState&127;data.media.muted=endpointState>=128;}
         if(data.media.playing && !playing)dirty=true;
-        if(!ringing && !dnd && !(gameView&&quietGame) && data.unread>unread){
+        if(page!=11 && !ringing && !dnd && !(gameView&&quietGame) && data.unread>unread){
             selectPage(4);popupUntil=seconds+timeout;noticeIndex=0;
-        }else if(!playing&&data.media.playing&&mediaEnabled&&autoMusic&&!gameView&&!ringing)selectPage(0);
+        }else if(page!=11&&!playing&&data.media.playing&&mediaEnabled&&autoMusic&&!gameView&&!ringing)selectPage(0);
         sample=ms;
     }
     if(dirty){
-        bridge.enabled=(IsWindowVisible(prefs.hwnd)&&section==10)||(page==7&&spring.x>.5&&!hidden);
-        if(IsWindowVisible(prefs.hwnd)&&(section==10||section==15||section==13||section==7||section==5))InvalidateRect(prefs.hwnd,nullptr,FALSE);
+        bridge.enabled=(page==7||page==11)&&spring.x>.5&&!hidden;
         auto r=monitors[monitorIndex%monitors.size()];
         HMONITOR display=MonitorFromRect(&r,2);UINT dx=96,dy=96;
         GetDpiForMonitor(display,MDT_EFFECTIVE_DPI,&dx,&dy);
@@ -129,7 +122,7 @@ inline int tick(){
     if(!over)foldUntilLeave=false;
     if(foldUntilLeave)expanded=false;
     else if(!drag.armed&&ms-hoverChanged>=ULONGLONG(over?delayIn:delayOut))expanded=over;
-    bool open=expanded||pinned||popupUntil>seconds;
+    bool open=page==11||expanded||pinned||popupUntil>seconds;
     if(open&&page==7)bridge.enabled=true;
     auto oldX=spring.x;auto oldFade=fade.x;
     bool moving=spring.step(open,dt,speed/100.,bounce/100.);
@@ -143,11 +136,10 @@ inline int tick(){
     }
     moving=fade.step(1,dt,1.35)||moving;
     visual=mediaEnabled&&data.media.playing&&((open&&page==5)||(!open&&musicBlock&&!lite))?mode:0;
-    if(IsWindowVisible(prefs.hwnd)&&prefs.animating)InvalidateRect(prefs.hwnd,nullptr,FALSE);
     if((tooltip>=0&&ms-tooltipSince>=450&&lastDraw<tooltipSince+450)||panel.animating||dirty||moving||oldX!=spring.x||oldFade!=fade.x||(visual&&ms-lastDraw>=32)||ms-lastDraw>1000){
         arrange();InvalidateRect(panel.hwnd,nullptr,FALSE);UpdateWindow(panel.hwnd);lastDraw=ms;
     }
-    return (moving||panel.animating||(IsWindowVisible(prefs.hwnd)&&prefs.animating))?(lite?25:std::max(2,1000/refreshRate)):visual?33:50;
+    return (moving||panel.animating)?(lite?25:std::max(2,1000/refreshRate)):visual?33:50;
 }
 inline bool restartRequested{};
 inline UINT explorerReady=RegisterWindowMessageW(L"TaskbarCreated");
@@ -176,10 +168,14 @@ inline void trayMenu(){
     DestroyMenu(menu);PostMessageW(panel.hwnd,WM_NULL,0,0);trayCommand(command);
 }
 LRESULT CALLBACK procedure(HWND w,UINT msg,WPARAM key,LPARAM param){
-    bool main=w==panel.hwnd;auto& c=main?panel:prefs;
+    bool main=w==panel.hwnd;auto& c=panel;
     if(main&&msg==explorerReady){Shell_NotifyIconW(NIM_ADD,&tray);return 0;}
     switch(msg){
     case WM_MOUSEWHEEL:
+        if(page==11){
+            scroll=std::clamp(scroll-GET_WHEEL_DELTA_WPARAM(key)*.82f,0.f,scrollLimit);
+            InvalidateRect(w,nullptr,FALSE);return 0;
+        }
         if(main && (page==0||page==5) && spring.x>.9 && mediaEnabled){
             transport(GET_WHEEL_DELTA_WPARAM(key)>0?6:5);return 0;
         }
@@ -188,7 +184,7 @@ LRESULT CALLBACK procedure(HWND w,UINT msg,WPARAM key,LPARAM param){
     case WM_ERASEBKGND:return 1;
     case WM_PAINT:{
         PAINTSTRUCT ps{};BeginPaint(w,&ps);
-        if(c.hwnd==w)try{if(main)drawPanel();else drawSettings();}catch(...){log("paint failure");c.reset();}
+        if(c.hwnd==w)try{if(main)drawPanel();}catch(...){log("paint failure");c.reset();}
         EndPaint(w,&ps);return 0;}
     case WM_CAPTURECHANGED:
         if(main&&drag.armed){drag={};lastBounds={};++generation;}
@@ -265,8 +261,7 @@ int run(HINSTANCE instance,Str arguments){
     wc.hCursor=LoadCursorW(nullptr,IDC_ARROW);wc.lpfnWndProc=procedure;wc.lpszClassName=L"JarvisIsland.v1";
     if(!RegisterClassW(&wc))return 2;
     panel.hwnd=CreateWindowExW(WS_EX_TOPMOST|WS_EX_NOACTIVATE|WS_EX_TOOLWINDOW,wc.lpszClassName,L"Jarvis Island",WS_POPUP,0,0,232,44,nullptr,nullptr,instance,nullptr);
-    prefs.hwnd=CreateWindowExW(WS_EX_APPWINDOW,wc.lpszClassName,L"Jarvis Island Settings",WS_POPUP,0,0,792,640,nullptr,nullptr,instance,nullptr);
-    if(!panel.hwnd||!prefs.hwnd)return 3;
+    if(!panel.hwnd)return 3;
     refresh();pinned=arguments==L"--home"||arguments==L"--player";
     selectPage(arguments==L"--player"&&mediaEnabled?0:5);arrange();ShowWindow(panel.hwnd,SW_SHOWNOACTIVATE);
     tray.cbSize=sizeof(tray);tray.hWnd=panel.hwnd;tray.uID=1;tray.uFlags=NIF_ICON|NIF_MESSAGE|NIF_TIP;
@@ -292,8 +287,8 @@ int run(HINSTANCE instance,Str arguments){
     if(timer)CloseHandle(timer);Shell_NotifyIconW(NIM_DELETE,&tray);stopSignal();
     for(int i=1;i<=4;i++)UnregisterHotKey(panel.hwnd,i);
     media.join();audio.join();display.join();network.join();monitor.join();notices.join();
-    panel.reset();prefs.reset();panel.styles.clear();prefs.styles.clear();fonts=nullptr;factory=nullptr;
-    DestroyWindow(prefs.hwnd);DestroyWindow(panel.hwnd);return 0;
+    panel.reset();panel.styles.clear();fonts=nullptr;factory=nullptr;
+    DestroyWindow(panel.hwnd);return 0;
 }
 }
 int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR args,int){

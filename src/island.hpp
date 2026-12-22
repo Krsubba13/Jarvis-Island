@@ -3,11 +3,11 @@
 #include "bridge.hpp"
 namespace island::v1 {
 inline Config cfg;
-inline Canvas panel,prefs;
+inline Canvas panel;
 inline Snapshot data;
 inline bool english{},pinned{},hidden{},pass{},expanded{},lite{},gameView{},dnd{},quietGame{},clock12{},daily{},autoMusic{},blur{},ringing{};
 inline int dockHeight=500;
-inline int page{},section{},position{},monitorIndex{},theme{},opacity{},shine{},rounding{},speed{},delayIn{},delayOut{},mode{},minutes{},alarmMinute{},sound{},timeout{},scale{},hotkey{},metrics{},noticeIndex{},monthOffset{},saturation{};
+inline int page{},section=1,position{},monitorIndex{},theme{},opacity{},shine{},rounding{},speed{},delayIn{},delayOut{},mode{},minutes{},alarmMinute{},sound{},timeout{},scale{},hotkey{},metrics{},noticeIndex{},monthOffset{},saturation{};
 inline unsigned tint{},systemTint{};
 inline time_t deadline{},alarm{},popupUntil{},watchStart{},watchSaved{};
 inline Spring spring,fade;
@@ -63,6 +63,7 @@ inline void drawAudio(Canvas& c,float x,float y,float width,float height,int cou
 #include "signals.hpp"
 #include "activity.hpp"
 #include "dashboard.hpp"
+#include "appearance.hpp"
 inline void drawSystem(Canvas& c,bool game){
     auto& s=data.system;
     if(game){
@@ -144,6 +145,7 @@ inline void drawPanel(){
     c.radius=std::min(c.w/2,shapeRadius(t));c.lite=lite;c.glow=shine/100.f;
     auto color=data.media.art&&page==5?data.media.art->color:tint;
     c.glass(theme,blend(0x89939b,color,saturation/100.f),opacity/100.f,blur,t<.12f);
+    if(textColor)c.ink=swatches[textColor];
     if(t<.36f){
         c.alpha=1-t/.36f;
         c.target->SetTransform(Matrix3x2F::Translation((c.w-activity.total)/2,(c.h-34)/2));
@@ -180,6 +182,8 @@ inline void drawPanel(){
         pill(c,L"\xE921",374,16,29,29,[]{pinned=expanded=false;foldUntilLeave=true;popupUntil=0;if(page==11)selectPage(previousPage);},false,13);
         if(hovered!=tooltip){tooltip=hovered;tooltipSince=GetTickCount64();}
         float appear=std::clamp(float(fade.x),0.f,1.f);c.alpha*=appear;
+        if(page==11)drawSettings(c);
+        if(page==12)design(c);
         if(page==5)region(c,1,0,6*(1-appear),[&]{homeView(c);});
         if(page==5||page==9||page==10)pill(c,L"\xE712",193,61,24,23,[]{selectPage(page==10?5:10);},false,12);
         region(c,.894f,0,6*(1-appear),[&]{
@@ -221,7 +225,7 @@ inline void drawPanel(){
         }
         });
         if(tooltip>=0&&GetTickCount64()-tooltipSince>450){
-            float x=std::clamp(tooltip*43.f-26,12.f,330.f);
+            x=std::clamp(tooltip*43.f-26,12.f,330.f);
             c.box(x,51,130,29,12,c.ink,.98f);c.text(labels[tooltip],x,51,130,29,12,c.base,1,true);
         }
     }

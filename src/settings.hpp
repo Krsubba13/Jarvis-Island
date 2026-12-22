@@ -44,13 +44,19 @@ inline void refresh(){
         if(!RegisterHotKey(panel.hwnd,1,MOD_CONTROL|MOD_ALT|MOD_SHIFT|MOD_NOREPEAT,L"IJO"[hotkey]))log("hotkey unavailable");
     }
     tint=theme==4?unsigned(get(L"tint",0x34b6bd,0xffffff)):theme==2?0xa476ff:theme==5?0x8ac9e6:theme==1?0x5788b0:theme==6?0x4fe8ff:systemTint;
-    if((!mediaEnabled&&page==0)||(!monitoring&&page==2)||(!games&&page==3))selectPage(1);
-    if(prefs.hwnd)InvalidateRect(prefs.hwnd,nullptr,FALSE);
+    if((!monitoring&&page==2)||(!networkEnabled&&page==13))selectPage(5);
+    if(theme>5)tint=accents[theme];
+    clockFace=get(L"face",0,9);clockFont=get(L"font",0,35);
+    if(faceFamily!=families[clockFont]){faceFamily=families[clockFont];panel.styles.clear();}
+    indicator=get(L"indicator",0,8);loadMask=get(L"loads",7,15);
+    homeBlock=get(L"homeBlock",0,2);textColor=get(L"textColor",0,9);
+    feedbackDuration=get(L"eventDuration",1450,4000);
+    if(panel.hwnd)InvalidateRect(panel.hwnd,nullptr,FALSE);
     ++generation;
 }
 inline void transfer(bool save){
     wchar_t file[MAX_PATH]=L"JarvisIsland.ini";OPENFILENAMEW dialog{sizeof(dialog)};
-    dialog.hwndOwner=prefs.hwnd;dialog.lpstrFilter=L"Jarvis Island\0*.ini\0";dialog.lpstrFile=file;dialog.nMaxFile=MAX_PATH;
+    dialog.hwndOwner=panel.hwnd;dialog.lpstrFilter=L"Jarvis Island\0*.ini\0";dialog.lpstrFile=file;dialog.nMaxFile=MAX_PATH;
     dialog.lpstrDefExt=L"ini"; dialog.Flags=OFN_NOCHANGEDIR|OFN_OVERWRITEPROMPT|OFN_PATHMUSTEXIST|(save?0:OFN_FILEMUSTEXIST);
     if(save){if(GetSaveFileNameW(&dialog))CopyFileW(cfg.file.c_str(),file,FALSE);}
     else if(GetOpenFileNameW(&dialog)){
@@ -63,7 +69,7 @@ inline void transfer(bool save){
 }
 inline void addGame(bool exclude){
     wchar_t file[MAX_PATH]{};OPENFILENAMEW dialog{sizeof(dialog)};
-    dialog.hwndOwner=prefs.hwnd;dialog.lpstrFilter=L"Application\0*.exe\0";dialog.lpstrFile=file;dialog.nMaxFile=MAX_PATH;
+    dialog.hwndOwner=panel.hwnd;dialog.lpstrFilter=L"Application\0*.exe\0";dialog.lpstrFile=file;dialog.nMaxFile=MAX_PATH;
     dialog.Flags=OFN_NOCHANGEDIR|OFN_FILEMUSTEXIST;
     if(GetOpenFileNameW(&dialog)){
         Str name=fs::path(file).filename().wstring();
@@ -73,29 +79,16 @@ inline void addGame(bool exclude){
         cfg.set(L"selected",name);
     }
 }
-inline void drawSettings(){
-    auto& c=prefs;c.begin(GetDpiForWindow(c.hwnd)*1.f);c.radius=25;c.glow=shine/100.f;c.lite=lite;
-    c.glass(theme,tint,.95f,blur);
-    c.box(10,10,239,620,22,c.ink,.036f);
-    c.text(L"Jarvis Island",32,19,199,40,25,c.ink,1);
-    c.button(L"\xE8BB",740,17,36,35,[]{ShowWindow(prefs.hwnd,SW_HIDE);},false,14);
+inline void drawSection(Canvas& c,int group){
     Str labels[]={tr(L"Общие",L"General"),tr(L"Внешний вид",L"Appearance"),tr(L"Динамический остров",L"Island"),
         tr(L"Анимации",L"Motion"),tr(L"Музыка",L"Music"),tr(L"Уведомления",L"Notifications"),
         tr(L"Часы и будильники",L"Clock and alarms"),tr(L"Мониторинг системы",L"System monitor"),
         tr(L"Игровой режим",L"Game mode"),tr(L"Игровые профили",L"Game profiles"),tr(L"Устройства",L"Devices"),
         tr(L"Горячие клавиши",L"Hotkeys"),tr(L"Производительность",L"Performance"),tr(L"Диагностика",L"Diagnostics"),tr(L"О программе",L"About"),tr(L"Сеть",L"Network")};
-    for(int slot=0;slot<16;slot++){
-        int i=slot==5?15:slot>5?slot-1:slot;
-        float y=66+34.5f*slot;
-        c.hit(18,y,222,34,[i]{section=i;});
-        if(section==i||inside(c.hits.back().rect,c.mx,c.my))c.box(18,y,222,34,11,c.accent,section==i?.25f:.09f);
-        c.text(Str(1,L"\xE713\xE790\xE7F4\xE916\xE8D6\xEA8F\xE823\xE9D9\xE7FC\xE77B\xE7F8\xE765\xE945\xE9D9\xE946\xE701"[i]),30,y,25,34,15,c.accent,2,true);
-        c.text(labels[i],64,y,171,34,14,c.ink,section==i);
-    }
-    c.text(labels[section],276,38,461,55,29,c.ink,1);
+    c.text(labels[group],278,66,470,40,17,c.muted,1);
     float y=109;
     auto row=[&](Str name,Str value,Action action={},bool on=false){
-        c.box(272,y,494,51,14,c.ink,.053f);c.text(name,289,y,270,51,15,c.ink);
+        c.line(292,y+53,741,y+53,c.ink,1,.08f);c.text(name,289,y,270,51,17,c.ink);
         if(action)c.button(value,565,y+7,189,37,action,on);
         else c.text(value,555,y,200,51,14,c.accent,1,true);
         y+=57;
@@ -107,16 +100,16 @@ inline void drawSettings(){
         row(name,title,[=]{change(key,(value+1)%(max+1),local);},true);
     };
     auto range=[&](Str name,Str key,int value,int low,int high,int step,Str unit,bool local=false){
-        c.box(272,y,494,51,14,c.ink,.053f);c.text(name,289,y,259,51,15,c.ink);
+        c.line(292,y+53,741,y+53,c.ink,1,.08f);c.text(name,289,y,259,51,17,c.ink);
         c.button(L"−",566,y+7,38,37,[=]{change(key,std::max(low,value-step),local);});
         c.text(number(value)+unit,606,y,105,51,14,c.accent,1,true);
         c.button(L"+",716,y+7,38,37,[=]{change(key,std::min(high,value+step),local);});y+=57;
     };
-    Str themes[]={L"Liquid Glass Light",L"Liquid Glass Dark",L"Jarvis Violet",L"Windows",tr(L"Своя тема",L"Custom"),L"Graphite Dark",L"OLED Black",L"Glass",L"Pine",L"Bordeaux",L"Amber",L"Ice",L"Ruby",L"Mint",L"Indigo",L"Rose",L"Plum"};
+    auto& themes=themeNames;
     Str places[]={tr(L"Слева вверху",L"Top left"),tr(L"По центру вверху",L"Top center"),tr(L"Справа вверху",L"Top right"),
         tr(L"Слева внизу",L"Bottom left"),tr(L"По центру внизу",L"Bottom center"),tr(L"Справа внизу",L"Bottom right"),
         tr(L"Левая грань",L"Left edge"),tr(L"Правая грань",L"Right edge")};
-    switch(section){
+    switch(group){
     case 0:
         toggle(tr(L"Английский язык",L"English"),L"en",english);
         row(tr(L"Автозапуск",L"Start with Windows"),startup()?tr(L"Вкл.",L"On"):tr(L"Выкл.",L"Off"),[]{startup(true);});
@@ -134,7 +127,6 @@ inline void drawSettings(){
         range(tr(L"Блики",L"Highlights"),L"shine",shine,0,100,5,L"%");
         range(tr(L"Насыщенность",L"Saturation"),L"saturation",saturation,0,100,5,L"%");
         range(tr(L"Скругление",L"Radius"),L"radius",rounding,10,44,2,L"");
-        c.box(389,526,252,42,21,c.base,.93f);c.text(L"◉       "+formatTime(time(nullptr),L"%H:%M")+L"       ♪",389,526,252,42,16,c.accent,1,true);
         if(theme==4)for(int i=0;i<6;i++){
             unsigned rgb=std::array<unsigned,6>{0xff7099,0x5987ff,0x30bfb1,0xf5a240,0xa079ff,0x94b935}[i];
             float x=288+i*57.f;c.box(x,y+11,40,40,20,rgb);c.hit(x,y+11,40,40,[rgb]{change(L"tint",rgb);});
@@ -147,11 +139,21 @@ inline void drawSettings(){
         toggle(tr(L"Скрывать на полном экране",L"Hide in fullscreen"),L"hideFull",cfg.get(L"hideFull",1));
         toggle(tr(L"Скрывать и в играх",L"Also hide in games"),L"hideGame",cfg.get(L"hideGame"));
         row(tr(L"Закрепление",L"Pin"),pinned?L"✓":L"—",[]{pinned=!pinned;});break;
-    case 3:
+    case 3:{
+        int id=motionTheme<0?theme:motionTheme;
+        row(tr(L"Для темы",L"For theme"),themeNames[id],[id]{motionTheme=(id+1)%17;});
+        Str names[]={tr(L"Авто",L"Auto"),tr(L"Плавно",L"Smooth"),tr(L"Неон",L"Neon"),tr(L"Стекло",L"Glass"),tr(L"Сегменты",L"Steps"),tr(L"Волна",L"Wave"),tr(L"Пружина",L"Spring"),tr(L"Комета",L"Comet"),tr(L"Затвор",L"Shutter"),tr(L"Эхо",L"Echo"),tr(L"Призма",L"Prism"),tr(L"Статика",L"Still")};
+        for(int i=0;i<3;i++){
+            auto key=motionKey(i,id);int n=int(cfg.get(key,0,11));
+            cycle(i==0?tr(L"Раскладка",L"Layout"):i==1?tr(L"Громкость",L"Volume"):tr(L"Мьют",L"Mute"),key,n,11,n?names[n]:names[0]+L" · "+names[defaultMotion(id)]);
+            pill(c,L"▷",494,y-49,42,38,[i,id]{feedback.show(i,69,i==2,L"RU");feedback.preview=id;});
+        }
+        range(tr(L"Время показа",L"Event duration"),L"eventDuration",feedbackDuration,450,4000,100,L" ms");
+        row(tr(L"Эффекты темы",L"Theme effects"),tr(L"Сбросить",L"Reset"),[id]{for(int i=0;i<3;i++)cfg.set(motionKey(i,id),0);refresh();});
         range(tr(L"Пружина",L"Spring"),L"bounce",bounce,0,100,10,L"%");
         range(tr(L"Скорость",L"Speed"),L"speed",speed,25,200,25,L"%");
         range(tr(L"Раскрытие",L"Open delay"),L"open",delayIn,0,2000,50,L" ms");
-        range(tr(L"Сворачивание",L"Close delay"),L"close",delayOut,0,3000,50,L" ms");break;
+        range(tr(L"Сворачивание",L"Close delay"),L"close",delayOut,0,3000,50,L" ms");break;}
     case 4:{
         toggle(tr(L"Музыка в капсуле",L"Compact music"),L"musicBlock",musicBlock);
         Str modes[]={tr(L"Выкл.",L"Off"),tr(L"Спектр",L"Spectrum"),tr(L"Волна",L"Wave"),tr(L"Полосы",L"Bars"),tr(L"Компактный",L"Compact")};
@@ -166,20 +168,29 @@ inline void drawSettings(){
         toggle(tr(L"Тишина в игре",L"Quiet in games"),L"quiet",quietGame,true);
         range(tr(L"Длительность",L"Duration"),L"timeout",timeout,1,30,1,L" s");
         row(tr(L"Фильтр источников",L"Source filter"),tr(L"Сбросить",L"Reset"),[]{cfg.set(L"blocked",L"");});break;
-    case 6:
+    case 6:{
+        const wchar_t* faces[]={L"Digital",L"Seconds",L"Tiles",L"Flip",L"Analog",L"Orbits",L"Neon",L"Invert",L"Shadow",L"Line"};
+        cycle(tr(L"Вид часов",L"Clock style"),L"face",clockFace,9,faces[clockFace]);
+        cycle(tr(L"Шрифт",L"Font"),L"font",clockFont,35,families[clockFont]);
         toggle(tr(L"Свернуть при старте",L"Fold on timer start"),L"foldTimer",autoFold);
         toggle(tr(L"Таймер в капсуле",L"Compact timer"),L"timerBlock",timerBlock);
         toggle(tr(L"12-часовой формат",L"12-hour format"),L"12h",clock12);
-        range(tr(L"Таймер",L"Timer"),L"minutes",minutes,1,180,1,L" min");
+        range(tr(L"Таймер",L"Timer"),L"minutes",minutes,0,180,1,L" min");
         row(tr(L"Будильник",L"Alarm"),formatTime(nextAlarm(time(nullptr),alarmMinute),L"%H:%M"));
         for(int step:{-60,-1,1,60}){float x=step==-60?285.f:step==-1?400.f:step==1?515.f:630.f;
             c.button((step>0?L"+":L"")+number(step),x,y,104,39,[step]{change(L"minute",(alarmMinute+step+1440)%1440);if(alarm)schedule();});}
         y+=48;toggle(tr(L"Каждый день",L"Daily"),L"daily",daily);
-        cycle(tr(L"Системный звук",L"System sound"),L"sound",sound,2,number(sound+1));break;
-    case 7:
+        cycle(tr(L"Системный звук",L"System sound"),L"sound",sound,2,number(sound+1));break;}
+    case 7:{
+        const wchar_t* kinds[]={L"Rings",L"Bold",L"Dots",L"Bars",L"Line",L"Glow",L"Fill",L"Pulse",L"Tiles"};
+        cycle(tr(L"Индикаторы",L"Indicators"),L"indicator",indicator,8,kinds[indicator]);
+        for(int i=0;i<4;i++){
+            int bit=1<<i;
+            row(std::array{L"CPU",L"GPU",L"RAM",L"VRAM"}[i],loadMask&bit?tr(L"Вкл.",L"On"):tr(L"Выкл.",L"Off"),[bit]{change(L"loads",loadMask^bit);},loadMask&bit);
+        }
         toggle(tr(L"Счётчики Windows",L"Windows counters"),L"monitor",monitoring);
         range(tr(L"Интервал",L"Interval"),L"interval",interval,1,10,1,L" s",true);
-        row(L"GPU / Hot Spot",metric(data.system.edge,L"°")+L" / "+metric(data.system.hot,L"°"));break;
+        row(L"GPU / Hot Spot",metric(data.system.edge,L"°")+L" / "+metric(data.system.hot,L"°"));break;}
     case 8:
         toggle(tr(L"DXGI через ETW",L"DXGI via ETW"),L"trace",cfg.get(L"trace",1));
         toggle(tr(L"Игра в капсуле",L"Compact game"),L"gameBlock",gameBlock);
@@ -278,7 +289,5 @@ inline void drawSettings(){
         networkGraph(c,286,522,458,50);break;}
     case 14:row(L"Jarvis Island",ISLAND_VERSION);row(tr(L"Лицензия",L"License"),L"MIT");row(L"Windows 11",L"x64  ·  C++20");break;
     }
-    c.text(L"JARVIS    /    ISLAND                                     "+Str(ISLAND_VERSION)+L"   PREVIEW",284,584,455,30,11,c.muted,1);
-    c.end();
 }
 }
