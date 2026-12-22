@@ -4,7 +4,14 @@ namespace island::v1 {
 using namespace D2D1;
 using RectF32=D2D1_RECT_F;
 using Action=std::function<void()>;
-struct Hit {RectF32 rect;Action action;};
+// Копия обработчика остаётся у окна на время захвата мыши.
+// Список областей перерисовывается и может переместиться на каждом кадре.
+using Scrub=std::function<void(float,float,bool)>;
+struct Hit {RectF32 rect;Action action;Scrub scrub{};};
+inline Scrub activeScrub;
+inline Str previewKey;
+inline int previewValue{};
+inline int sliderValue(const Str& key,int value){return previewKey==key?previewValue:value;}
 inline bool inside(RectF32 r,float x,float y){return x>=r.left && x<r.right && y>=r.top && y<r.bottom;}
 inline com_ptr<ID2D1Factory> factory;
 inline com_ptr<IDWriteFactory> fonts;

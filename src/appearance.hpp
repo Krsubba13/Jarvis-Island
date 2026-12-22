@@ -22,10 +22,12 @@ inline void design(Canvas& c){
     pill(c,photoError?tr(L"Ошибка",L"Error"):tr(L"Фото",L"Photo"),313,255,91,33,choosePhoto,picture.width!=0);
     c.text(tr(L"Непрозрачность",L"Opacity"),18,303,165,36,13,c.ink,1);
     c.box(183,319,156,4,2,c.ink,.18f);
-    float w=(opacity-40)*2.6f;
+    int shown=sliderValue(L"opacity",opacity);
+    float w=(shown-40)*2.6f;
     c.box(183,319,w,4,2,c.ink);c.box(176+w,314,14,14,7,c.ink);
-    c.hit(175,305,172,32,[]{change(L"opacity",std::clamp(40+int((panel.mx-183)/2.6f+.5f),40,100),true);});
-    c.text(metric(opacity),350,303,55,36,13,c.ink,1,true);
+    c.hit(175,305,172,32,[]{});
+    slider(c,L"opacity",183,156,40,100,1,[](int value){change(L"opacity",value,true);});
+    c.text(metric(shown),350,303,55,36,13,c.ink,1,true);
     c.text(tr(L"Текст",L"Text"),18,354,90,38,13,c.ink,1);
     for(int i=0;i<10;i++){
         float x=112+30.f*i;
@@ -61,6 +63,7 @@ inline void drawSettings(Canvas& c){
         for(int i=firstOption;i<std::min(int(options.size()),firstOption+9);i++){
             pill(c,options[i],32,121+(i-firstOption)*44.f,358,38,[i]{chooseOption(i);options.clear();},currentOption==i);
         }
+        scrollBar(c,398,121,390,9,firstOption,int(options.size())-9);
         pill(c,L"↑",34,522,80,33,[]{firstOption=std::max(0,firstOption-9);});
         pill(c,tr(L"Закрыть",L"Close"),126,522,170,33,[]{options.clear();});
         pill(c,L"↓",308,522,80,33,[]{firstOption=std::min(std::max(0,int(options.size())-9),firstOption+9);});
@@ -76,5 +79,5 @@ inline void drawSettings(Canvas& c){
         y+=sectionSize(id);
     }
     c.target->PopAxisAlignedClip();
-    c.box(407,110+scroll/scrollLimit*412,3,52,1.5f,c.ink,.31f);
+    scrollBar(c,408,110,464,470,scroll,scrollLimit);
 }

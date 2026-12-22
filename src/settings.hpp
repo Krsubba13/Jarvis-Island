@@ -125,13 +125,12 @@ inline void drawSection(Canvas& c,int group){
     };
     auto range=[&](Str name,Str key,int value,int low,int high,int step,Str unit,bool local=false){
         c.line(292,y+53,741,y+53,c.ink,1,.08f);c.text(name,289,y,194,51,17,c.ink);
+        value=sliderValue(key,value);
         float fill=115.f*(value-low)/std::max(1,high-low);
         c.box(493,y+24,115,5,2,c.ink,.19f);c.box(493,y+24,fill,5,2,c.ink);
         c.box(485+fill,y+18,16,16,8,c.ink);
-        c.hit(485,y+4,131,43,[=]{
-            float f=std::clamp(((panel.mx+194)/.77f-493)/115.f,0.f,1.f);
-            change(key,std::clamp(low+int(std::round(f*(high-low)/step))*step,low,high),local);
-        });
+        c.hit(485,y+4,131,43,[]{});
+        slider(c,key,493*.77f-194,115*.77f,low,high,step,[=](int target){change(key,target,local);});
         c.button(L"−",619,y+7,29,37,[=]{change(key,std::max(low,value-step),local);});
         c.text(number(value)+unit,648,y,76,51,15,c.accent,1,true);
         c.button(L"+",725,y+7,29,37,[=]{change(key,std::min(high,value+step),local);});y+=57;

@@ -117,11 +117,13 @@ int main(int argc,char** argv){
     }else if(listen){
         pump(3300);capture(panel.hwnd,L"session");pinned=true;selectPage(0);pump(700);capture(panel.hwnd,L"player");
         std::cout<<"connected "<<data.media.connected<<" playing "<<data.media.playing<<" pcm "<<data.sound<<" art "<<bool(data.media.art)<<"\n";
+        std::cout<<"Yandex "<<data.media.yandex<<" UIA "<<data.media.yandexReady<<" repeat control "<<data.media.canRepeat<<" shuffle control "<<data.media.canShuffle<<"\n";
         showList(0);pump(1400);capture(panel.hwnd,L"sessionList");
         std::cout<<"Visible sessions "<<data.media.sessions.size()<<"\n";
         selectPage(5);pump(550);capture(panel.hwnd,L"dashboard");
     }else{
         pump(3000);capture(panel.hwnd,L"compact");
+        if(abs(panel.w-(clock12?104:82))>2)return 58;
         for(int i=0;i<56;i++){
             pinned=i<29;pump(17);capture(panel.hwnd,L"motion"+number(100+i));
         }
@@ -164,7 +166,17 @@ int main(int argc,char** argv){
             SendMessageW(panel.hwnd,WM_LBUTTONUP,0,point);pump(80);
         };
         jumpTo(1);InvalidateRect(panel.hwnd,nullptr,FALSE);pump(100);
+        auto slide=[](int x,int y,int endX,int endY){
+            auto point=[](int a,int b){return MAKELPARAM(int(a*dpi/96),int(b*dpi/96));};
+            SendMessageW(panel.hwnd,WM_LBUTTONDOWN,MK_LBUTTON,point(x,y));
+            SendMessageW(panel.hwnd,WM_MOUSEMOVE,MK_LBUTTON,point(endX,endY));pump(55);
+            SendMessageW(panel.hwnd,WM_LBUTTONUP,0,point(endX,endY));pump(65);
+        };
+        slide(408,120,408,590);if(scroll!=scrollLimit||activeScrub)return 54;
+        slide(408,550,408,80);if(scroll!=0)return 55;
         click(308,170);if(options.size()!=17)return 17;
+        slide(398,142,398,530);if(firstOption!=8)return 56;
+        slide(398,500,398,90);if(firstOption!=0)return 57;
         click(172,140);if(!options.empty()||theme!=3)return 18;
         change(L"skin",6);
         SendMessageW(panel.hwnd,WM_MOUSEWHEEL,MAKEWPARAM(0,-120),0);pump(70);

@@ -139,7 +139,7 @@ inline int tick(){
     if(!over)foldUntilLeave=false;
     if(foldUntilLeave)expanded=false;
     else if(!drag.armed&&ms-hoverChanged>=ULONGLONG(over?delayIn:delayOut))expanded=over;
-    bool open=volumeBar.dragging||page==11||expanded||pinned||popupUntil>seconds;
+    bool open=activeScrub||volumeBar.dragging||page==11||expanded||pinned||popupUntil>seconds;
     if(open&&page==7)bridge.enabled=true;
     auto oldX=spring.x;auto oldFade=fade.x;
     bool moving=spring.step(open,dt,speed/100.,bounce/100.);
@@ -191,6 +191,7 @@ LRESULT CALLBACK procedure(HWND w,UINT msg,WPARAM key,LPARAM param){
     if(main&&msg==explorerReady){Shell_NotifyIconW(NIM_ADD,&tray);return 0;}
     switch(msg){
     case WM_MOUSEWHEEL:
+        if(activeScrub||volumeBar.dragging)return 0;
         if(page==15){
             listOffset=std::clamp(listOffset+(GET_WHEEL_DELTA_WPARAM(key)>0?-1:1),0,listLimit);
             InvalidateRect(w,nullptr,FALSE);return 0;
@@ -211,6 +212,7 @@ LRESULT CALLBACK procedure(HWND w,UINT msg,WPARAM key,LPARAM param){
         if(c.hwnd==w)try{if(main)drawPanel();}catch(...){log("paint failure");c.reset();}
         EndPaint(w,&ps);return 0;}
     case WM_CAPTURECHANGED:
+        activeScrub={};previewKey.clear();InvalidateRect(w,nullptr,FALSE);
         if(main&&drag.armed){drag={};lastBounds={};++generation;}
         volumeBar.dragging=false;c.pressed=false;return 0;
     case WM_MOUSELEAVE:c.mx=c.my=-1;InvalidateRect(w,nullptr,FALSE);return 0;
@@ -218,6 +220,21 @@ LRESULT CALLBACK procedure(HWND w,UINT msg,WPARAM key,LPARAM param){
         TRACKMOUSEEVENT tracking{sizeof(TRACKMOUSEEVENT),TME_LEAVE,w,0};TrackMouseEvent(&tracking);
         float factor=96/(main?dpi:GetDpiForWindow(w)*1.f);
         c.mx=GET_X_LPARAM(param)*factor;c.my=GET_Y_LPARAM(param)*factor;
+        if(main&&msg==WM_LBUTTONDOWN&&spring.x>.94){
+            for(auto it=c.hits.rbegin();it!=c.hits.rend();++it){
+                if(!inside(it->rect,c.mx,c.my))continue;
+                if(it->scrub){activeScrub=it->scrub;SetCapture(w);}
+                break;
+            }
+        }
+        if(activeScrub){
+            if(msg==WM_LBUTTONUP){
+                auto finish=std::move(activeScrub);
+                finish(c.mx,c.my,true);
+                activeScrub={};previewKey.clear();ReleaseCapture();
+            }else activeScrub(c.mx,c.my,false);
+            InvalidateRect(w,nullptr,FALSE);return 0;
+        }
         if(msg==WM_LBUTTONDOWN&&volumeBar.open&&page==5&&spring.x>.94&&volumeBar.onTrack(c.mx,c.my)){
             volumeBar.dragging=true;SetCapture(w);
         }

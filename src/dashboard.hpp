@@ -83,6 +83,33 @@ inline void loads(Canvas& c){
         c.text(labels[i],x-24,111,48,19,10,c.muted,1,true);x-=49;
     }
 }
+// Вертикальный бегунок сохраняет смещение места захвата. Нажатие
+// вне бегунка перемещает его середину к указателю.
+template<class T> void scrollBar(Canvas& c,float x,float y,float height,float visible,T& offset,T limit){
+    if(limit<=0)return;
+    float thumb=std::max(28.f,height*visible/(visible+limit));
+    float path=height-thumb,top=y+path*offset/limit;
+    c.hit(x-7,y,14,height,[]{});
+    c.hits.back().scrub=[=,&offset,grab=-1.f](float,float py,bool)mutable{
+        if(grab<0)grab=py>=top&&py<top+thumb?py-top:thumb/2;
+        float value=std::clamp((py-y-grab)/path,0.f,1.f)*limit;
+        if constexpr(std::is_integral_v<T>)offset=T(std::round(value));
+        else offset=value;
+    };
+    float width=inside(c.hits.back().rect,c.mx,c.my)?6.f:4.f;
+    c.box(x-1,y,2,height,1,c.ink,.08f);
+    c.box(x-width/2,top,width,thumb,width/2,c.ink,.48f);
+}
+// Движение меняет только предпросмотр. Медленная запись настройки,
+// перемотка или запрос монитору выполняются один раз на отпускание.
+template<class F> void slider(Canvas& c,Str key,float left,float width,int low,int high,int step,F commit){
+    c.hits.back().scrub=[=](float x,float,bool release){
+        float f=std::clamp((x-left)/width,0.f,1.f);
+        previewKey=key;
+        previewValue=f==1?high:std::clamp(low+int(std::round(f*(high-low)/step))*step,low,high);
+        if(release)commit(previewValue);
+    };
+}
 #include "playlist.hpp"
 // Область между значком и шкалой оставляем проходимой. Захват мыши
 // удерживает слайдер при выходе за край до отпускания левой кнопки.
@@ -148,12 +175,20 @@ inline void homeView(Canvas& c){
     auto stamp=[](double t){auto str=duration(int(t));return t<3600?str.substr(t<600?4:3):str;};
     bool valid=m.length>0&&m.length<2147483647.;
     double at=valid?std::clamp(m.position,0.,m.length):0;
+    if(valid&&previewKey==L"seek")at=m.length*previewValue/100.;
     float left=valid&&m.length>=3600?82.f:60.f,len=422-2*left;
     c.text(stamp(at),22,211,left-23,24,11,c.ink,1,true);
     c.text(valid?stamp(m.length):L"—",422-left,211,left-20,24,11,c.ink,1,true);
     c.box(left,221,len,4,2,c.ink,.17f);
     if(valid)c.box(left,221,len*float(at/m.length),4,2,c.ink);
-    if(valid&&m.seek)c.hit(left,212,len,22,[=]{transport(7,std::clamp(int(100*(panel.mx-left)/len),0,100));});
+    if(valid&&m.seek){
+        c.hit(left-4,212,len+8,22,[]{});
+        if(previewKey==L"seek"||inside(c.hits.back().rect,c.mx,c.my))
+            c.box(left+len*float(at/m.length)-5,218,10,10,5,c.ink);
+        slider(c,L"seek",left,len,0,100,1,[id=m.id,key=trackKey(m)](int value){
+            if(data.media.id==id&&trackKey(data.media)==key)transport(7,value,id,key);
+        });
+    }
     auto key=[&](float x,wchar_t glyph,int command,bool enabled,bool active=false){
         float side=command==1?42.f:32.f;
         if(enabled||command==10||command==11){

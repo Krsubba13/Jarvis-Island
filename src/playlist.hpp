@@ -51,6 +51,7 @@ inline void playlist(Canvas& c){
         c.text(listTab==2?L"\xEB52":L"\xE768",363,y,32,38,15,listTab==2?0xff6484:c.ink,2,true);
         if(listTab==2)c.hit(358,y,48,38,action);else c.hit(16,y,390,38,action);
     }
+    scrollBar(c,413,155,210,5,listOffset,listLimit);
     pill(c,L"↑",17,380,43,33,[]{listOffset=std::max(0,listOffset-5);});
     pill(c,L"↓",66,380,43,33,[]{listOffset=std::min(listLimit,listOffset+5);});
     c.text(number(count),112,380,47,33,13,c.muted,1,true);

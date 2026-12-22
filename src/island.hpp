@@ -244,6 +244,7 @@ inline void drawPanel(){
                 c.button(number(selected%devices.size()+1)+L" / "+number(devices.size())+L"   ›",345,72,100,34,[]{++selected;});
                 c.text(d.online?tr(L"В сети",L"Online"):tr(L"Нет связи",L"Offline"),25,109,365,25,14,c.muted);
                 auto adjust=[&](Str title,Str key,int value,float y){
+                    value=sliderValue(d.id+key,value);
                     c.text(title,25,y,196,39,16,c.ink,1);
                     c.text(metric(value),268,y,74,39,15,c.accent,1,true);
                     if(value>=0&&d.online){
@@ -252,8 +253,8 @@ inline void drawPanel(){
                         c.box(21+1.65f*value,y+33,12,12,6,c.ink);
                         // Единичная команда на отпускание мыши ограничивает
                         // нагрузку на медленную шину DDC/CI при настройке.
-                        c.hit(22,y+26,179,24,[=]{
-                            int target=std::clamp(int((panel.mx/.894f-27)/1.65f+.5f),0,100);
+                        c.hit(22,y+26,179,24,[]{});
+                        slider(c,d.id+key,27*.894f,165*.894f,0,100,1,[=](int target){
                             bridge.send(L"SET\t"+d.id+L"\t"+key+L"\t"+number(target));
                         });
                     }
