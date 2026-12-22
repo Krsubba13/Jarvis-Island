@@ -36,6 +36,7 @@ inline void refresh(){
     openSpeed=std::max(25,get(L"openSpeed",speed,200));
     closeSpeed=std::max(25,get(L"closeSpeed",speed,200));
     openBounce=get(L"openBounce",bounce,100);closeBounce=get(L"closeBounce",bounce,100);
+    speed=std::max(25,get(L"widgetSpeed",speed,200));bounce=get(L"widgetBounce",bounce,100);
     hoverOpen=get(L"hoverOpen",1,1);hoverClose=get(L"hoverClose",1,1);
     saturation=get(L"saturation",95,100);scale=std::max(65,get(L"scale",100,150,true));
     mode=get(L"visual",1,4);mediaEnabled=get(L"media",1,1,true);autoMusic=get(L"follow",0,1);
@@ -189,8 +190,8 @@ inline void drawSection(Canvas& c,int group){
         }
         range(tr(L"Время показа",L"Event duration"),L"eventDuration",feedbackDuration,450,4000,100,L" ms");
         row(tr(L"Эффекты темы",L"Theme effects"),tr(L"Сбросить",L"Reset"),[id]{for(int i=0;i<3;i++)cfg.set(motionKey(i,id),0);refresh();});
-        range(tr(L"Отскок блоков",L"Widget bounce"),L"bounce",bounce,0,100,5,L"%");
-        range(tr(L"Смена блоков",L"Widget speed"),L"speed",speed,25,200,5,L"%");break;}
+        range(tr(L"Отскок блоков",L"Widget bounce"),L"widgetBounce",bounce,0,100,5,L"%");
+        range(tr(L"Смена блоков",L"Widget speed"),L"widgetSpeed",speed,25,200,5,L"%");break;}
     case 17:
         range(tr(L"Часы",L"Clock"),L"compactWidth",compactWidth,70,144,2,L"");
         range(tr(L"С музыкой",L"With music"),L"musicWidth",musicWidth,230,420,2,L"");

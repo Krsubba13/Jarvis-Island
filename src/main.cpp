@@ -283,7 +283,10 @@ LRESULT CALLBACK procedure(HWND w,UINT msg,WPARAM key,LPARAM param){
             ReleaseCapture();c.pressed=false;
             Action action;
             for(auto& hit:c.hits)if(inside(hit.rect,c.mx,c.my))action=hit.action;
-            if(action)action();else if(main&&spring.x<.5)pinned=true;
+            if(action)action();else if(main&&spring.x<.5){
+                foldUntilLeave=false;expanded=true;hoverChanged=GetTickCount64();
+                if(hoverOpen)pinned=true;
+            }
         }
         InvalidateRect(w,nullptr,FALSE);return 0;}
     case WM_RBUTTONUP:if(main)settings();return 0;

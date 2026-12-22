@@ -30,7 +30,7 @@ struct Activity {
     std::array<Spring,BlockCount> animation;
     std::array<float,BlockCount> widths{192,111,85,79,258,47};
     std::array<int,BlockCount> order{Alarm,Timer,Music,NetworkRate,Game,Toast};
-    float total=82;
+    float total=82,clockWidth=82;
     Media track;Network network;Spring trackFade;
     time_t timerEnd{};
     bool update(double dt){
@@ -48,14 +48,21 @@ struct Activity {
         // В режиме музыки меняется длина строки названия. Под размер
         // часов резервируем место отдельно, включая AM/PM.
         total=float(std::max(compactWidth,clock12?104:70));
-        widths[Music]=std::max(148.f,float(musicWidth)-total);
+        float playingClock=clock12?104.f:82.f;
+        widths[Music]=float(musicWidth)-playingClock;
         float available=std::min(454.f,594.f-total);bool moving=false;
         for(int i:order){
             bool show=active[i]&&widths[i]<=available;
-            if(show)available-=widths[i];
+            if(show)available-=widths[i]+(i==Music?playingClock-total:0.f);
             auto& a=animation[i];auto old=a.x;
             bool changing=a.step(show,dt,speed/100.,bounce/100.);
             moving|=changing||old!=a.x;
+        }
+        // Ширина часов в музыкальном режиме независима от ширины пустой
+        // капсулы. Переход между ними ведёт та же пружина, что и обложку.
+        clockWidth=std::lerp(total,playingClock,amount(Music));
+        total=clockWidth;
+        for(int i:order){
             total+=widths[i]*amount(i);
         }
         moving|=trackFade.step(1,dt,1.3);
@@ -101,7 +108,7 @@ inline void compactView(Canvas& c){
     }
     c.alpha=alpha;
     if(x>8)c.line(x-4,9,x-4,25,c.ink,1,.17f);
-    c.text(formatTime(time(nullptr),clock12?L"%I:%M %p":L"%H:%M"),x,0,float(std::max(compactWidth,clock12?104:70)-16),34,clock12?13:15,c.ink,1,true);
+    c.text(formatTime(time(nullptr),clock12?L"%I:%M %p":L"%H:%M"),x,0,activity.clockWidth-16,34,clock12?13:15,c.ink,1,true);
 }
 inline void networkGraph(Canvas& c,float x,float y,float width,float height){
     auto& history=data.network.history;double maxRate=1000;

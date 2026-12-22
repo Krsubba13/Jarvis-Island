@@ -40,6 +40,9 @@ int main(int argc,char** argv){
     }
     bool queueTest=argc>1&&std::string_view(argv[1])=="--queue";
     bool listen=argc>1&&std::string_view(argv[1])=="--media";
+    cfg.set(L"openWidth",422);cfg.set(L"compactWidth",82);cfg.set(L"musicWidth",274);
+    cfg.set(L"openSpeed",100);cfg.set(L"closeSpeed",100);cfg.set(L"openBounce",20);cfg.set(L"closeBounce",20);
+    cfg.set(L"open",130);cfg.set(L"close",360);
     cfg.set(L"minutes",25);cfg.set(L"timerSeconds",0);cfg.set(L"network",1);
     cfg.set(L"media",listen||queueTest?1:0);cfg.set(L"stats",0);cfg.set(L"skin",6);cfg.set(L"netBlock",0);
     cfg.set(L"position",1);cfg.set(L"screen",0);cfg.set(L"follow",0);
@@ -162,7 +165,7 @@ int main(int argc,char** argv){
         }
         change(L"skin",6);settings();pump(650);
         if(page!=11||abs(panel.w-422)>2||abs(panel.h-600)>2)return 8;
-        for(int i=0;i<17;i++){
+        for(int i=0;i<19;i++){
             jumpTo(i);InvalidateRect(panel.hwnd,nullptr,FALSE);pump(100);
             if(!panel.target||panel.hits.size()<13)return 9;
             capture(panel.hwnd,L"settings"+number(i));
@@ -181,6 +184,20 @@ int main(int argc,char** argv){
             SendMessageW(panel.hwnd,WM_MOUSEMOVE,MK_LBUTTON,point(endX,endY));pump(55);
             SendMessageW(panel.hwnd,WM_LBUTTONUP,0,point(endX,endY));pump(65);
         };
+        // Проверяем ввод при смещении и уменьшении содержимого.
+        jumpTo(17);InvalidateRect(panel.hwnd,nullptr,FALSE);pump(140);
+        slide(218,245,295,245);pump(650);if(abs(panel.w-550)>2)return 70;
+        slide(290,245,238,245);pump(650);if(abs(panel.w-360)>2)return 71;
+        click(260,291);pump(650);if(abs(panel.w-422)>2)return 72;
+        jumpTo(18);InvalidateRect(panel.hwnd,nullptr,FALSE);pump(140);
+        slide(215,246,276,246);if(openSpeed!=200||closeSpeed!=100)return 73;
+        slide(215,465,170,465);if(closeBounce!=0||openBounce!=20)return 74;
+        click(320,509);if(openSpeed!=100||closeBounce!=20)return 75;
+        float savedScroll=scroll;
+        click(113,509);if(motionTest==MotionTest::Idle)return 76;
+        pump(850);if(spring.x!=0)return 77;
+        pump(1300);if(spring.x!=1||motionTest!=MotionTest::Idle||scroll!=savedScroll)return 78;
+        jumpTo(1);InvalidateRect(panel.hwnd,nullptr,FALSE);pump(110);
         slide(408,120,408,590);if(scroll!=scrollLimit||activeScrub)return 54;
         slide(408,550,408,80);if(scroll!=0)return 55;
         slide(188,201,231,201);if(opacity!=70||activeScrub)return 59;
