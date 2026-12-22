@@ -4,13 +4,15 @@
 
 Modern Liquid Glass-inspired dynamic island for Windows 11 with media controls, notifications, hardware monitoring, gaming overlay and Jarvis ecosystem integration.
 
-**0.5.1 Preview, unsigned.** Native C++20 desktop application for x64. Free under MIT with no account, ads, subscription or Jarvis core dependency. No stable release yet.
+**0.5.2 Preview, unsigned.** Native C++20 desktop application for x64. Free under MIT with no account, ads, subscription or Jarvis core dependency. No stable release yet.
 
 ![Live island transition](docs/native-motion.gif)
 
 The isolated local copy `JarvisIsland_Preview.exe` respects the saved pin setting and uses `%LOCALAPPDATA%\JarvisIslandPreview` while it keeps this filename. Close any running instance first. The installer and the ordinary executable retain the original profile. New profiles use OLED Black and Neon. Settings scroll within the island. Click a selector to open the list, then use the wheel or arrow buttons. Photos last until exit. Favorites are saved to favorites.tsv in the application profile.
 
-Under Settings → Island width, choose separate widths for the clock, music capsule and expanded window in device-independent pixels. Opening and closing provides independent delays, speeds and bounce levels, hover toggles and a preview. Additional widgets extend the capsule. For narrow panels the content scales down uniformly. Wide panels use centered content.
+The Home header includes a system microphone mute toggle and a region capture button. Mute applies to the default Windows input endpoint. Drag to copy a rectangle to the clipboard. Escape or right-click cancels. The island hides during selection.
+
+Under Settings → Island width, choose separate widths for the clock, music capsule and expanded window in device-independent pixels. Opening and closing provides independent delays and speeds, hover toggles and a preview. Additional widgets extend the capsule. For narrow panels the content scales down uniformly. Wide panels use centered content.
 
 Idle mode shows the clock. Enable the network indicator in Network settings, with a threshold of zero for continuous display. During playback the cover, title and one live visualizer appear to the left of the clock. Drag the scroll thumb in settings, dropdowns and track lists.
 

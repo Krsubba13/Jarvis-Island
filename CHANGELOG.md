@@ -1,5 +1,10 @@
 # Changes
 
+## 0.5.2 — local preview
+
+- Removed window overshoot and bounce controls. Kept independent opening and closing speeds.
+- Added animated default microphone mute and rectangle capture on Home.
+
 ## 0.5.1 — local preview
 
 - Separate clock, music and expanded widths with DPI-aware pointer input.
