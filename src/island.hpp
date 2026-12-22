@@ -207,15 +207,15 @@ inline void drawPanel(){
     contentLayout={};
     if(t<.36f){
         c.alpha=1-t/.36f;
-        c.target->SetTransform(Matrix3x2F::Translation((c.w-activity.total)/2,(c.h-34)/2));
+        c.target->SetTransform(Matrix3x2F::Translation((c.w-activity.total)/2,(c.h-34)/2)*c.origin);
         if(position<6){c.alpha*=1-float(feedback.visibility.x);compactView(c);}
-        c.target->SetTransform(Matrix3x2F::Identity());
+        c.target->SetTransform(c.origin);
         if(position>=6)c.box(c.w/2-2,c.h/2-18,4,36,2,data.media.playing?c.accent:c.ink);
     }else{
         contentLayout=IslandLayout::fit(float(containerWidth.x),c.h);
         contentLayout.left+=(c.w-float(containerWidth.x))*.5f;
         c.target->SetTransform(Matrix3x2F::Scale(contentLayout.zoom,contentLayout.zoom)*
-            Matrix3x2F::Translation(contentLayout.left,contentLayout.top));
+            Matrix3x2F::Translation(contentLayout.left,contentLayout.top)*c.origin);
         c.alpha=std::clamp((t-.36f)*1.6f,0.f,1.f);
         constexpr int pages[]={5,1,4,2,13,7,3,12,11};
         Str labels[]={tr(L"Главная",L"Home"),tr(L"Таймер",L"Timer"),tr(L"События",L"Alerts"),tr(L"Система",L"System"),tr(L"Сеть",L"Network"),tr(L"Экран",L"Display"),tr(L"Игра",L"Game"),tr(L"Дизайн",L"Design"),tr(L"Настройки",L"Settings")};
@@ -321,6 +321,6 @@ inline void drawPanel(){
         c.hit(14,12,width,37,[]{});
     }
     if(t>.97f&&(page==5||page==15))mediaFeedback(c);
-    feedback.draw(c);c.target->SetTransform(Matrix3x2F::Identity());c.end();
+    feedback.draw(c);c.target->SetTransform(c.origin);c.end();
 }
 }

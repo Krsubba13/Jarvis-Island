@@ -23,6 +23,8 @@ inline unsigned blend(unsigned a,unsigned b,float t){
 inline Str faceFamily=L"Segoe UI";
 extern unsigned surfaces[];
 struct Canvas {
+    RECT viewport{};
+    Matrix3x2F origin=Matrix3x2F::Identity();
     HWND hwnd{}; com_ptr<ID2D1HwndRenderTarget> target;com_ptr<ID2D1SolidColorBrush> brush;
     std::map<int,com_ptr<IDWriteTextFormat>> styles;
     com_ptr<ID2D1Bitmap> bitmap,background; std::shared_ptr<Cover> cached;
@@ -62,8 +64,11 @@ struct Canvas {
         }
         auto old=target->GetPixelSize();
         if(old.width!=size.width || old.height!=size.height)winrt::check_hresult(target->Resize(size));
-        target->SetDpi(dpi,dpi);w=rc.right*96/dpi;h=rc.bottom*96/dpi;alpha=1;hits.clear();animating=false;
-        target->BeginDraw();target->Clear(ColorF(0u,0.f));
+        target->SetDpi(dpi,dpi);
+        w=(viewport.right-viewport.left)*96/dpi;h=(viewport.bottom-viewport.top)*96/dpi;
+        origin=Matrix3x2F::Translation(viewport.left*96/dpi,viewport.top*96/dpi);
+        alpha=1;hits.clear();animating=false;
+        target->BeginDraw();target->SetTransform(origin);target->Clear(ColorF(0u,0.f));
     }
     void reset(){background=nullptr;gradients.clear();brush=nullptr;bitmap=nullptr;cached.reset();target=nullptr;}
     void end(){if(FAILED(target->EndDraw()))reset();}

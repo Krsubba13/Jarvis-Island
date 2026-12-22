@@ -55,22 +55,44 @@ inline void arrange(){
     auto r=monitors[monitorIndex%monitors.size()];
     float t=float(std::clamp(spring.x,0.,1.));
     float factor=dpi/96;
-    int width=int(islandSpan(capsule.x,containerWidth.x,spring.x)*factor+.5f);
-    int height=int(islandSpan(40,extent.x,spring.x)*factor+.5f);
-    int x=position%3==0?r.left+14:position%3==1?(r.left+r.right-width)/2:r.right-width-14;
-    int y=position<3?r.top+12:r.bottom-height-12;
-    if(position>=6){
-        width=int(islandSpan(16,containerWidth.x,spring.x)*factor+.5f);height=int(islandSpan(76,extent.x,spring.x)*factor+.5f);
-        x=position==6?r.left:r.right-width;
-        y=std::clamp<int>(r.top+MulDiv(r.bottom-r.top,dockHeight,1000)-height/2,r.top,r.bottom-height);
+    // HWND и его буфер Direct2D не меняются на каждом кадре. Область
+    // окна ограничивает и отрисовку, и ввод, поэтому поля вокруг острова
+    // пропускают мышь в приложение под ним.
+    const bool side=position>=6;
+    int hostW=2*int(std::ceil(301*factor)),hostH=2*int(std::ceil(315*factor));
+    int width=int(std::lround(islandSpan(side?16:capsule.x,containerWidth.x,spring.x)*factor));
+    int height=int(std::lround(islandSpan(side?76:40,extent.x,spring.x)*factor));
+    width=std::clamp(width,2,hostW);height=std::clamp(height,2,hostH);
+    int left=0,top=0,x=0,y=0;
+    if(side){
+        int anchor=r.top+MulDiv(r.bottom-r.top,dockHeight,1000);
+        height=(height+1)&~1;
+        x=position==6?r.left:r.right-hostW;
+        y=std::clamp<int>(anchor-hostH/2,r.top,r.bottom-hostH);
+        left=position==6?0:hostW-width;
+        top=std::clamp(anchor-y-height/2,0,hostH-height);
+    }else{
+        // Чётная ширина сохраняет целочисленный центр обеих кромок.
+        if(position%3==1)width=(width+1)&~1;
+        x=position%3==0?r.left+14:position%3==1?r.left+(r.right-r.left-hostW)/2:r.right-hostW-14;
+        y=position<3?r.top+12:r.bottom-hostH-12;
+        left=position%3==0?0:position%3==1?(hostW-width)/2:hostW-width;
+        top=position<3?0:hostH-height;
+    }
+    RECT host{x,y,x+hostW,y+hostH},visible{left,top,left+width,top+height};
+    bool relocate=!EqualRect(&host,&lastBounds);
+    if(relocate){
+        SetWindowPos(panel.hwnd,HWND_TOPMOST,x,y,hostW,hostH,SWP_NOACTIVATE|SWP_NOREDRAW|SWP_NOCOPYBITS);
+        lastBounds=host;
     }
     int radius=std::min({width,height,int(2*shapeRadius(t)*factor)});
     static int lastRadius{};
-    RECT next{x,y,x+width,y+height};
-    if(!EqualRect(&next,&lastBounds)||radius!=lastRadius){
-        SetWindowPos(panel.hwnd,HWND_TOPMOST,x,y,width,height,SWP_NOACTIVATE|SWP_NOREDRAW);
-        SetWindowRgn(panel.hwnd,CreateRoundRectRgn(0,0,width+1,height+1,radius,radius),FALSE);
-        lastBounds=next;lastRadius=radius;
+    if(relocate||!EqualRect(&visible,&panel.viewport)||radius!=lastRadius){
+        HRGN clip=CreateRoundRectRgn(left,top,left+width+1,top+height+1,radius,radius);
+        if(clip){
+            if(SetWindowRgn(panel.hwnd,clip,FALSE)){panel.viewport=visible;lastRadius=radius;}
+            else DeleteObject(clip);
+        }
     }
 }
 // Опрос входа замедлен в покое. Во время движения используется отдельный
@@ -161,7 +183,12 @@ inline int tick(){
     if(motionTest==MotionTest::Closing||motionTest==MotionTest::Resting)open=false;
     if(open&&page==7)bridge.enabled=true;
     auto oldX=spring.x;auto oldFade=fade.x;
-    bool moving=spring.approach(open,dt,(open?openSpeed:closeSpeed)/100.);
+    // Время ожидания в покое не должно превращаться в первый шаг
+    // анимации на 50 мс. При смене цели начинаем с одного кадра.
+    static bool previousGoal=false;
+    double frame=previousGoal==open?dt:std::min(dt,1./refreshRate);
+    previousGoal=open;
+    bool moving=spring.approach(open,frame,(open?openSpeed:closeSpeed)/100.);
     moving|=containerWidth.approach(openWidth,dt,1.15);
     moving|=activity.update(dt);
     if(volumeBar.dragging&&(page!=5||!mediaEnabled||!data.media.connected||data.media.volume<0))ReleaseCapture();
@@ -240,8 +267,8 @@ LRESULT CALLBACK procedure(HWND w,UINT msg,WPARAM key,LPARAM param){
         TRACKMOUSEEVENT tracking{sizeof(TRACKMOUSEEVENT),TME_LEAVE,w,0};TrackMouseEvent(&tracking);
         float factor=96/(main?dpi:GetDpiForWindow(w)*1.f);
         if(motionTest!=MotionTest::Idle&&msg==WM_LBUTTONDOWN){motionTest=MotionTest::Idle;return 0;}
-        c.mx=contentLayout.localX(GET_X_LPARAM(param)*factor);
-        c.my=contentLayout.localY(GET_Y_LPARAM(param)*factor);
+        c.mx=contentLayout.localX((GET_X_LPARAM(param)-c.viewport.left)*factor);
+        c.my=contentLayout.localY((GET_Y_LPARAM(param)-c.viewport.top)*factor);
         if(main&&msg==WM_LBUTTONDOWN&&spring.x>.94){
             for(auto it=c.hits.rbegin();it!=c.hits.rend();++it){
                 if(!inside(it->rect,c.mx,c.my))continue;

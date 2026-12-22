@@ -7,12 +7,13 @@
 #include <iostream>
 using namespace island::v1;
 void capture(HWND owner,Str name){
-    RECT r{};GetClientRect(owner,&r);
+    RECT r{0,0,panel.viewport.right-panel.viewport.left,panel.viewport.bottom-panel.viewport.top};
     auto dc=GetDC(owner);auto cache=CreateCompatibleDC(dc);
     BITMAPINFO info{};auto& hdr=info.bmiHeader;hdr.biSize=sizeof(hdr);
     hdr.biWidth=r.right;hdr.biHeight=-r.bottom;hdr.biPlanes=1;hdr.biBitCount=32;
     void* bits{};auto bitmap=CreateDIBSection(dc,&info,DIB_RGB_COLORS,&bits,nullptr,0);
     auto old=SelectObject(cache,bitmap);
+    SetViewportOrgEx(cache,-panel.viewport.left,-panel.viewport.top,nullptr);
     if(!PrintWindow(owner,cache,PW_RENDERFULLCONTENT))throw std::runtime_error("capture");
     GdiFlush();
     BITMAPFILEHEADER file{};file.bfType=0x4d42;file.bfOffBits=sizeof(file)+sizeof(hdr);
@@ -98,7 +99,7 @@ int main(int argc,char** argv){
         {std::lock_guard lock(mutex);pendingFiles=paths;}++mediaEvents;
         pinned=true;showList(1);pump(2300);
         auto click=[](int x,int y){
-            auto pos=MAKELPARAM(int(x*dpi/96),int(y*dpi/96));
+            auto pos=MAKELPARAM(panel.viewport.left+int(x*dpi/96),panel.viewport.top+int(y*dpi/96));
             SendMessageW(panel.hwnd,WM_LBUTTONDOWN,MK_LBUTTON,pos);
             SendMessageW(panel.hwnd,WM_LBUTTONUP,0,pos);pump(650);
         };
@@ -113,7 +114,7 @@ int main(int argc,char** argv){
         click(340,261);if(page!=15)return 36;
         click(364,80);if(page!=5)return 37;
         auto mouse=[](UINT msg,int x,int y){
-            SendMessageW(panel.hwnd,msg,msg==WM_LBUTTONDOWN?MK_LBUTTON:0,MAKELPARAM(int(x*dpi/96),int(y*dpi/96)));
+            SendMessageW(panel.hwnd,msg,msg==WM_LBUTTONDOWN?MK_LBUTTON:0,MAKELPARAM(panel.viewport.left+int(x*dpi/96),panel.viewport.top+int(y*dpi/96)));
         };
         mouse(WM_LBUTTONDOWN,75,223);mouse(WM_MOUSEMOVE,211,223);
         if(previewKey!=L"seek"||abs(previewValue-50)>1)return 61;
@@ -245,13 +246,13 @@ int main(int argc,char** argv){
         // Доставляем обычные сообщения нашему окну. Глобальный курсор,
         // громкость и активное приложение пользователя не меняются.
         auto click=[](int x,int y){
-            auto point=MAKELPARAM(int(x*dpi/96),int(y*dpi/96));
+            auto point=MAKELPARAM(panel.viewport.left+int(x*dpi/96),panel.viewport.top+int(y*dpi/96));
             SendMessageW(panel.hwnd,WM_LBUTTONDOWN,MK_LBUTTON,point);
             SendMessageW(panel.hwnd,WM_LBUTTONUP,0,point);pump(80);
         };
         jumpTo(1);InvalidateRect(panel.hwnd,nullptr,FALSE);pump(100);
         auto slide=[](int x,int y,int endX,int endY){
-            auto point=[](int a,int b){return MAKELPARAM(int(a*dpi/96),int(b*dpi/96));};
+            auto point=[](int a,int b){return MAKELPARAM(panel.viewport.left+int(a*dpi/96),panel.viewport.top+int(b*dpi/96));};
             SendMessageW(panel.hwnd,WM_LBUTTONDOWN,MK_LBUTTON,point(x,y));
             SendMessageW(panel.hwnd,WM_MOUSEMOVE,MK_LBUTTON,point(endX,endY));pump(55);
             SendMessageW(panel.hwnd,WM_LBUTTONUP,0,point(endX,endY));pump(65);
