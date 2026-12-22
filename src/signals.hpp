@@ -31,6 +31,17 @@ struct Microphone {
     com_ptr<IAudioEndpointVolume> volume;
     Str id;
     int serial{};
+    // Проверяем состояние перед записью. Если другой клиент уже изменил
+    // его или сменилось устройство, не инвертируем новое значение.
+    template<class Endpoint> static int apply(Endpoint& endpoint,int serial,int request){
+        BOOL muted{};
+        winrt::check_hresult(endpoint.GetMute(&muted));
+        if(request>=0&&request==serial+int(muted!=0)){
+            winrt::check_hresult(endpoint.SetMute(!(request&1),nullptr));
+            winrt::check_hresult(endpoint.GetMute(&muted));
+        }
+        return serial+int(muted!=0);
+    }
     // Только управление конечной точкой. Запись звука и чтение
     // аудиопотока микрофона не нужны.
     void update(int request){
@@ -45,12 +56,7 @@ struct Microphone {
                 winrt::check_hresult(device->Activate(__uuidof(IAudioEndpointVolume),CLSCTX_ALL,nullptr,volume.put_void()));
                 id=next;serial+=2;
             }
-            BOOL muted{};winrt::check_hresult(volume->GetMute(&muted));
-            if(request>=0&&request==serial+int(muted!=0)){
-                winrt::check_hresult(volume->SetMute(!(request&1),nullptr));
-                winrt::check_hresult(volume->GetMute(&muted));
-            }
-            int state=serial+int(muted!=0);
+            int state=apply(*volume.get(),serial,request);
             micState=state;
             if(request>=0)micResult=(state==(request^1))?(state&1):2;
         }catch(...){
@@ -104,6 +110,15 @@ inline int defaultMotion(int skin){
     constexpr int effects[]={3,4,2,1,1,1,2,3,1,2,4,3,4,3,2,2,2};
     return effects[skin];
 }
+// Рамка выделения рисуется в DIP и не зависит от версии шрифта Windows.
+inline void areaIcon(Canvas& c,float x,float y,unsigned color,float size=7){
+    for(float dx:{-1.f,1.f})for(float dy:{-1.f,1.f}){
+        float a=x+dx*size,b=y+dy*(size-1);
+        c.line(a,b,a-dx*4,b,color,1.5f);
+        c.line(a,b,a,b-dy*4,color,1.5f);
+    }
+    c.box(x-1.6f,y-1.6f,3.2f,3.2f,1.6f,color);
+}
 struct Feedback{
     int preview=-1,kind{},volume{},last=-1;bool mute{};
     HKL layout{};Str language;
@@ -156,7 +171,8 @@ struct Feedback{
             float progress=std::min(1.f,phase/4);
             if(!lite&&fx!=11)c.box(x+18-14*progress,y+15-14*progress,28*progress,28*progress,
                 14*progress,col,1-progress,true);
-            c.text(kind==4?L"\xE7C3":L"\xE720",x+5,y,26,30,15,col,2,true);
+            if(kind==4)areaIcon(c,x+18,y+15,col);
+            else c.text(L"\xE720",x+5,y,26,30,15,col,2,true);
             if(kind==3&&mute)c.line(x+11,y+8,x+25,y+22,col,2);
             c.text(language,x+34,y,186,30,12,c.ink,1,true);
             c.alpha=saved;return;

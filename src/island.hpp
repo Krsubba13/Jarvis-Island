@@ -170,7 +170,10 @@ inline void quickActions(Canvas& c){
     c.text(L"\xE720",275,16,29,29,15,ink,2,true);
     if(muted)c.line(283,24,296,37,ink,1.9f);
     if(state<0)c.text(L"?",294,29,10,14,10,c.ink,1,true);
-    pill(c,L"\xE7C3",307,16,29,29,startAreaCapture,false,14);
+    c.hit(307,16,29,29,startAreaCapture);
+    float highlight=c.animate(307,16,inside(c.hits.back().rect,c.mx,c.my));
+    c.box(307,16,29,29,14.5f,c.ink,.07f+.12f*highlight);
+    areaIcon(c,321.5f,30.5f,c.ink,6.5f+highlight*.75f);
 }
 inline void toolView(Canvas& c){
     Str names[]={tr(L"Итоги дня",L"Daily summary"),tr(L"Календарь",L"Calendar"),tr(L"Устройства",L"Devices"),

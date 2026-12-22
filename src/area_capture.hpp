@@ -11,17 +11,24 @@ struct AreaCapture {
     }
     // До отпускания кнопки содержимое экрана не читаем. Буфер обмена
     // меняем только после успешного копирования выбранной области.
-    static bool copyBitmap(HWND owner,HDC source,RECT bounds){
+    static HBITMAP extract(HDC source,RECT bounds){
         int w=bounds.right-bounds.left,h=bounds.bottom-bounds.top;
-        if(!source||w<=0||h<=0)return false;
+        if(!source||w<=0||h<=0)return nullptr;
         HDC memory=CreateCompatibleDC(source);
-        if(!memory)return false;
+        if(!memory)return nullptr;
         HBITMAP image=CreateCompatibleBitmap(source,w,h);
         auto old=image?SelectObject(memory,image):nullptr;
         bool copied=old&&BitBlt(memory,0,0,w,h,source,bounds.left,bounds.top,SRCCOPY|CAPTUREBLT);
         if(old)SelectObject(memory,old);
         DeleteDC(memory);
-        if(copied&&OpenClipboard(owner)){
+        if(copied)return image;
+        if(image)DeleteObject(image);
+        return nullptr;
+    }
+    static bool copyBitmap(HWND owner,HDC source,RECT bounds){
+        auto image=extract(source,bounds);
+        if(!image)return false;
+        if(OpenClipboard(owner)){
             bool sent=EmptyClipboard()&&SetClipboardData(CF_BITMAP,image);
             CloseClipboard();
             if(sent)return true; // Владение HBITMAP перешло к Windows.

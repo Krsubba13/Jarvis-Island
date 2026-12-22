@@ -156,6 +156,16 @@ int main(int argc,char** argv){
         // Обработчик микрофона здесь не запущен. Передаём тестовое
         // состояние и проверяем запрос, не меняя звук на ПК владельца.
         selectPage(5);pump(480);
+        island::v1::Microphone input;input.update(-1);
+        std::cout<<"Default microphone available "<<(micState.load()>=0)<<"\n";
+        struct TestInput {
+            BOOL muted{};int writes{};
+            HRESULT GetMute(BOOL* out){*out=muted;return S_OK;}
+            HRESULT SetMute(BOOL value,LPCGUID){muted=value;++writes;return S_OK;}
+        } endpoint;
+        if(island::v1::Microphone::apply(endpoint,2,2)!=3||!endpoint.muted)return 86;
+        if(island::v1::Microphone::apply(endpoint,2,2)!=3||island::v1::Microphone::apply(endpoint,4,3)!=5||endpoint.writes!=1)return 87;
+        if(island::v1::Microphone::apply(endpoint,2,3)!=2||endpoint.muted)return 88;
         micState=2;pump(100);capture(panel.hwnd,L"quickActions");
         auto hitAction=[](float x){
             Action action;
@@ -173,6 +183,18 @@ int main(int argc,char** argv){
         selection.start={180,125};selection.cursor={40,23};
         RECT expected{40,23,180,125},actual=selection.selection();
         if(!EqualRect(&expected,&actual))return 85;
+        // Выделение на синтетической поверхности. Буфер обмена владельца
+        // и пиксели рабочего стола не используются.
+        HDC source=CreateCompatibleDC(nullptr);
+        auto bitmap=CreateBitmap(200,150,1,1,nullptr);
+        auto previous=SelectObject(source,bitmap);
+        PatBlt(source,0,0,200,150,BLACKNESS);
+        PatBlt(source,40,23,1,1,WHITENESS);
+        auto part=AreaCapture::extract(source,actual);
+        BITMAP info{};if(!part||!GetObjectW(part,sizeof(info),&info)||info.bmWidth!=140||info.bmHeight!=102)return 89;
+        SelectObject(source,part);
+        if(GetPixel(source,0,0)!=RGB(255,255,255)||GetPixel(source,1,1)!=0)return 90;
+        SelectObject(source,previous);DeleteDC(source);DeleteObject(part);DeleteObject(bitmap);
         feedback={};
         selectPage(1);startCountdown(300);pump(480);pauseCountdown();
         if(deadline||pausedSeconds<298||pausedSeconds>300)return 12;
