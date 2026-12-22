@@ -1,5 +1,10 @@
 # Changes
 
+## 0.5.1 — local preview
+
+- Separate clock, music and expanded widths with DPI-aware pointer input.
+- Independent opening and closing speeds, delays and bounce, hover controls and in-place preview.
+
 ## 0.5.0 — local preview
 
 - Clock-only idle capsule, optional throughput and one music visualizer to the left of the clock.

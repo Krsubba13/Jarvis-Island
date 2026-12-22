@@ -21,6 +21,7 @@ docs/REPORT-0.2.md
 docs/REPORT-0.3.md
 docs/REPORT-0.4.1.md
 docs/REPORT-0.4.md
+docs/REPORT-0.5.0.md
 docs/REPORT.md
 docs/SHELL.md
 docs/calendar.png
@@ -33,6 +34,8 @@ docs/game-test.png
 docs/home.png
 docs/idle-clock.png
 docs/idle-network.png
+docs/island-motion.png
+docs/island-width.png
 docs/light.png
 docs/mini.png
 docs/monitor.png
