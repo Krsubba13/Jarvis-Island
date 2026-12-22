@@ -222,7 +222,8 @@ inline void drawPanel(){
             if(devices.empty()){
                 c.text(L"Jarvis Display Control",24,87,424,40,23,c.ink,1,true);
                 c.text(tr(L"Нет подключения к JDC/1",L"JDC/1 disconnected"),24,134,424,32,15,c.muted,0,true);
-                c.button(tr(L"Настройки устройств",L"Device settings"),47,210,378,46,[]{section=10;settings();},true);
+                pill(c,tr(L"Повторить",L"Retry"),47,210,178,46,[]{bridge.send(L"LIST");},true);
+                pill(c,tr(L"Параметры",L"Settings"),240,210,185,46,[]{section=10;settings();});
             }else{
                 auto d=devices[selected%devices.size()];
                 c.text(d.name,24,71,249,37,21,c.ink,1);
@@ -231,6 +232,17 @@ inline void drawPanel(){
                 auto adjust=[&](Str title,Str key,int value,float y){
                     c.text(title,25,y,196,39,16,c.ink,1);
                     c.text(metric(value),268,y,74,39,15,c.accent,1,true);
+                    if(value>=0&&d.online){
+                        c.box(27,y+37,165,4,2,c.ink,.17f);
+                        c.box(27,y+37,1.65f*value,4,2,c.accent);
+                        c.box(21+1.65f*value,y+33,12,12,6,c.ink);
+                        // Единичная команда на отпускание мыши ограничивает
+                        // нагрузку на медленную шину DDC/CI при настройке.
+                        c.hit(22,y+26,179,24,[=]{
+                            int target=std::clamp(int((panel.mx/.894f-27)/1.65f+.5f),0,100);
+                            bridge.send(L"SET\t"+d.id+L"\t"+key+L"\t"+number(target));
+                        });
+                    }
                     if(value>=0&&d.online)for(int delta:{-5,5})c.button(delta<0?L"−":L"+",delta<0?216.f:352.f,y,49,39,[=]{
                         bridge.send(L"SET\t"+d.id+L"\t"+key+L"\t"+number(std::clamp(value+delta,0,100)));
                     });
@@ -238,7 +250,11 @@ inline void drawPanel(){
                 adjust(tr(L"Яркость",L"Brightness"),L"brightness",d.brightness,144);
                 adjust(tr(L"Громкость",L"Volume"),L"volume",d.volume,195);
                 if(d.mute>=0&&d.online)c.button(tr(L"Без звука",L"Mute"),25,254,178,38,[d]{bridge.send(L"SET\t"+d.id+L"\tmute\t"+number(!d.mute));},d.mute!=0);
-                c.button(tr(L"Входы и настройки",L"Inputs and settings"),218,254,226,38,[]{section=10;settings();});
+                if(d.online&&!d.inputs.empty())pill(c,tr(L"Вход · ",L"Input · ")+d.input,218,254,226,38,[d]{
+                    auto it=std::find(d.inputs.begin(),d.inputs.end(),d.input);
+                    bridge.send(L"SET\t"+d.id+L"\tinput\t"+(it==d.inputs.end()||++it==d.inputs.end()?d.inputs.front():*it));
+                });
+                else c.button(tr(L"Входы и настройки",L"Inputs and settings"),218,254,226,38,[]{section=10;settings();});
             }
         }
         });
