@@ -97,7 +97,7 @@ inline int tick(){
         }
         if(int state=endpointState.load();state>=0){data.media.volume=state&127;data.media.muted=state>=128;}
         if(data.media.playing && !playing)dirty=true;
-        if(page!=11 && !ringing && !dnd && !(gameView&&quietGame) && data.unread>unread){
+        if(page!=11 && !ringing && !silenced() && !(gameView&&quietGame) && data.unread>unread){
             selectPage(4);popupUntil=seconds+timeout;noticeIndex=0;
         }else if(page!=11&&!playing&&data.media.playing&&mediaEnabled&&autoMusic&&!gameView&&!ringing)selectPage(0);
         sample=ms;
@@ -106,7 +106,7 @@ inline int tick(){
     if(!gameView||!breakIndex)lastBreak=0;
     else if(seconds-std::max(data.system.start,lastBreak)>=(breakIndex+1)*1800){
         lastBreak=seconds;
-        if(!dnd){feedback.show(0,100,false,tr(L"Отдых",L"Break"));MessageBeep(MB_OK);}
+        if(!silenced()){feedback.show(0,100,false,tr(L"Отдых",L"Break"));MessageBeep(MB_OK);}
     }
     // Состояние микшера может меняться десятки раз за секунду.
     // Данные монитора перечитываем только при смене дисплея или конфигурации.

@@ -4,9 +4,21 @@
 inline void gameStrip(Canvas&,float,float,float);
 inline int gameMask=13;
 enum Block {Music,NetworkRate,Timer,Alarm,Game,Toast,BlockCount};
-inline bool netBytes{},musicBlock=true,networkBlock=true,gameBlock=true,timerBlock=true;
+inline int rateUnit{};
+inline Str unitName(int index){
+    Str names[]={tr(L"Авто · бит/с",L"Auto · bit/s"),tr(L"Авто · Б/с",L"Auto · B/s"),tr(L"МБ/с",L"MB/s"),tr(L"КБ/с",L"KB/s")};
+    return names[index];
+}
+inline bool musicBlock=true,networkBlock=true,gameBlock=true,timerBlock=true;
 inline int priority{},bounce=50;
 inline Str rate(double bytes){
+    if(rateUnit>=2){
+        double value=bytes/(rateUnit==2?1000000.:1000.);
+        wchar_t digits[48]{};
+        swprintf_s(digits,value>=100?L"%.0f":value>=1?L"%.1f":L"%.3f",value);
+        return Str(digits)+L" "+unitName(rateUnit);
+    }
+    bool netBytes=rateUnit==1;
     double v=bytes*(netBytes?1:8)/1000;
     int unit=v>=1000000&&!netBytes?2:v>=1000?1:0;
     v/=unit==2?1000000:unit?1000:1;
@@ -29,7 +41,7 @@ struct Activity {
         if(data.network.active)network=data.network;
         if(deadline)timerEnd=deadline;
         bool active[]={musicBlock&&mediaEnabled&&data.media.playing,networkBlock&&networkEnabled&&data.network.active,
-            timerBlock&&deadline!=0,ringing,gameBlock&&gameView&&gameMask!=0,data.unread>0&&!dnd&&!(gameView&&quietGame)};
+            timerBlock&&deadline!=0,ringing,gameBlock&&gameView&&gameMask!=0,data.unread>0&&!silenced()&&!(gameView&&quietGame)};
         order={Alarm,Timer,Music,NetworkRate,Game,Toast};
         if(priority==1||(gameView&&priority==0))order={Alarm,Game,Timer,Music,NetworkRate,Toast};
         if(priority==2)order={Alarm,Music,NetworkRate,Timer,Toast,Game};
@@ -53,10 +65,10 @@ struct Activity {
 inline Activity activity;
 inline void compactView(Canvas& c){
     float alpha=c.alpha;
-    c.text(dnd?L"\xE708":!networkEnabled||data.network.name.empty()?L"\xE8B7":data.network.wireless?L"\xE701":L"\xE839",11,0,22,34,13,c.muted,2,true);
+    if(showStatus)c.text(silenced()?L"\xE708":!networkEnabled||data.network.name.empty()?L"\xE8B7":data.network.wireless?L"\xE701":L"\xE839",11,0,22,34,13,c.muted,2,true);
     c.text(formatTime(time(nullptr),clock12?L"%I:%M %p":L"%H:%M"),33,0,82,34,clock12?13:15,c.ink,1,true);
-    if(data.system.battery>=0)c.text(metric(data.system.battery),108,0,37,34,11,c.muted,1,true);
-    else for(int j=0;j<3;j++){
+    if(showLoad&&data.system.battery>=0)c.text(metric(data.system.battery),108,0,37,34,11,c.muted,1,true);
+    else if(showLoad)for(int j=0;j<3;j++){
         float height=monitoring&&data.system.cpu>=0?4+(j+1)*std::min(4.f,data.system.cpu/12.f):4;
         c.box(119+j*4.f,17-height/2,2.4f,height,1.2f,c.accent);
     }

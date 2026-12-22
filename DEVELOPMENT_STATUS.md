@@ -129,3 +129,7 @@ src/photo.hpp, activity.hpp, appearance.hpp, glass.hpp, island.hpp, main.cpp, te
 ### 0.4.1 · Автоскрытие шкалы громкости и навигация без подсказок
 
 src/signals.hpp, dashboard.hpp, main.cpp, island.hpp, VERSION. Захват мыши, отдельная передача уровня через Core Audio. Далее настройки и проверка.
+
+### 0.4.1 · Выбор сетевых единиц, скрытие значков и синхронизация тишины Windows
+
+src/activity.hpp, appearance.hpp, settings.hpp, telemetry_view.hpp, island.hpp, notifications.hpp, routines.hpp, main.cpp. NotificationMode доступен в системе. Далее плеер и тесты.

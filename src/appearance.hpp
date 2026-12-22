@@ -39,9 +39,9 @@ inline void design(Canvas& c){
     for(int i=0;i<4;i++)c.line(18,297+49.f*i,404,297+49.f*i,c.ink,1,.09f);
     pill(c,tr(L"Все настройки",L"All settings"),252,458,152,36,[]{section=1;settings();});
 }
-inline int sectionOrder[]={1,3,2,6,7,4,5,15,8,9,10,0,11,12,13,14};
+inline int sectionOrder[]={1,3,2,16,6,7,4,5,15,8,9,10,0,11,12,13,14};
 inline float sectionSize(int id){
-    int counts[]={6,theme==4?7:6,7,10,4,5,10,8,8,8,7,4,2,3,3,8};
+    int counts[]={6,theme==4?7:6,7,10,4,7,10,8,8,8,7,4,2,3,3,8,9};
     return 40+counts[id]*44.f;
 }
 inline void jumpTo(int id){

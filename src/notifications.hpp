@@ -12,10 +12,27 @@ inline winrt::fire_and_forget requestAccess(){
         Config{}.set(L"notifications",noticeMode==1?1:0);
     }catch(...){noticeMode=-1;}
 }
+// Чтение системного режима не требует доступа к содержимому уведомлений.
+// -1 означает отсутствие API. В этом случае остаётся локальная тишина.
+inline std::atomic<int> windowsQuiet{-1};
+inline void readWindowsQuiet() noexcept {
+    using namespace winrt::Windows::UI::Notifications;
+    int mode=-1;
+    try{mode=int(ToastNotificationManager::GetDefault().NotificationMode());}catch(...){}
+    if(windowsQuiet.exchange(mode)!=mode)++generation;
+}
 inline void noticeLoop(std::stop_token stop){
     winrt::init_apartment();
+    readWindowsQuiet();
+    winrt::Windows::UI::Notifications::ToastNotificationManagerForUser::NotificationModeChanged_revoker subscription;
+    try{
+        subscription=winrt::Windows::UI::Notifications::ToastNotificationManager::GetDefault().NotificationModeChanged(
+            winrt::auto_revoke,[](auto const&,auto const&){readWindowsQuiet();});
+    }catch(...){}
+    unsigned poll{};
     std::set<unsigned> known; bool initial=true;
     while(!stop.stop_requested()){
+        if(++poll%10==0)readWindowsQuiet();
         if(clearHistory.exchange(false)){std::lock_guard lock(mutex);shared.notices.clear();shared.unread=0;}
         if(noticeMode==1)try{
             using namespace winrt::Windows::UI::Notifications;
@@ -41,6 +58,6 @@ inline void noticeLoop(std::stop_token stop){
         }catch(...){noticeMode=-1;log("notification access unavailable");}
         pauseWorker(stop,1500);
     }
-    winrt::uninit_apartment();
+    subscription.revoke();winrt::uninit_apartment();
 }
 }

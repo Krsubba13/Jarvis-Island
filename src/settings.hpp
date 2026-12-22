@@ -21,7 +21,10 @@ inline void refresh(){
     theme=get(L"skin",6,16,true);
     for(int i=0;i<3;i++)motion[i]=get(motionKey(i,theme),0,11);
     networkEnabled=get(L"network",1,1);networkPeriod=std::max(250,get(L"netPeriod",1000,5000));
-    networkThreshold=std::max(1,get(L"threshold",128,10000));netBytes=get(L"bytes",0,1);
+    networkThreshold=std::max(1,get(L"threshold",128,10000));rateUnit=get(L"rateUnit",get(L"bytes",0,1),3);
+    followQuiet=get(L"syncQuiet",1,1);
+    iconMask=get(L"icons",127,127);
+    showStatus=get(L"statusIcon",1,1);showLoad=get(L"loadIcon",1,1);
     adapter=unsigned(cfg.get(L"adapter",0,UINT_MAX));
     musicBlock=get(L"musicBlock",1,1);gameBlock=get(L"gameBlock",1,1);timerBlock=get(L"timerBlock",1,1);
     networkBlock=get(L"netBlock",1,1);priority=get(L"priority",0,2);bounce=get(L"bounce",20,100);opacity=std::max(40,get(L"opacity",100,100,true));
@@ -86,7 +89,7 @@ inline void drawSection(Canvas& c,int group){
         tr(L"Анимации",L"Motion"),tr(L"Музыка",L"Music"),tr(L"Уведомления",L"Notifications"),
         tr(L"Часы и будильники",L"Clock and alarms"),tr(L"Мониторинг системы",L"System monitor"),
         tr(L"Игровой режим",L"Game mode"),tr(L"Игровые профили",L"Game profiles"),tr(L"Устройства",L"Devices"),
-        tr(L"Горячие клавиши",L"Hotkeys"),tr(L"Производительность",L"Performance"),tr(L"Диагностика",L"Diagnostics"),tr(L"О программе",L"About"),tr(L"Сеть",L"Network")};
+        tr(L"Горячие клавиши",L"Hotkeys"),tr(L"Производительность",L"Performance"),tr(L"Диагностика",L"Diagnostics"),tr(L"О программе",L"About"),tr(L"Сеть",L"Network"),tr(L"Значки острова",L"Island icons")};
     c.text(labels[group],278,66,470,40,17,c.muted,1);
     float y=109;
     auto row=[&](Str name,Str value,Action action={},bool on=false){
@@ -193,7 +196,9 @@ inline void drawSection(Canvas& c,int group){
         row(tr(L"Доступ Windows",L"Windows access"),noticeMode==1?tr(L"Отключить",L"Disable"):noticeMode<0?tr(L"Нет доступа",L"Unavailable"):tr(L"Запросить",L"Request"),[]{
             if(noticeMode==1){noticeMode=0;cfg.set(L"notifications",0);clearHistory=true;}else requestAccess();
         });
-        row(tr(L"Не беспокоить",L"Do not disturb"),dnd?tr(L"Вкл.",L"On"):tr(L"Выкл.",L"Off"),[]{quietFor(dnd?0:-1);},dnd);
+        toggle(tr(L"Следовать режиму Windows",L"Follow Windows DND"),L"syncQuiet",followQuiet);
+        row(tr(L"Не беспокоить в Windows",L"Windows DND"),quietStatus()+L"   ↗",openQuietSettings);
+        row(tr(L"Тишина в острове",L"Island silence"),dnd?tr(L"Вкл.",L"On"):tr(L"Выкл.",L"Off"),[]{quietFor(dnd?0:-1);},dnd);
         toggle(tr(L"Тишина в игре",L"Quiet in games"),L"quiet",quietGame,true);
         range(tr(L"Длительность",L"Duration"),L"timeout",timeout,1,30,1,L" s");
         row(tr(L"Фильтр источников",L"Source filter"),tr(L"Сбросить",L"Reset"),[]{cfg.set(L"blocked",L"");});break;
@@ -305,7 +310,8 @@ inline void drawSection(Canvas& c,int group){
     case 15:{
         toggle(tr(L"Сетевой монитор",L"Network monitor"),L"network",networkEnabled);
         toggle(tr(L"Показывать на острове",L"Compact indicator"),L"netBlock",networkBlock);
-        toggle(tr(L"Байты вместо битов",L"Bytes instead of bits"),L"bytes",netBytes);
+        Str units[]={unitName(0),unitName(1),unitName(2),unitName(3)};
+        choices(tr(L"Единицы скорости",L"Speed units"),L"rateUnit",rateUnit,units);
         range(tr(L"Порог",L"Threshold"),L"threshold",networkThreshold,1,10000,32,L" KB/s");
         range(tr(L"Интервал",L"Interval"),L"netPeriod",networkPeriod,250,5000,250,L" ms");
         row(tr(L"Адаптер",L"Adapter"),adapter?data.network.name:tr(L"Авто",L"Auto"),[]{
@@ -316,6 +322,15 @@ inline void drawSection(Canvas& c,int group){
         });
         row(data.network.name,rate(data.network.down));
         networkGraph(c,286,522,458,50);break;}
+    case 16:{
+        Str names[]={tr(L"Часы",L"Clock"),tr(L"Уведомления",L"Notifications"),tr(L"Система",L"System"),tr(L"Сеть",L"Network"),tr(L"Устройства",L"Devices"),tr(L"Игра",L"Game"),tr(L"Дизайн",L"Design")};
+        for(int i=0;i<7;i++){
+            int bit=1<<i;
+            row(names[i],iconMask&bit?tr(L"Показан",L"Visible"):tr(L"Скрыт",L"Hidden"),[bit]{change(L"icons",iconMask^bit);});
+        }
+        toggle(tr(L"Статус в капсуле",L"Compact status"),L"statusIcon",showStatus);
+        toggle(tr(L"Заряд / нагрузка в капсуле",L"Compact battery / load"),L"loadIcon",showLoad);
+        break;}
     case 14:row(L"Jarvis Island",ISLAND_VERSION);row(tr(L"Лицензия",L"License"),L"MIT");row(L"Windows 11",L"x64  ·  C++20");break;
     }
 }

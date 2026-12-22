@@ -20,6 +20,15 @@ inline void pauseCountdown(){
         pausedSeconds=std::max<time_t>(1,deadline-time(nullptr));deadline=0;saveTimer();
     }else startCountdown(pausedSeconds?pausedSeconds:minutes*60+timerSeconds);
 }
+inline bool followQuiet=true;
+inline bool systemSilenced(){return followQuiet&&windowsQuiet.load()>0;}
+inline bool silenced(){return dnd||systemSilenced();}
+inline Str quietStatus(){
+    return windowsQuiet<0?tr(L"Нет данных",L"Unavailable"):windowsQuiet>0?tr(L"Вкл.",L"On"):tr(L"Выкл.",L"Off");
+}
+inline void openQuietSettings(){
+    ShellExecuteW(nullptr,L"open",L"ms-settings:notifications",nullptr,nullptr,SW_SHOW);
+}
 inline void quietFor(int length){
     dnd=length!=0;quietUntil=length>0?time(nullptr)+length*60:0;
     cfg.set(L"dnd",dnd);cfg.set(L"quietUntil",quietUntil);
@@ -52,7 +61,7 @@ struct DayLog {
         }
         auto elapsed=now-previous;previous=now;
         if(elapsed>0&&elapsed<=3){
-            if(dnd)focus+=elapsed;
+            if(silenced())focus+=elapsed;
             if(gameView)gamesTime+=elapsed;
             if(mediaEnabled&&data.media.playing)music+=elapsed;
         }
@@ -138,13 +147,14 @@ inline void timeView(Canvas& c){
 inline void focusView(Canvas& c){
     c.text(L"\xE708",21,77,69,67,31,c.accent,2,true);
     c.text(tr(L"Не беспокоить",L"Do not disturb"),97,78,341,37,25,c.ink,1);
-    c.text(!dnd?tr(L"Уведомления включены",L"Alerts enabled"):quietUntil?tr(L"Тишина до ",L"Quiet until ")+formatTime(quietUntil,L"%H:%M"):tr(L"Без ограничения",L"Until disabled"),98,115,336,27,15,c.muted);
+    c.text(systemSilenced()?tr(L"Включено в Windows",L"Enabled by Windows"):!dnd?tr(L"Уведомления включены",L"Alerts enabled"):quietUntil?tr(L"Тишина до ",L"Quiet until ")+formatTime(quietUntil,L"%H:%M"):tr(L"Без ограничения",L"Until disabled"),98,115,336,27,15,c.muted);
     for(int i=0;i<3;i++){
         auto n=std::array<int,3>{15,30,60}[i];
         c.button(number(n)+tr(L" мин",L" min"),24+i*144.f,161,136,47,[n]{quietFor(n);});
     }
-    c.button(dnd?tr(L"Вернуть уведомления",L"Resume alerts"):tr(L"До отключения",L"Until disabled"),24,220,424,45,[]{quietFor(dnd?0:-1);},true);
-    c.text(tr(L"Только остров. Таймеры и будильники продолжат работать.",L"Island only. Timers and alarms still work."),20,271,432,28,12,c.muted,0,true);
+    c.button(dnd?tr(L"Снять локальную тишину",L"End local silence"):tr(L"До отключения",L"Until disabled"),24,220,424,45,[]{quietFor(dnd?0:-1);},true);
+    c.button(tr(L"Следовать Windows",L"Follow Windows"),24,270,207,36,[]{change(L"syncQuiet",!followQuiet);},followQuiet);
+    c.button(L"Windows · "+quietStatus(),239,270,209,36,openQuietSettings);
 }
 inline void summaryView(Canvas& c){
     c.text(tr(L"Сегодня",L"Today"),25,68,240,45,28,c.ink,1);

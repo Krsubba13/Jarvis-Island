@@ -7,6 +7,8 @@ inline Config cfg;
 inline Canvas panel;
 inline Snapshot data;
 inline bool previewMode{},english{},pinned{},hidden{},pass{},expanded{},lite{},gameView{},dnd{},quietGame{},clock12{},daily{},autoMusic{},blur{},ringing{};
+inline bool showStatus=true,showLoad=true;
+inline int iconMask=127;
 inline int dockHeight=500;
 inline int page{},section=1,position{},monitorIndex{},theme{},opacity{},shine{},rounding{},speed{},delayIn{},delayOut{},mode{},minutes{},alarmMinute{},sound{},timeout{},scale{},hotkey{},metrics{},noticeIndex{},monthOffset{},saturation{};
 inline unsigned tint{},systemTint{};
@@ -180,10 +182,15 @@ inline void drawPanel(){
         Str labels[]={tr(L"Главная",L"Home"),tr(L"Таймер",L"Timer"),tr(L"События",L"Alerts"),tr(L"Система",L"System"),tr(L"Сеть",L"Network"),tr(L"Экран",L"Display"),tr(L"Игра",L"Game"),tr(L"Дизайн",L"Design"),tr(L"Настройки",L"Settings")};
         float x=17;
         int selected=page==14?3:page==6?1:page==8?4:page==9||page==10?5:page;
-        float step=networkEnabled?27.2f:29.f;
-        c.box(14,13,networkEnabled?322.f:307.f,35,18,c.ink,.078f);
+        // Главная и настройки всегда доступны для восстановления значков.
+        auto visible=[](int i){return i==0||i==8||((iconMask&(1<<(i-1)))&&(i!=4||networkEnabled));};
+        int count=0;for(int i=0;i<9;i++)if(visible(i))++count;
+        float step=std::min(36.f,218.f/(count-1));
+        bool selectedVisible=false;
+        for(int i=0;i<9;i++)if(visible(i)&&pages[i]==selected)selectedVisible=true;
+        c.box(14,13,6+(selectedVisible?98+step*(count-1):step*count),35,18,c.ink,.078f);
         for(int i=0;i<9;i++){
-            int index=pages[i];if(index==13&&!networkEnabled)continue;
+            int index=pages[i];if(!visible(i))continue;
             bool active=index==selected;
             float w=active?98.f:step;
             c.hit(x,16,w,29,[index]{
@@ -217,7 +224,7 @@ inline void drawPanel(){
         if(page==2&&detailed)pill(c,tr(L"Свернуть",L"Less"),360,306,86,26,[]{detailed=false;});
         if(page==4){
             drawNotices(c);
-            pill(c,tr(L"Не беспокоить",L"Do not disturb"),173,70,155,32,[]{selectPage(8);},dnd);
+            pill(c,tr(L"Не беспокоить",L"Do not disturb"),173,70,155,32,[]{selectPage(8);},silenced());
         }
         if(page==6)calendarView(c);
         if(page==7){

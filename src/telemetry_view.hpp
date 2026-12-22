@@ -97,5 +97,5 @@ inline void networkScreen(Canvas& c){
     c.text(tr(L"Порог активности",L"Activation threshold"),19,321,190,33,13,c.ink);
     c.text(number(networkThreshold)+L" KB/s",226,321,167,33,14,c.accent,1,true);
     pill(c,tr(L"В капсуле",L"Compact indicator"),16,362,193,35,[]{change(L"netBlock",!networkBlock);},networkBlock);
-    pill(c,netBytes?L"MB/s":L"Mb/s",215,362,191,35,[]{change(L"bytes",!netBytes);});
+    pill(c,unitName(rateUnit),215,362,191,35,[]{change(L"rateUnit",(rateUnit+1)%4);});
 }
