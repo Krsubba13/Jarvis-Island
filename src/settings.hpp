@@ -21,13 +21,12 @@ inline void refresh(){
     theme=get(L"skin",6,16,true);
     for(int i=0;i<3;i++)motion[i]=get(motionKey(i,theme),0,11);
     networkEnabled=get(L"network",1,1);networkPeriod=std::max(250,get(L"netPeriod",1000,5000));
-    networkThreshold=std::max(1,get(L"threshold",128,10000));rateUnit=get(L"rateUnit",get(L"bytes",0,1),3);
+    networkThreshold=get(L"threshold",0,10000);rateUnit=get(L"rateUnit",get(L"bytes",0,1),3);
     followQuiet=get(L"syncQuiet",1,1);
     iconMask=get(L"icons",127,127);
-    showStatus=get(L"statusIcon",1,1);showLoad=get(L"loadIcon",1,1);
     adapter=unsigned(cfg.get(L"adapter",0,UINT_MAX));
     musicBlock=get(L"musicBlock",1,1);gameBlock=get(L"gameBlock",1,1);timerBlock=get(L"timerBlock",1,1);
-    networkBlock=get(L"netBlock",1,1);priority=get(L"priority",0,2);bounce=get(L"bounce",20,100);opacity=std::max(40,get(L"opacity",100,100,true));
+    networkBlock=get(L"netBlock",0,1);priority=get(L"priority",0,2);bounce=get(L"bounce",20,100);opacity=std::max(40,get(L"opacity",100,100,true));
     shine=get(L"shine",85,100);rounding=std::max(10,get(L"radius",32,44));blur=get(L"blur",0,1);
     speed=std::max(25,get(L"speed",100,200));delayIn=get(L"open",130,2000);delayOut=get(L"close",360,3000);
     saturation=get(L"saturation",95,100);scale=std::max(65,get(L"scale",100,150,true));
@@ -313,7 +312,7 @@ inline void drawSection(Canvas& c,int group){
         toggle(tr(L"Показывать на острове",L"Compact indicator"),L"netBlock",networkBlock);
         Str units[]={unitName(0),unitName(1),unitName(2),unitName(3)};
         choices(tr(L"Единицы скорости",L"Speed units"),L"rateUnit",rateUnit,units);
-        range(tr(L"Порог",L"Threshold"),L"threshold",networkThreshold,1,10000,32,L" KB/s");
+        range(tr(L"Порог (0 — всегда)",L"Threshold (0 = always)"),L"threshold",networkThreshold,0,10000,32,L" KB/s");
         range(tr(L"Интервал",L"Interval"),L"netPeriod",networkPeriod,250,5000,250,L" ms");
         row(tr(L"Адаптер",L"Adapter"),adapter?data.network.name:tr(L"Авто",L"Auto"),[]{
             auto& list=data.network.adapters;
@@ -329,8 +328,6 @@ inline void drawSection(Canvas& c,int group){
             int bit=1<<i;
             toggle(names[i],L"",bool(iconMask&bit),false,[bit]{change(L"icons",iconMask^bit);});
         }
-        toggle(tr(L"Статус в капсуле",L"Compact status"),L"statusIcon",showStatus);
-        toggle(tr(L"Заряд / нагрузка в капсуле",L"Compact battery / load"),L"loadIcon",showLoad);
         break;}
     case 14:row(L"Jarvis Island",ISLAND_VERSION);row(tr(L"Лицензия",L"License"),L"MIT");row(L"Windows 11",L"x64  ·  C++20");break;
     }

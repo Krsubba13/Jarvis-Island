@@ -7,7 +7,7 @@ inline Config cfg;
 inline Canvas panel;
 inline Snapshot data;
 inline bool previewMode{},english{},pinned{},hidden{},pass{},expanded{},lite{},gameView{},dnd{},quietGame{},clock12{},daily{},autoMusic{},blur{},ringing{};
-inline bool showStatus=true,showLoad=true;
+
 inline int iconMask=127;
 inline int dockHeight=500;
 inline int page{},section=1,position{},monitorIndex{},theme{},opacity{},shine{},rounding{},speed{},delayIn{},delayOut{},mode{},minutes{},alarmMinute{},sound{},timeout{},scale{},hotkey{},metrics{},noticeIndex{},monthOffset{},saturation{};

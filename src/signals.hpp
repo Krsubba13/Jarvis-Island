@@ -119,7 +119,7 @@ struct Feedback{
     }
 };
 inline Feedback feedback;
-inline Spring extent{306},capsule{148};
+inline Spring extent{306},capsule{82};
 inline double pageHeight(){
     switch(page){
     case 1:return 364;

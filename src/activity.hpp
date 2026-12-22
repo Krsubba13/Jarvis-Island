@@ -9,7 +9,7 @@ inline Str unitName(int index){
     Str names[]={tr(L"Авто · бит/с",L"Auto · bit/s"),tr(L"Авто · Б/с",L"Auto · B/s"),tr(L"МБ/с",L"MB/s"),tr(L"КБ/с",L"KB/s")};
     return names[index];
 }
-inline bool musicBlock=true,networkBlock=true,gameBlock=true,timerBlock=true;
+inline bool musicBlock=true,networkBlock=false,gameBlock=true,timerBlock=true;
 inline int priority{},bounce=50;
 inline Str rate(double bytes){
     if(rateUnit>=2){
@@ -30,7 +30,7 @@ struct Activity {
     std::array<Spring,BlockCount> animation;
     std::array<float,BlockCount> widths{192,111,85,79,258,47};
     std::array<int,BlockCount> order{Alarm,Timer,Music,NetworkRate,Game,Toast};
-    float total=148;
+    float total=82;
     Media track;Network network;Spring trackFade;
     time_t timerEnd{};
     bool update(double dt){
@@ -38,14 +38,14 @@ struct Activity {
             if(track.id!=data.media.id||track.title!=data.media.title||track.artist!=data.media.artist)trackFade={};
             track=data.media;
         }
-        if(data.network.active)network=data.network;
+        if(networkBlock&&!data.network.name.empty())network=data.network;
         if(deadline)timerEnd=deadline;
-        bool active[]={musicBlock&&mediaEnabled&&data.media.playing,networkBlock&&networkEnabled&&data.network.active,
+        bool active[]={musicBlock&&mediaEnabled&&data.media.playing,networkBlock&&networkEnabled&&!data.network.name.empty()&&(networkThreshold==0||data.network.active),
             timerBlock&&deadline!=0,ringing,gameBlock&&gameView&&gameMask!=0,data.unread>0&&!silenced()&&!(gameView&&quietGame)};
         order={Alarm,Timer,Music,NetworkRate,Game,Toast};
         if(priority==1||(gameView&&priority==0))order={Alarm,Game,Timer,Music,NetworkRate,Toast};
         if(priority==2)order={Alarm,Music,NetworkRate,Timer,Toast,Game};
-        float available=454;total=148;bool moving=false;
+        float available=454;total=clock12?104.f:82.f;bool moving=false;
         for(int i:order){
             bool show=active[i]&&widths[i]<=available;
             if(show)available-=widths[i];
@@ -65,25 +65,22 @@ struct Activity {
 inline Activity activity;
 inline void compactView(Canvas& c){
     float alpha=c.alpha;
-    if(showStatus)c.text(silenced()?L"\xE708":!networkEnabled||data.network.name.empty()?L"\xE8B7":data.network.wireless?L"\xE701":L"\xE839",11,0,22,34,13,c.muted,2,true);
-    c.text(formatTime(time(nullptr),clock12?L"%I:%M %p":L"%H:%M"),33,0,82,34,clock12?13:15,c.ink,1,true);
-    if(showLoad&&data.system.battery>=0)c.text(metric(data.system.battery),108,0,37,34,11,c.muted,1,true);
-    else if(showLoad)for(int j=0;j<3;j++){
-        float height=monitoring&&data.system.cpu>=0?4+(j+1)*std::min(4.f,data.system.cpu/12.f):4;
-        c.box(119+j*4.f,17-height/2,2.4f,height,1.2f,c.accent);
-    }
-    float x=148;
-    for(int i:activity.order){
+    // Часы завершают ряд. Музыка всегда рядом с часами, приоритет
+    // определяет только то, какие блоки поместятся на экране.
+    float x=8;
+    auto layout=activity.order;
+    std::rotate(std::find(layout.begin(),layout.end(),Music),
+                std::find(layout.begin(),layout.end(),Music)+1,layout.end());
+    for(int i:layout){
         float amount=activity.amount(i);if(amount<=0)continue;
         float width=activity.widths[i]*amount;
         c.target->PushAxisAlignedClip(D2D1::RectF(x-5,0,x+width-5,34),D2D1_ANTIALIAS_MODE_ALIASED);
-        c.alpha=amount*alpha;c.line(x-4,9,x-4,25,c.ink,1,.17f);
+        c.alpha=amount*alpha;if(x>8)c.line(x-4,9,x-4,25,c.ink,1,.17f);
         if(i==Music){
             auto& m=activity.track;
             c.alpha*=std::clamp(float(activity.trackFade.x),0.f,1.f);
             c.cover(m.art,x+4,5,24);
-            c.text(m.title,x+36,m.artist.empty()?0.f:1.f,119,m.artist.empty()?34.f:17.f,12,c.ink,1);
-            if(!m.artist.empty())c.text(m.artist,x+36,16,119,15,10,c.muted);
+            c.text(m.title,x+36,0,115,34,12,c.ink,1);
             drawAudio(c,x+156,17,25,17,6);
         }else if(i==NetworkRate){
             c.text(L"↓",x+5,1,13,16,12,0x65e7c1,1);
@@ -99,6 +96,8 @@ inline void compactView(Canvas& c){
         c.target->PopAxisAlignedClip();x+=width;
     }
     c.alpha=alpha;
+    if(x>8)c.line(x-4,9,x-4,25,c.ink,1,.17f);
+    c.text(formatTime(time(nullptr),clock12?L"%I:%M %p":L"%H:%M"),x,0,clock12?88.f:66.f,34,clock12?13:15,c.ink,1,true);
 }
 inline void networkGraph(Canvas& c,float x,float y,float width,float height){
     auto& history=data.network.history;double maxRate=1000;
