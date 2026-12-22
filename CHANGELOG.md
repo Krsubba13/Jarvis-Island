@@ -1,5 +1,13 @@
 # Changes
 
+## 0.4.0 — local preview
+
+- Native 422 DIP panel with scrollable preferences, integrated media controls and a separate network view.
+- OLED Black and Neon defaults, per-theme event styles, Core Audio and input language feedback, session-only WIC backgrounds.
+- Ten clock faces, 36 font choices, nine meter styles and four countdown presets with second adjustment.
+- Configurable game strip, break reminders, individual device sliders and JDC/1 reconnect.
+- Separate local profile for the executable named JarvisIsland_Preview.exe.
+
 ## 0.3.0 — local preview
 
 - New dashboard with transport controls, clock and resource rings, navigation tiles and tools.

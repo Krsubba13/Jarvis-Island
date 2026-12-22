@@ -95,7 +95,7 @@ inline int tick(){
         if(gameView!=data.system.game || (gameView&&profile!=data.system.app)){
             gameView=data.system.game;profile=gameView?data.system.app:L"";refresh();if(page!=11)selectPage(gameView?3:mediaEnabled&&autoMusic&&data.media.playing?0:5);dirty=true;
         }
-        if(endpointState>=0){data.media.volume=endpointState&127;data.media.muted=endpointState>=128;}
+        if(int state=endpointState.load();state>=0){data.media.volume=state&127;data.media.muted=state>=128;}
         if(data.media.playing && !playing)dirty=true;
         if(page!=11 && !ringing && !dnd && !(gameView&&quietGame) && data.unread>unread){
             selectPage(4);popupUntil=seconds+timeout;noticeIndex=0;
@@ -108,20 +108,27 @@ inline int tick(){
         lastBreak=seconds;
         if(!dnd){feedback.show(0,100,false,tr(L"Отдых",L"Break"));MessageBeep(MB_OK);}
     }
+    // Состояние микшера может меняться десятки раз за секунду.
+    // Данные монитора перечитываем только при смене дисплея или конфигурации.
+    static ULONGLONG sampledDisplay{};
+    static int oldScale=-1,oldMonitor=-1;
     if(dirty){
         bridge.enabled=(page==7||page==11)&&spring.x>.5&&!hidden;
         auto r=monitors[monitorIndex%monitors.size()];
         HMONITOR display=MonitorFromRect(&r,2);UINT dx=96,dy=96;
+        if(ms-sampledDisplay>=1000||oldScale!=scale||oldMonitor!=monitorIndex){
+        sampledDisplay=ms;oldScale=scale;oldMonitor=monitorIndex;
         GetDpiForMonitor(display,MDT_EFFECTIVE_DPI,&dx,&dy);
         dpi=std::min({dx*scale/100.f,(r.right-r.left-30)*96.f/602,(r.bottom-r.top-30)*96.f/630});
         MONITORINFOEXW info{};info.cbSize=sizeof(info);GetMonitorInfoW(display,&info);
         DEVMODEW dm{};dm.dmSize=sizeof(dm);
         if(EnumDisplaySettingsW(info.szDevice,ENUM_CURRENT_SETTINGS,&dm))refreshRate=std::clamp(int(dm.dmDisplayFrequency),60,360);
+        }
         hideFull=cfg.get(L"hideFull",1)&&data.system.full&&(!gameView||cfg.get(L"hideGame",0))&&MonitorFromWindow(GetForegroundWindow(),2)==display;
     }
     bool invisible=hidden||hideFull;
     if(occluded!=invisible){occluded=invisible;ShowWindow(panel.hwnd,invisible?SW_HIDE:SW_SHOWNOACTIVATE);dirty=true;}
-    if(invisible){visual=0;return 160;}
+    if(invisible){bridge.enabled=false;visual=0;return 160;}
     POINT cursor{};GetCursorPos(&cursor);
     bool over=!pass && WindowFromPoint(cursor)==panel.hwnd;
     if(over!=hovering){hovering=over;hoverChanged=ms;if(!over){panel.mx=panel.my=-1;dirty=true;}}
@@ -271,7 +278,7 @@ int run(HINSTANCE instance,Str arguments){
     if(!RegisterClassW(&wc))return 2;
     panel.hwnd=CreateWindowExW(WS_EX_TOPMOST|WS_EX_NOACTIVATE|WS_EX_TOOLWINDOW,wc.lpszClassName,L"Jarvis Island",WS_POPUP,0,0,232,44,nullptr,nullptr,instance,nullptr);
     if(!panel.hwnd)return 3;
-    refresh();pinned=previewMode||cfg.get(L"pin")||arguments==L"--home"||arguments==L"--player";
+    refresh();pinned=(previewMode&&arguments.empty())||cfg.get(L"pin")||arguments==L"--home"||arguments==L"--player";
     selectPage(arguments==L"--player"&&mediaEnabled?0:5);arrange();ShowWindow(panel.hwnd,SW_SHOWNOACTIVATE);
     tray.cbSize=sizeof(tray);tray.hWnd=panel.hwnd;tray.uID=1;tray.uFlags=NIF_ICON|NIF_MESSAGE|NIF_TIP;
     tray.uCallbackMessage=WM_APP+1;tray.hIcon=wc.hIcon;wcscpy_s(tray.szTip,L"Jarvis Island");Shell_NotifyIconW(NIM_ADD,&tray);

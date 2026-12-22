@@ -1,4 +1,5 @@
 #pragma once
+#include <future>
 #include "glass.hpp"
 #include "bridge.hpp"
 namespace island::v1 {
@@ -70,6 +71,7 @@ inline void drawAudio(Canvas& c,float x,float y,float width,float height,int cou
 #include "signals.hpp"
 #include "activity.hpp"
 #include "dashboard.hpp"
+#include "photo.hpp"
 #include "appearance.hpp"
 #include "telemetry_view.hpp"
 inline void drawSystem(Canvas& c,bool game){
@@ -166,6 +168,7 @@ inline void drawPanel(){
     c.radius=std::min(c.w/2,shapeRadius(t));c.lite=lite;c.glow=shine/100.f;
     auto color=data.media.art&&page==5?data.media.art->color:tint;
     c.glass(theme,blend(0x89939b,color,saturation/100.f),opacity/100.f,blur,t<.12f);
+    drawPhoto(c);
     if(textColor&&page!=11&&page!=12)c.ink=swatches[textColor];
     if(t<.36f){
         c.alpha=1-t/.36f;

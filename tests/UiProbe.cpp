@@ -33,6 +33,11 @@ int main(int argc,char** argv){
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     winrt::init_apartment(winrt::apartment_type::single_threaded);
     home=fs::current_path()/L"captures";fs::create_directories(home);cfg.file=home/L"probe.ini";createProfile(cfg.file);
+    // Декодируем собственный снимок из документации без внешних ресурсов.
+    if(fs::exists(L"../docs/home.png")){
+        auto photo=std::async(std::launch::async,Photo::read,fs::path(L"../docs/home.png")).get();
+        if(!photo.width||photo.pixels.size()!=4*photo.width*photo.height)return 28;
+    }
     bool listen=argc>1&&std::string_view(argv[1])=="--media";
     cfg.set(L"minutes",25);cfg.set(L"timerSeconds",0);cfg.set(L"network",1);
     cfg.set(L"media",listen?1:0);cfg.set(L"stats",0);cfg.set(L"skin",6);cfg.set(L"netBlock",0);
@@ -116,6 +121,11 @@ int main(int argc,char** argv){
         change(L"network",0);selectPage(5);pump(550);
         if(panel.hits.size()<10)return 27;
         change(L"network",1);
+        for(int i=0;i<10;i++){
+            change(L"face",i);change(L"indicator",i%9);pump(80);
+            if(!panel.target||clockFace!=i||indicator!=i%9)return 29;
+        }
+        change(L"face",0);change(L"indicator",0);
         pinned=false;pump(700);feedback.show(0,100,false,L"EN");pump(370);
         capture(panel.hwnd,L"layout");
     }

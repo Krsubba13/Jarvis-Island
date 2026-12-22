@@ -18,7 +18,7 @@ extern unsigned surfaces[];
 struct Canvas {
     HWND hwnd{}; com_ptr<ID2D1HwndRenderTarget> target;com_ptr<ID2D1SolidColorBrush> brush;
     std::map<int,com_ptr<IDWriteTextFormat>> styles;
-    com_ptr<ID2D1Bitmap> bitmap; std::shared_ptr<Cover> cached;
+    com_ptr<ID2D1Bitmap> bitmap,background; std::shared_ptr<Cover> cached;
     std::vector<Hit> hits;
     float w{},h{},mx=-1,my=-1,alpha=1,glow=.8f,radius=24;
     unsigned ink{},muted{},accent{},base{}; bool pressed{},light{},lite{};
@@ -58,7 +58,7 @@ struct Canvas {
         target->SetDpi(dpi,dpi);w=rc.right*96/dpi;h=rc.bottom*96/dpi;alpha=1;hits.clear();animating=false;
         target->BeginDraw();target->Clear(ColorF(0u,0.f));
     }
-    void reset(){gradients.clear();brush=nullptr;bitmap=nullptr;cached.reset();target=nullptr;}
+    void reset(){background=nullptr;gradients.clear();brush=nullptr;bitmap=nullptr;cached.reset();target=nullptr;}
     void end(){if(FAILED(target->EndDraw()))reset();}
     ID2D1Brush* color(unsigned rgb,float opacity=1){
         brush->SetColor(ColorF(rgb,std::clamp(opacity*alpha,0.f,1.f)));return brush.get();

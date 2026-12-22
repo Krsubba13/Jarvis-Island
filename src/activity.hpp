@@ -31,8 +31,8 @@ struct Activity {
         bool active[]={musicBlock&&mediaEnabled&&data.media.playing,networkBlock&&networkEnabled&&data.network.active,
             timerBlock&&deadline!=0,ringing,gameBlock&&gameView&&gameMask!=0,data.unread>0&&!dnd&&!(gameView&&quietGame)};
         order={Alarm,Timer,Music,NetworkRate,Game,Toast};
-        if(priority==1||gameView)order={Alarm,Game,Timer,Music,NetworkRate,Toast};
-        if(priority==2&&!gameView)order={Alarm,Music,NetworkRate,Timer,Toast,Game};
+        if(priority==1||(gameView&&priority==0))order={Alarm,Game,Timer,Music,NetworkRate,Toast};
+        if(priority==2)order={Alarm,Music,NetworkRate,Timer,Toast,Game};
         float available=454;total=148;bool moving=false;
         for(int i:order){
             bool show=active[i]&&widths[i]<=available;

@@ -118,3 +118,6 @@ src/island.hpp. Сервер не изменялся, аппаратное уп�
 
 ### Этап 11 · Проверены настройки, списки выбора, таймер и игровые метрики, добавлен изолированный Preview
 src/{appearance,dashboard,island,settings,signals}.hpp, main.cpp, tests/UiProbe.cpp. Release x64 без предупреждений, CTest 2/2 и UiProbe OK, 56 кадров. Яндекс Браузер и PCM обнаружены. Далее чистая сборка и проверка установщика.. 
+
+### Этап 11.1 · Локальный фотофон WIC и контрольные снимки нативного окна
+src/photo.hpp, activity.hpp, appearance.hpp, glass.hpp, island.hpp, main.cpp, tests/UiProbe.cpp, README, ARCHITECTURE, CHANGELOG, docs/native-*. Повторная сборка x64, CTest 2/2 и UiProbe OK, проверено чтение PNG и переключение стилей. Этап 12 далее.. 

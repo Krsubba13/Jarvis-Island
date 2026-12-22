@@ -4,18 +4,20 @@
 
 Modern Liquid Glass-inspired dynamic island for Windows 11 with media controls, notifications, hardware monitoring, gaming overlay and Jarvis ecosystem integration.
 
-**0.3.0 Preview, unsigned.** Native C++20 desktop application for x64. Free under MIT with no account, ads, subscription or Jarvis core dependency. No stable release yet.
+**0.4.0 Preview, unsigned.** Native C++20 desktop application for x64. Free under MIT with no account, ads, subscription or Jarvis core dependency. No stable release yet.
 
-![Live island transition](docs/motion.gif)
+![Live island transition](docs/native-motion.gif)
+
+The isolated local copy `JarvisIsland_Preview.exe` starts pinned and uses `%LOCALAPPDATA%\JarvisIslandPreview` while it keeps this filename. Close any running instance first. The installer and the ordinary executable retain the original profile. New profiles use OLED Black and Neon. Settings scroll within the island. Click a selector to open the list, then use the wheel or arrow buttons. Photos and local favorites last until exit.
 
 Hover to expand and move away to collapse. Pin the panel with the pin button. Right-click the panel or left-click the tray icon for Settings. Right-click the tray icon to open, hide, toggle game mode, restart or quit. Closing Settings leaves the island running. Launch with --home or --player to pin an expanded view. The clock page includes the alarm switch. Set its time on the Clock and alarms settings page.
 
-Drag the compact island or the top grip to reposition it. Drop within 30 logical pixels of either side for a slim handle. Hover to reopen. The dashboard shows playback when a session is available. Scroll to adjust the default output volume and click the speaker to mute. Quick timers support pause and resume. Quiet mode suppresses Island notification popups for 15, 30 or 60 minutes or indefinitely. Daily counters are local and disabled by default.
+Drag the compact island or the top grip to reposition it. Drop within 30 logical pixels of either side for a slim handle. Hover to reopen. The dashboard shows playback when a session is available. Scroll to adjust the default output volume and open the volume slider and click its speaker to mute. Quick timers support pause and resume. Quiet mode suppresses Island notification popups for 15, 30 or 60 minutes or indefinitely. Daily counters are local and disabled by default.
 
-![Graphite dashboard](docs/home.png)
-![System counters](docs/monitor.png)
+![Game preferences](docs/native-game.png)
+![System counters](docs/native-system.png)
 
-- Direct2D, DirectWrite, DWM, per-monitor DPI and eight screen anchors. Graphite is the default. Music, timer, network and game blocks expand separately.
+- Direct2D, DirectWrite, DWM, per-monitor DPI and eight screen anchors. Music, timer, network and game blocks expand separately.
 - Windows media sessions, transport, master volume and optional WASAPI loopback. Audio samples stay in memory.
 - Clock, calendar, persisted countdown, daily or one-shot alarm, stopwatch.
 - PDH and optional driver counters. [Game mode](docs/GAMING.md) uses PID-filtered DXGI ETW with a PresentMon CSV fallback. No game injection.

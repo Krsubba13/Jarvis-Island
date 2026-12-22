@@ -14,11 +14,12 @@ inline void design(Canvas& c){
         c.box(x,y,74,38,12,theme==id?c.ink:accents[id],theme==id?1.f:.35f,true);
         if(id==theme)c.box(x-2,y-2,78,42,14,c.ink,.65f,true);
         c.text(id==6?L"OLED":themeNames[id],x,y,74,38,12,id==6?0xffffff:accents[id],1,true);
-        c.hit(x,y,74,38,[id]{cfg.set(L"textColor",0);cfg.set(L"blur",id==7);change(L"skin",id,true);});
+        c.hit(x,y,74,38,[id]{clearPhoto();cfg.set(L"textColor",0);cfg.set(L"blur",id==7);change(L"skin",id,true);});
     }
     c.text(tr(L"Фон",L"Background"),18,253,130,38,13,c.ink,1);
-    pill(c,tr(L"Цвет",L"Solid"),211,255,90,33,[]{change(L"blur",0);},!blur);
-    pill(c,tr(L"Блюр",L"Blur"),306,255,98,33,[]{change(L"blur",1);},blur);
+    pill(c,tr(L"Цвет",L"Solid"),123,255,90,33,[]{clearPhoto();change(L"blur",0);},!blur&&!picture.width);
+    pill(c,tr(L"Блюр",L"Blur"),218,255,90,33,[]{clearPhoto();change(L"blur",1);},blur&&!picture.width);
+    pill(c,photoError?tr(L"Ошибка",L"Error"):tr(L"Фото",L"Photo"),313,255,91,33,choosePhoto,picture.width!=0);
     c.text(tr(L"Непрозрачность",L"Opacity"),18,303,165,36,13,c.ink,1);
     c.box(183,319,156,4,2,c.ink,.18f);
     float w=(opacity-40)*2.6f;
