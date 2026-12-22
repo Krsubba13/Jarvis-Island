@@ -1,6 +1,8 @@
 #pragma once
 #include "platform.hpp"
 #include <numbers>
+#include <winrt/Windows.Media.h>
+#include <set>
 namespace island::v1 {
 namespace control=winrt::Windows::Media::Control;
 using Session=control::GlobalSystemMediaTransportControlsSession;
@@ -62,6 +64,10 @@ struct MediaStateManager {
     std::vector<std::unique_ptr<Source>> sources;
     uint64_t sequence{},chosen{},missingSince{},lastCover{};
     Media last;
+    // Отметки живут в процессе. Названия треков не попадают в журнал
+    // и не отправляются в музыкальный сервис.
+    std::set<Str> favorites;
+    static Str trackKey(const Media& m){return m.source+L"\t"+m.artist+L"\t"+m.title;}
     void connect(){
         auto signal=[](auto const&,auto const&){++mediaEvents;};
         if(!manager){
@@ -71,7 +77,7 @@ struct MediaStateManager {
         }
         auto active=manager.GetCurrentSession();
         std::vector<std::unique_ptr<Source>> fresh;
-        for(auto session:manager.GetSessions()){
+        for(auto session:manager.GetSessions())try{
             auto match=std::find_if(sources.begin(),sources.end(),[&](auto& p){return p&&p->session==session;});
             std::unique_ptr<Source> src;
             if(match!=sources.end())src=std::move(*match);
@@ -87,7 +93,7 @@ struct MediaStateManager {
                 if(info){src->playing=info.PlaybackStatus()==Status::Playing;src->valid=true;}
             }catch(...){}
             fresh.push_back(std::move(src));
-        }
+        }catch(...){log("media session unavailable");}
         sources.swap(fresh);
     }
     Source* pick(){
@@ -98,6 +104,8 @@ struct MediaStateManager {
             int rank=(p->id==chosen?32:0)+(p->playing?16:0)+(p->current?4:0)+(p->id==last.id?2:0);
             if(rank>score){score=rank;best=p.get();}
         }
+        // Кратковременное исчезновение браузерной вкладки не должно
+        // оставлять выбор привязанным к удалённому объекту.
         if(!found)chosen=0;
         return best;
     }
@@ -131,6 +139,13 @@ struct MediaStateManager {
             auto p=pick();if(!p||p->id!=cmd.id)continue;
             auto& session=p->session;
             try{
+                if(cmd.action==10&&last.canShuffle)bounded(session.TryChangeShuffleActiveAsync(!last.shuffle));
+                if(cmd.action==11&&last.canRepeat)bounded(session.TryChangeAutoRepeatModeAsync(
+                    static_cast<winrt::Windows::Media::MediaPlaybackAutoRepeatMode>((last.repeat+1)%3)));
+                if(cmd.action==12){
+                    auto key=trackKey(last);
+                    if(!favorites.erase(key))favorites.insert(key);
+                }
                 if(cmd.action==1){
                     if(last.toggle)bounded(session.TryTogglePlayPauseAsync());
                     else if(p->playing)bounded(session.TryPauseAsync());else bounded(session.TryPlayAsync());
@@ -158,6 +173,10 @@ struct MediaStateManager {
             m.playing=info.PlaybackStatus()==Status::Playing;
             auto controls=info.Controls();
             if(controls){
+                try{
+                    if(auto shuffle=info.IsShuffleActive()){m.shuffle=shuffle.Value();m.canShuffle=controls.IsShuffleEnabled();}
+                    if(auto repeat=info.AutoRepeatMode()){m.repeat=int(repeat.Value());m.canRepeat=controls.IsRepeatEnabled();}
+                }catch(...){}
                 m.seek=controls.IsPlaybackPositionEnabled();m.play=controls.IsPlayEnabled();
                 m.pause=controls.IsPauseEnabled();m.toggle=controls.IsPlayPauseToggleEnabled();
                 m.next=controls.IsNextEnabled();m.previous=controls.IsPreviousEnabled();
@@ -176,6 +195,7 @@ struct MediaStateManager {
             if(!props)throw winrt::hresult_error(E_PENDING);
             m.title=props.Title();m.artist=props.Artist();m.album=props.AlbumTitle();
             if(m.title.empty())m.title=m.source.empty()?L"Audio":m.source;
+            m.liked=favorites.contains(trackKey(m));
             bool same=last.id==m.id&&last.title==m.title&&last.artist==m.artist&&last.album==m.album;
             if(same&&(last.art||m.updated-lastCover<5000))m.art=last.art;
             else try{lastCover=m.updated;m.art=artwork(props);}catch(...){log("thumbnail unavailable");}
