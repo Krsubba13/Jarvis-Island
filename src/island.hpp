@@ -16,7 +16,7 @@ inline time_t deadline{},alarm{},popupUntil{},watchStart{},watchSaved{};
 inline Spring spring,fade,containerWidth{422};
 inline IslandLayout contentLayout;
 inline int compactWidth=82,musicWidth=274,openWidth=422;
-inline int openSpeed=100,closeSpeed=100,openBounce=20,closeBounce=20;
+inline int openSpeed=100,closeSpeed=100;
 inline bool hoverOpen=true,hoverClose=true;
 // При проверке остаёмся на текущем месте в ленте настроек.
 enum class MotionTest {Idle,Waiting,Closing,Resting,Opening};

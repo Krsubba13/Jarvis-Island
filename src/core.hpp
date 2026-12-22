@@ -10,6 +10,15 @@ namespace island::v1 {
 // накопленный интервал, чтобы длинная пауза не разогнала панель.
 struct Spring {
     double x{}, velocity{};
+    // Размер окна движется только к цели. При смене направления гасим
+    // прежнюю скорость, иначе панель ещё несколько кадров идёт от курсора.
+    bool approach(double target,double seconds,double speed=1){
+        double start=x;
+        if((target-x)*velocity<=0)velocity=0;
+        step(target,seconds,speed,0);
+        if((target-x)*(target-start)<=0){x=target;velocity=0;}
+        return x!=start||x!=target;
+    }
     bool step(double target, double seconds, double speed=1,double bounce=.5) {
         double remaining=std::min(seconds,.08)*speed;
         while(remaining>0){
@@ -37,13 +46,8 @@ struct IslandLayout {
     float localX(float x)const{return (x-left)/zoom;}
     float localY(float y)const{return (y-top)/zoom;}
 };
-// Ограничиваем отдачу отдельно от интерполяции. У закрытой капсулы
-// запас меньше, чтобы часы и обложка не касались края при отскоке.
-inline double islandSpan(double closed,double opened,double progress,double recoil){
-    double linear=std::lerp(closed,opened,std::clamp(progress,0.,1.));
-    if(progress<0)return closed+std::max(-recoil,progress*recoil*14);
-    if(progress>1)return opened+std::min(opened*.035,(progress-1)*opened*.65);
-    return linear;
+inline double islandSpan(double closed,double opened,double progress){
+    return std::lerp(closed,opened,std::clamp(progress,0.,1.));
 }
 // Абсолютное время сохраняется в профиле. После пробуждения пропущенные
 // ежедневные сигналы объединяем в один и переходим к следующей местной дате.

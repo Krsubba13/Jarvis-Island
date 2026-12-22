@@ -14,22 +14,18 @@ int main(){
         for(int i=0;i<2*hz;i++)s.step(0,1./hz,1,bounce);
         if(s.x!=0||s.velocity!=0)return 6;
     }
-    // Проверяем реальный выход за точку останова и обратимость координат.
-    for(int hz:{60,120,144,240}){
+    // Включая смену направления до завершения движения и крайние скорости.
+    for(int hz:{60,120,144,240})for(double speed:{.25,1.,2.}){
         Spring s;
-        double widest=0,narrowest=422;
-        for(int i=0;i<hz;i++){
-            s.step(1,1./hz,1,1);
-            widest=std::max(widest,islandSpan(82,422,s.x,5));
-        }
-        for(int i=0;i<hz;i++){
-            s.step(0,1./hz,1,1);
-            narrowest=std::min(narrowest,islandSpan(82,422,s.x,5));
-        }
-        if(widest<=422||widest>437||narrowest>=82||narrowest<77||s.x!=0)return 7;
-        for(int i=0;i<2*hz;++i){
-            s.step(i<hz?1:0,1./hz,1,0);
-            if(s.x<0||s.x>1)return 8;
+        for(int target:{1,0,1,0}){
+            int frames=target==1?hz/8:hz*3;
+            for(int i=0;i<frames;++i){
+                auto before=s.x;
+                s.approach(target,1./hz,speed);
+                if(s.x<0||s.x>1||(target?s.x<before:s.x>before))return 7;
+                if(islandSpan(82,422,s.x)<82||islandSpan(82,422,s.x)>422)return 8;
+            }
+            if(!target&&(s.x!=0||s.velocity!=0))return 10;
         }
     }
     for(float width:{360.f,422.f,550.f}){

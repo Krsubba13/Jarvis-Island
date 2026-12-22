@@ -10,7 +10,7 @@ inline Str unitName(int index){
     return names[index];
 }
 inline bool musicBlock=true,networkBlock=false,gameBlock=true,timerBlock=true;
-inline int priority{},bounce=50;
+inline int priority{};
 inline Str rate(double bytes){
     if(rateUnit>=2){
         double value=bytes/(rateUnit==2?1000000.:1000.);
@@ -55,7 +55,7 @@ struct Activity {
             bool show=active[i]&&widths[i]<=available;
             if(show)available-=widths[i]+(i==Music?playingClock-total:0.f);
             auto& a=animation[i];auto old=a.x;
-            bool changing=a.step(show,dt,speed/100.,bounce/100.);
+            bool changing=a.approach(show,dt,speed/100.);
             moving|=changing||old!=a.x;
         }
         // Ширина часов в музыкальном режиме независима от ширины пустой

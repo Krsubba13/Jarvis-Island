@@ -191,10 +191,10 @@ int main(int argc,char** argv){
         click(260,291);pump(650);if(abs(panel.w-422)>2)return 72;
         jumpTo(18);InvalidateRect(panel.hwnd,nullptr,FALSE);pump(140);
         slide(215,246,276,246);if(openSpeed!=200||closeSpeed!=100)return 73;
-        slide(215,465,170,465);if(closeBounce!=0||openBounce!=20)return 74;
-        click(320,509);if(openSpeed!=100||closeBounce!=20)return 75;
+        slide(215,377,170,377);if(closeSpeed!=25||openSpeed!=200)return 74;
+        click(320,421);if(openSpeed!=100||closeSpeed!=100)return 75;
         float savedScroll=scroll;
-        click(113,509);if(motionTest==MotionTest::Idle)return 76;
+        click(113,421);if(motionTest==MotionTest::Idle)return 76;
         pump(850);if(spring.x!=0)return 77;
         pump(1300);if(spring.x!=1||motionTest!=MotionTest::Idle||scroll!=savedScroll)return 78;
         jumpTo(1);InvalidateRect(panel.hwnd,nullptr,FALSE);pump(110);

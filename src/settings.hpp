@@ -26,7 +26,7 @@ inline void refresh(){
     iconMask=get(L"icons",127,127);
     adapter=unsigned(cfg.get(L"adapter",0,UINT_MAX));
     musicBlock=get(L"musicBlock",1,1);gameBlock=get(L"gameBlock",1,1);timerBlock=get(L"timerBlock",1,1);
-    networkBlock=get(L"netBlock",0,1);priority=get(L"priority",0,2);bounce=get(L"bounce",20,100);opacity=std::max(40,get(L"opacity",100,100,true));
+    networkBlock=get(L"netBlock",0,1);priority=get(L"priority",0,2);opacity=std::max(40,get(L"opacity",100,100,true));
     shine=get(L"shine",85,100);rounding=std::max(10,get(L"radius",32,44));blur=get(L"blur",0,1);
     speed=std::max(25,get(L"speed",100,200));delayIn=get(L"open",130,2000);delayOut=get(L"close",360,3000);
     compactWidth=std::max(70,get(L"compactWidth",82,144));
@@ -35,8 +35,7 @@ inline void refresh(){
     // Старые профили наследуют общую скорость и пружину до первой настройки.
     openSpeed=std::max(25,get(L"openSpeed",speed,200));
     closeSpeed=std::max(25,get(L"closeSpeed",speed,200));
-    openBounce=get(L"openBounce",bounce,100);closeBounce=get(L"closeBounce",bounce,100);
-    speed=std::max(25,get(L"widgetSpeed",speed,200));bounce=get(L"widgetBounce",bounce,100);
+    speed=std::max(25,get(L"widgetSpeed",speed,200));
     hoverOpen=get(L"hoverOpen",1,1);hoverClose=get(L"hoverClose",1,1);
     saturation=get(L"saturation",95,100);scale=std::max(65,get(L"scale",100,150,true));
     mode=get(L"visual",1,4);mediaEnabled=get(L"media",1,1,true);autoMusic=get(L"follow",0,1);
@@ -190,7 +189,6 @@ inline void drawSection(Canvas& c,int group){
         }
         range(tr(L"Время показа",L"Event duration"),L"eventDuration",feedbackDuration,450,4000,100,L" ms");
         row(tr(L"Эффекты темы",L"Theme effects"),tr(L"Сбросить",L"Reset"),[id]{for(int i=0;i<3;i++)cfg.set(motionKey(i,id),0);refresh();});
-        range(tr(L"Отскок блоков",L"Widget bounce"),L"widgetBounce",bounce,0,100,5,L"%");
         range(tr(L"Смена блоков",L"Widget speed"),L"widgetSpeed",speed,25,200,5,L"%");break;}
     case 17:
         range(tr(L"Часы",L"Clock"),L"compactWidth",compactWidth,70,144,2,L"");
@@ -203,17 +201,14 @@ inline void drawSection(Canvas& c,int group){
         toggle(tr(L"Открывать при наведении",L"Open on hover"),L"hoverOpen",hoverOpen);
         range(tr(L"Задержка открытия",L"Open delay"),L"open",delayIn,0,2000,10,L" ms");
         range(tr(L"Скорость открытия",L"Open speed"),L"openSpeed",openSpeed,25,200,5,L"%");
-        range(tr(L"Отскок открытия",L"Open bounce"),L"openBounce",openBounce,0,100,5,L"%");
         toggle(tr(L"Сворачивать при уходе мыши",L"Close on pointer exit"),L"hoverClose",hoverClose);
         range(tr(L"Задержка закрытия",L"Close delay"),L"close",delayOut,0,3000,10,L" ms");
         range(tr(L"Скорость закрытия",L"Close speed"),L"closeSpeed",closeSpeed,25,200,5,L"%");
-        range(tr(L"Отскок закрытия",L"Close bounce"),L"closeBounce",closeBounce,0,100,5,L"%");
         pill(c,tr(L"Проверить",L"Preview"),290,y+6,218,40,[]{
             motionTest=MotionTest::Waiting;motionDue=GetTickCount64()+delayOut;
         },true);
         pill(c,tr(L"Сбросить",L"Reset"),522,y+6,218,40,[]{
             cfg.set(L"openSpeed",100);cfg.set(L"closeSpeed",100);
-            cfg.set(L"openBounce",20);cfg.set(L"closeBounce",20);
             cfg.set(L"open",130);cfg.set(L"close",360);
             cfg.set(L"hoverOpen",1);change(L"hoverClose",1);
         });break;

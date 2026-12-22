@@ -54,12 +54,12 @@ inline void arrange(){
     auto r=monitors[monitorIndex%monitors.size()];
     float t=float(std::clamp(spring.x,0.,1.));
     float factor=dpi/96;
-    int width=int(islandSpan(capsule.x,containerWidth.x,spring.x,5)*factor+.5f);
-    int height=int(islandSpan(40,extent.x,spring.x,2)*factor+.5f);
+    int width=int(islandSpan(capsule.x,containerWidth.x,spring.x)*factor+.5f);
+    int height=int(islandSpan(40,extent.x,spring.x)*factor+.5f);
     int x=position%3==0?r.left+14:position%3==1?(r.left+r.right-width)/2:r.right-width-14;
     int y=position<3?r.top+12:r.bottom-height-12;
     if(position>=6){
-        width=int(islandSpan(16,containerWidth.x,spring.x,2)*factor+.5f);height=int(islandSpan(76,extent.x,spring.x,3)*factor+.5f);
+        width=int(islandSpan(16,containerWidth.x,spring.x)*factor+.5f);height=int(islandSpan(76,extent.x,spring.x)*factor+.5f);
         x=position==6?r.left:r.right-width;
         y=std::clamp<int>(r.top+MulDiv(r.bottom-r.top,dockHeight,1000)-height/2,r.top,r.bottom-height);
     }
@@ -151,14 +151,14 @@ inline int tick(){
     if(motionTest==MotionTest::Closing||motionTest==MotionTest::Resting)open=false;
     if(open&&page==7)bridge.enabled=true;
     auto oldX=spring.x;auto oldFade=fade.x;
-    bool moving=spring.step(open,dt,(open?openSpeed:closeSpeed)/100.,(open?openBounce:closeBounce)/100.);
-    moving|=containerWidth.step(openWidth,dt,1.15,0);
+    bool moving=spring.approach(open,dt,(open?openSpeed:closeSpeed)/100.);
+    moving|=containerWidth.approach(openWidth,dt,1.15);
     moving|=activity.update(dt);
     if(volumeBar.dragging&&(page!=5||!mediaEnabled||!data.media.connected||data.media.volume<0))ReleaseCapture();
     moving|=volumeBar.update(ms,dt,open&&spring.x>.94&&page==5&&mediaEnabled&&data.media.connected&&data.media.volume>=0,panel.mx,panel.my);
     moving|=feedback.update(ms,dt);
-    moving|=capsule.step(ms<feedback.until?242:activity.total,dt,1.1,.12);
-    moving|=extent.step(pageHeight(),dt,speed/100.,.1);
+    moving|=capsule.approach(ms<feedback.until?242:activity.total,dt,1.1);
+    moving|=extent.approach(pageHeight(),dt,speed/100.);
     if(data.media.playing&&data.media.updated&&ms>data.media.updated){
         data.media.position+=(ms-data.media.updated)*data.media.rate/1000.;
         data.media.updated=ms;
