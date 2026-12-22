@@ -1,5 +1,11 @@
 # Changes
 
+## 0.5.0 — local preview
+
+- Clock-only idle capsule, optional throughput and one music visualizer to the left of the clock.
+- Desktop Yandex Music controls via UI Automation. See README for setup and limitations.
+- Draggable scrollbars, seek preview and sliders with pointer capture.
+
 ## 0.4.1 — local preview
 
 - Hover volume control with pointer capture and coalesced endpoint writes. Removed navigation tooltips.

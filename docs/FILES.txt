@@ -19,6 +19,7 @@ docs/GAMING.md
 docs/LIMITATIONS.md
 docs/REPORT-0.2.md
 docs/REPORT-0.3.md
+docs/REPORT-0.4.1.md
 docs/REPORT-0.4.md
 docs/REPORT.md
 docs/SHELL.md
@@ -30,6 +31,8 @@ docs/edge.png
 docs/focus.png
 docs/game-test.png
 docs/home.png
+docs/idle-clock.png
+docs/idle-network.png
 docs/light.png
 docs/mini.png
 docs/monitor.png
@@ -117,6 +120,7 @@ src/settings.hpp
 src/signals.hpp
 src/telemetry_view.hpp
 src/trace.hpp
+src/yandex.hpp
 tests/FrameProbe.cpp
 tests/Measure.ps1
 tests/Prototype.cjs

@@ -4,11 +4,15 @@
 
 Modern Liquid Glass-inspired dynamic island for Windows 11 with media controls, notifications, hardware monitoring, gaming overlay and Jarvis ecosystem integration.
 
-**0.4.1 Preview, unsigned.** Native C++20 desktop application for x64. Free under MIT with no account, ads, subscription or Jarvis core dependency. No stable release yet.
+**0.5.0 Preview, unsigned.** Native C++20 desktop application for x64. Free under MIT with no account, ads, subscription or Jarvis core dependency. No stable release yet.
 
 ![Live island transition](docs/native-motion.gif)
 
-The isolated local copy `JarvisIsland_Preview.exe` starts pinned and uses `%LOCALAPPDATA%\JarvisIslandPreview` while it keeps this filename. Close any running instance first. The installer and the ordinary executable retain the original profile. New profiles use OLED Black and Neon. Settings scroll within the island. Click a selector to open the list, then use the wheel or arrow buttons. Photos last until exit. Favorites are saved to favorites.tsv in the application profile.
+The isolated local copy `JarvisIsland_Preview.exe` respects the saved pin setting and uses `%LOCALAPPDATA%\JarvisIslandPreview` while it keeps this filename. Close any running instance first. The installer and the ordinary executable retain the original profile. New profiles use OLED Black and Neon. Settings scroll within the island. Click a selector to open the list, then use the wheel or arrow buttons. Photos last until exit. Favorites are saved to favorites.tsv in the application profile.
+
+Idle mode shows the clock. Enable the network indicator in Network settings, with a threshold of zero for continuous display. During playback the cover, title and one live visualizer appear to the left of the clock. Drag the scroll thumb in settings, dropdowns and track lists.
+
+For the Russian desktop Yandex Music client, exit the client from its tray and launch it via Settings → Music → Yandex Music. The accessibility flag applies to this process only. The list button opens the client's queue, and the heart targets the account. Repeat and shuffle require corresponding player buttons. My Wave may omit these. The client may briefly appear when minimized. Click the cover for other sources.
 
 Open Tracks to select a Windows session or load up to 128 local audio files. Select a local track to start playback. Shuffle and repeat for external apps depend on their transport controls. External queues and account likes are unavailable over GSMTC. Hover over the speaker and drag to adjust volume. The slider closes on pointer exit.
 
