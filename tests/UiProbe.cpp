@@ -53,6 +53,35 @@ int main(int argc,char** argv){
     RegisterClassW(&cls);
     auto create=[&]{return CreateWindowExW(WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE,cls.lpszClassName,L"Jarvis Island Test",WS_POPUP,0,0,148,34,nullptr,nullptr,cls.hInstance,nullptr);};
     panel.hwnd=create();refresh();selectPage(5);arrange();ShowWindow(panel.hwnd,SW_SHOWNOACTIVATE);
+    if(argc>1&&std::string_view(argv[1])=="--motion"){
+        // Одинаковая последовательность шагов до и после смены отрисовки.
+        // Измеряем геометрию реального окна, не частоту физического дисплея.
+        int resizes=0,moves=0,changes=0,drift=0,reverse=0;
+        RECT prev{},before{};
+        auto shape=[&]{
+            RECT r{};auto region=CreateRectRgn(0,0,0,0);
+            GetWindowRgn(panel.hwnd,region);GetRgnBox(region,&r);DeleteObject(region);
+            MapWindowPoints(panel.hwnd,nullptr,reinterpret_cast<POINT*>(&r),2);return r;
+        };
+        GetWindowRect(panel.hwnd,&prev);before=shape();
+        for(int target:{1,0})for(int i=0;i<80;i++){
+            spring.approach(target,1./144);
+            arrange();
+            RECT now{};GetWindowRect(panel.hwnd,&now);
+            if(now.left!=prev.left||now.top!=prev.top)++moves;
+            if(now.right-now.left!=prev.right-prev.left||now.bottom-now.top!=prev.bottom-prev.top)++resizes;
+            auto current=shape();
+            if(!EqualRect(&current,&before))++changes;
+            if(current.left+current.right!=before.left+before.right)++drift;
+            auto delta=current.right-current.left-(before.right-before.left);
+            if(target?delta<0:delta>0)++reverse;
+            before=current;prev=now;
+        }
+        std::cout<<"HWND moves="<<moves<<" resizes="<<resizes<<" visible changes="<<changes
+            <<" center shifts="<<drift<<" reversals="<<reverse<<"\n";
+        DestroyWindow(panel.hwnd);
+        return (moves||resizes||drift||reverse||changes<20)?91:0;
+    }
     std::jthread monitor(monitorLoop),network(networkLoop),media(mediaLoop),audio(loopback);
     if(queueTest){
         // Три локальных WAV с цифровой тишиной. Не запускаем команды для
