@@ -38,9 +38,10 @@ int main(int argc,char** argv){
         auto photo=std::async(std::launch::async,Photo::read,fs::path(L"../docs/home.png")).get();
         if(!photo.width||photo.pixels.size()!=4*photo.width*photo.height)return 28;
     }
+    bool queueTest=argc>1&&std::string_view(argv[1])=="--queue";
     bool listen=argc>1&&std::string_view(argv[1])=="--media";
     cfg.set(L"minutes",25);cfg.set(L"timerSeconds",0);cfg.set(L"network",1);
-    cfg.set(L"media",listen?1:0);cfg.set(L"stats",0);cfg.set(L"skin",6);cfg.set(L"netBlock",0);
+    cfg.set(L"media",listen||queueTest?1:0);cfg.set(L"stats",0);cfg.set(L"skin",6);cfg.set(L"netBlock",0);
     cfg.set(L"position",1);cfg.set(L"screen",0);cfg.set(L"follow",0);
     displays();
     winrt::check_hresult(D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED,factory.put()));
@@ -50,7 +51,49 @@ int main(int argc,char** argv){
     auto create=[&]{return CreateWindowExW(WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE,cls.lpszClassName,L"Jarvis Island Test",WS_POPUP,0,0,148,34,nullptr,nullptr,cls.hInstance,nullptr);};
     panel.hwnd=create();refresh();selectPage(5);arrange();ShowWindow(panel.hwnd,SW_SHOWNOACTIVATE);
     std::jthread monitor(monitorLoop),network(networkLoop),media(mediaLoop),audio(loopback);
-    if(listen){
+    if(queueTest){
+        // Три локальных WAV с цифровой тишиной. Не запускаем команды для
+        // браузеров и не запускаем поток управления системной громкостью.
+        std::vector<fs::path> paths;
+        for(int i=1;i<=3;i++){
+            auto path=home/(L"Test "+number(i)+L".wav");
+            std::ofstream out(path,std::ios::binary);
+            auto put=[&](int n,int size=4){out.write(reinterpret_cast<char*>(&n),size);};
+            out<<"RIFF";put(480036);out<<"WAVEfmt ";put(16);put(1,2);put(1,2);
+            put(8000);put(16000);put(2,2);put(16,2);out<<"data";put(480000);
+            out<<std::string(480000,'\0');paths.push_back(path);
+        }
+        {std::lock_guard lock(mutex);pendingFiles=paths;}++mediaEvents;
+        pinned=true;showList(1);pump(2300);
+        auto click=[](int x,int y){
+            auto pos=MAKELPARAM(int(x*dpi/96),int(y*dpi/96));
+            SendMessageW(panel.hwnd,WM_LBUTTONDOWN,MK_LBUTTON,pos);
+            SendMessageW(panel.hwnd,WM_LBUTTONUP,0,pos);pump(650);
+        };
+        if(data.media.localTracks.size()!=3)return 30;
+        capture(panel.hwnd,L"queue");click(144,214);pump(650);
+        if(data.media.id!=localSession||data.media.trackIndex!=1||!data.media.playing)return 31;
+        bool before=data.media.liked;click(83,261);
+        if(data.media.liked==before||Favorites{}.entries.contains(trackKey(data.media))==before)return 32;
+        click(83,261);if(data.media.liked!=before)return 33;
+        click(46,261);if(!data.media.shuffle)return 34;
+        for(int modeValue:{1,2,0}){click(377,261);if(data.media.repeat!=modeValue)return 35;}
+        click(340,261);if(page!=15)return 36;
+        click(364,80);if(page!=5)return 37;
+        auto& bar=volumeBar;
+        bar.update(100,.05,true,302,261);
+        bar.update(290,.05,true,304,230);
+        if(!bar.open)return 38;
+        bar.move(219,300);if(targetVolume!=0)return 39;
+        bar.move(400,310);if(targetVolume!=100)return 40;
+        bar.update(700,.05,true,90,90);if(bar.open)return 41;
+        targetVolume=-1;
+        readWindowsQuiet();std::cout<<"NotificationMode "<<windowsQuiet.load()<<"\n";
+        windowsQuiet=1;followQuiet=true;quietFor(0);if(!silenced())return 42;
+        windowsQuiet=0;if(silenced())return 43;
+        readWindowsQuiet();
+        std::cout<<"Queue, playback, favorites, shuffle, repeat, volume and DND OK\n";
+    }else if(listen){
         pump(3300);capture(panel.hwnd,L"session");pinned=true;selectPage(0);pump(700);capture(panel.hwnd,L"player");
         std::cout<<"connected "<<data.media.connected<<" playing "<<data.media.playing<<" pcm "<<data.sound<<" art "<<bool(data.media.art)<<"\n";
         // На главной захват аудио останавливается, проверяем PCM до перехода.
@@ -86,7 +129,7 @@ int main(int argc,char** argv){
         }
         change(L"skin",6);settings();pump(650);
         if(page!=11||abs(panel.w-422)>2||abs(panel.h-600)>2)return 8;
-        for(int i=0;i<16;i++){
+        for(int i=0;i<17;i++){
             jumpTo(i);InvalidateRect(panel.hwnd,nullptr,FALSE);pump(100);
             if(!panel.target||panel.hits.size()<13)return 9;
             capture(panel.hwnd,L"settings"+number(i));
@@ -121,6 +164,12 @@ int main(int argc,char** argv){
         change(L"network",0);selectPage(5);pump(550);
         if(panel.hits.size()<10)return 27;
         change(L"network",1);
+        change(L"rateUnit",2);if(rate(1500000)!=L"1.5 МБ/с")return 44;
+        change(L"rateUnit",3);if(rate(1500000)!=L"1500 КБ/с")return 45;
+        change(L"rateUnit",0);
+        change(L"icons",0);pump(130);
+        if(iconMask!=0||!networkEnabled)return 46;
+        capture(panel.hwnd,L"hiddenIcons");change(L"icons",127);
         for(int i=0;i<10;i++){
             change(L"face",i);change(L"indicator",i%9);pump(80);
             if(!panel.target||clockFace!=i||indicator!=i%9)return 29;
