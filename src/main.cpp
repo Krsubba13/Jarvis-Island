@@ -7,6 +7,7 @@
 #include <shellscalingapi.h>
 namespace island::v1 {
 inline bool hovering{},hideFull{},occluded{};
+#include "area_capture.hpp"
 inline ULONGLONG hoverChanged{};
 inline int refreshRate=60;
 inline NOTIFYICONDATAW tray{};
@@ -140,6 +141,7 @@ inline int tick(){
         hideFull=cfg.get(L"hideFull",1)&&data.system.full&&(!gameView||cfg.get(L"hideGame",0))&&MonitorFromWindow(GetForegroundWindow(),2)==display;
     }
     bool invisible=hidden||hideFull;
+    if(areaCapture.window){visual=0;return 100;}
     if(occluded!=invisible){occluded=invisible;ShowWindow(panel.hwnd,invisible?SW_HIDE:SW_SHOWNOACTIVATE);dirty=true;}
     if(invisible){bridge.enabled=false;visual=0;return 160;}
     POINT cursor{};GetCursorPos(&cursor);
@@ -359,6 +361,7 @@ int run(HINSTANCE instance,Str arguments){
         if(timer)SetWaitableTimer(timer,&due,0,nullptr,nullptr,FALSE);
         MsgWaitForMultipleObjectsEx(timer?1:0,&timer,delay+2,QS_ALLINPUT,MWMO_INPUTAVAILABLE);
     }
+    if(areaCapture.window)areaCapture.finish(false);
     display.request_stop();network.request_stop();monitor.request_stop();media.request_stop();audio.request_stop();notices.request_stop();
     dayLog.persist();
     if(timer)CloseHandle(timer);Shell_NotifyIconW(NIM_DELETE,&tray);stopSignal();

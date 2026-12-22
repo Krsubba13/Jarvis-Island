@@ -153,6 +153,27 @@ int main(int argc,char** argv){
             selectPage(index);pump(450);capture(panel.hwnd,L"page"+number(index));
             if(!panel.target||panel.hits.size()<10)return 7;
         }
+        // Обработчик микрофона здесь не запущен. Передаём тестовое
+        // состояние и проверяем запрос, не меняя звук на ПК владельца.
+        selectPage(5);pump(480);
+        micState=2;pump(100);capture(panel.hwnd,L"quickActions");
+        auto hitAction=[](float x){
+            Action action;
+            for(auto& hit:panel.hits)if(inside(hit.rect,x,30))action=hit.action;
+            return action;
+        };
+        auto mic=hitAction(289),snip=hitAction(321);
+        if(!mic||!snip||!snip.target<void(*)()>()||*snip.target<void(*)()>()!=startAreaCapture)return 80;
+        mic();if(micRequest.exchange(-1)!=2)return 81;
+        micState=3;micResult=1;pump(230);capture(panel.hwnd,L"micMuted");
+        if(feedback.kind!=3||!feedback.mute)return 82;
+        mic();if(micRequest.exchange(-1)!=3)return 83;
+        micState=-1;mic();pump(100);if(micRequest!=-1||micResult!=-1)return 84;
+        AreaCapture selection;
+        selection.start={180,125};selection.cursor={40,23};
+        RECT expected{40,23,180,125},actual=selection.selection();
+        if(!EqualRect(&expected,&actual))return 85;
+        feedback={};
         selectPage(1);startCountdown(300);pump(480);pauseCountdown();
         if(deadline||pausedSeconds<298||pausedSeconds>300)return 12;
         pump(180);capture(panel.hwnd,L"paused");
