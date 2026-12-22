@@ -108,16 +108,20 @@ src/dashboard.hpp, island.hpp, routines.hpp, activity.hpp, glass.hpp, main.cpp, 
 src/appearance.hpp, settings.hpp, main.cpp, signals.hpp, island.hpp, glass.hpp, tests/UiProbe.cpp. Исправлен конфликт final с C++/WinRT из первой сборки. Общая сборка и проверка запланированы на этап 11. Далее этап 8
 
 ### Этап 8 · Сводка системы, сетевой график и игровые показатели в капсуле
-src/telemetry_view.hpp, island.hpp, activity.hpp, settings.hpp, main.cpp. Журнал сессий доступен через настройки.. Общая сборка и проверка запланированы на этап 11. Далее этап 9
+src/telemetry_view.hpp, island.hpp, activity.hpp, settings.hpp, main.cpp. Журнал сессий доступен через настройки. Общая сборка и проверка запланированы на этап 11. Далее этап 9
 
 ### Этап 9 · Управление повтором и перемешиванием GSMTC, локальные отметки, изоляция ошибок сессий
-src/media.hpp. Повтор и перемешивание доступны по возможностям источника, отметки до выхода.. Общая сборка и проверка запланированы на этап 11. Далее этап 10
+src/media.hpp. Повтор и перемешивание доступны по возможностям источника, отметки до выхода. Общая сборка и проверка запланированы на этап 11. Далее этап 10
 
 ### Этап 10 · Карточка JDC/1 с выбором входа, шкалами и повторным подключением
-src/island.hpp. Сервер не изменялся, аппаратное управление не проверялось.. Общая сборка и проверка запланированы на этап 11. Далее этап 11
+src/island.hpp. Сервер не изменялся, аппаратное управление не проверялось. Общая сборка и проверка запланированы на этап 11. Далее этап 11
 
 ### Этап 11 · Проверены настройки, списки выбора, таймер и игровые метрики, добавлен изолированный Preview
-src/{appearance,dashboard,island,settings,signals}.hpp, main.cpp, tests/UiProbe.cpp. Release x64 без предупреждений, CTest 2/2 и UiProbe OK, 56 кадров. Яндекс Браузер и PCM обнаружены. Далее чистая сборка и проверка установщика.. 
+src/{appearance,dashboard,island,settings,signals}.hpp, main.cpp, tests/UiProbe.cpp. Release x64 без предупреждений, CTest 2/2 и UiProbe OK, 56 кадров. Яндекс Браузер и PCM обнаружены. Далее чистая сборка и проверка установщика.
 
 ### Этап 11.1 · Локальный фотофон WIC и контрольные снимки нативного окна
-src/photo.hpp, activity.hpp, appearance.hpp, glass.hpp, island.hpp, main.cpp, tests/UiProbe.cpp, README, ARCHITECTURE, CHANGELOG, docs/native-*. Повторная сборка x64, CTest 2/2 и UiProbe OK, проверено чтение PNG и переключение стилей. Этап 12 далее.. 
+src/photo.hpp, activity.hpp, appearance.hpp, glass.hpp, island.hpp, main.cpp, tests/UiProbe.cpp, README, ARCHITECTURE, CHANGELOG, docs/native-*. Повторная сборка x64, CTest 2/2 и UiProbe OK, проверено чтение PNG и переключение стилей. Этап 12 далее.
+
+### Этап 12 · Локальная 0.4.0 Preview готова к проверке владельцем
+
+Чистый архив d4b4dbc, Release x64, CTest 2/2, EXE и MSIX без подписи. Изолированные установка, сбой обновления с откатом, обновление и удаление прошли. Проверен запуск dist/JarvisIsland_Preview.exe с отдельным профилем. Сводка замеров и ограничений в docs/REPORT.md, список в docs/FILES.txt. Реальная игра, античит, физические устройства, уведомления MSIX и длительный прогон остаются открытыми. Далее визуальная и функциональная приёмка владельцем. Публикации нет.
