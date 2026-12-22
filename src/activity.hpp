@@ -1,6 +1,8 @@
 #pragma once
 // Включается внутри island::v1 после определения общего состояния окна.
 // Каждый независимый блок сохраняет собственную скорость при смене цели.
+inline void gameStrip(Canvas&,float,float,float);
+inline int gameMask=13;
 enum Block {Music,NetworkRate,Timer,Alarm,Game,Toast,BlockCount};
 inline bool netBytes{},musicBlock=true,networkBlock=true,gameBlock=true,timerBlock=true;
 inline int priority{},bounce=50;
@@ -14,7 +16,7 @@ inline Str rate(double bytes){
 }
 struct Activity {
     std::array<Spring,BlockCount> animation;
-    std::array<float,BlockCount> widths{192,111,85,79,86,47};
+    std::array<float,BlockCount> widths{192,111,85,79,258,47};
     std::array<int,BlockCount> order{Alarm,Timer,Music,NetworkRate,Game,Toast};
     float total=148;
     Media track;Network network;Spring trackFade;
@@ -27,10 +29,10 @@ struct Activity {
         if(data.network.active)network=data.network;
         if(deadline)timerEnd=deadline;
         bool active[]={musicBlock&&mediaEnabled&&data.media.playing,networkBlock&&networkEnabled&&data.network.active,
-            timerBlock&&deadline!=0,ringing,gameBlock&&gameView,data.unread>0&&!dnd&&!(gameView&&quietGame)};
+            timerBlock&&deadline!=0,ringing,gameBlock&&gameView&&gameMask!=0,data.unread>0&&!dnd&&!(gameView&&quietGame)};
         order={Alarm,Timer,Music,NetworkRate,Game,Toast};
-        if(priority==1)order={Alarm,Game,Timer,Music,NetworkRate,Toast};
-        if(priority==2)order={Alarm,Music,NetworkRate,Timer,Toast,Game};
+        if(priority==1||gameView)order={Alarm,Game,Timer,Music,NetworkRate,Toast};
+        if(priority==2&&!gameView)order={Alarm,Music,NetworkRate,Timer,Toast,Game};
         float available=454;total=148;bool moving=false;
         for(int i:order){
             bool show=active[i]&&widths[i]<=available;
@@ -76,9 +78,10 @@ inline void compactView(Canvas& c){
             c.text(L"↑",x+5,16,13,16,12,0x80baff,1);
             c.text(rate(activity.network.down),x+19,1,86,16,11,c.ink,1);
             c.text(rate(activity.network.up),x+19,16,86,16,11,c.muted,1);
-        }else{
+        }else if(i==Game)gameStrip(c,x,0,width);
+        else{
             Str label=i==Timer?duration(std::max<time_t>(0,activity.timerEnd-time(nullptr))):i==Alarm?tr(L"Сигнал",L"Alarm"):
-                i==Game?fps(data.system.current)+L" FPS":L"• "+number(data.unread);
+                L"• "+number(data.unread);
             c.text(label,x,0,activity.widths[i]-9,34,13,i==Timer||i==Alarm?0xffbe66:c.ink,1,true);
         }
         c.target->PopAxisAlignedClip();x+=width;

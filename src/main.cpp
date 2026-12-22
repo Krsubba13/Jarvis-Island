@@ -102,6 +102,12 @@ inline int tick(){
         }else if(page!=11&&!playing&&data.media.playing&&mediaEnabled&&autoMusic&&!gameView&&!ringing)selectPage(0);
         sample=ms;
     }
+    static time_t lastBreak{};
+    if(!gameView||!breakIndex)lastBreak=0;
+    else if(seconds-std::max(data.system.start,lastBreak)>=(breakIndex+1)*1800){
+        lastBreak=seconds;
+        if(!dnd){feedback.show(0,100,false,tr(L"Отдых",L"Break"));MessageBeep(MB_OK);}
+    }
     if(dirty){
         bridge.enabled=(page==7||page==11)&&spring.x>.5&&!hidden;
         auto r=monitors[monitorIndex%monitors.size()];

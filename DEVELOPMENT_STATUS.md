@@ -106,3 +106,6 @@ src/dashboard.hpp, island.hpp, routines.hpp, activity.hpp, glass.hpp, main.cpp, 
 
 ### Этап 7 · Вертикальные настройки, темы и эффекты внутри нативного острова
 src/appearance.hpp, settings.hpp, main.cpp, signals.hpp, island.hpp, glass.hpp, tests/UiProbe.cpp. Исправлен конфликт final с C++/WinRT из первой сборки. Общая сборка и проверка запланированы на этап 11. Далее этап 8
+
+### Этап 8 · Сводка системы, сетевой график и игровые показатели в капсуле
+src/telemetry_view.hpp, island.hpp, activity.hpp, settings.hpp, main.cpp. Журнал сессий доступен через настройки.. Общая сборка и проверка запланированы на этап 11. Далее этап 9

@@ -64,6 +64,7 @@ inline void drawAudio(Canvas& c,float x,float y,float width,float height,int cou
 #include "activity.hpp"
 #include "dashboard.hpp"
 #include "appearance.hpp"
+#include "telemetry_view.hpp"
 inline void drawSystem(Canvas& c,bool game){
     auto& s=data.system;
     if(game){
@@ -71,6 +72,17 @@ inline void drawSystem(Canvas& c,bool game){
         c.text(s.game?s.app:tr(L"Игра не обнаружена",L"No game detected"),23,65,325,35,20,c.ink,1);
         c.text(s.game?duration(time(nullptr)-s.start):L"",350,65,105,35,15,c.accent);
     }
+    if(!game&&!detailed){
+        c.text(tr(L"Система",L"System"),21,61,240,40,20,c.ink,1);
+        pill(c,tr(L"Подробнее",L"More"),324,65,123,33,[]{detailed=true;});
+        for(int i=0;i<6;i++){
+            int id=std::array{5,4,6,3,2,7}[i];
+            float x=20+i%3*146.f,y=112+i/3*70.f;
+            c.box(x,y,137,62,15,c.ink,.065f);
+            c.text(statName(id),x+14,y+3,115,23,13,c.muted,1);
+            c.text(statValue(id),x+14,y+22,117,36,22,c.ink,1);
+        }
+    }else{
     std::vector<std::pair<Str,Str>> cells;
     if(game&&metrics!=2)cells={{L"FPS",fps(s.current)},{L"AVG",fps(s.average)},{L"1% LOW",fps(s.low)},{L"0.1% LOW",fps(s.tail)},
         {L"MIN",fps(s.minimum)},{L"MAX",fps(s.maximum)},{L"FRAME",s.graph.empty()?L"—":decimal(s.graph.back())+L" ms"}};
@@ -78,7 +90,8 @@ inline void drawSystem(Canvas& c,bool game){
         cells.insert(cells.end(),{{L"CPU",metric(s.cpu)},{L"GPU",metric(s.gpu)},{L"RAM",metric(s.ram)},{L"VRAM MiB",metric(s.vram,L"")},{L"CPU MHz",metric(s.mhz,L"")}});
     }
     if(!game || (monitoring&&metrics==2))cells.insert(cells.end(),{{L"GPU °C",metric(s.edge,L"°")},{L"HOT SPOT",metric(s.hot,L"°")},{L"GPU MHz",metric(s.clock,L"")},{L"GPU W",metric(s.watts,L"")},{L"FAN RPM",metric(s.fan,L"")}});
-    if(!game)cells.insert(cells.end(),{{L"DISK",metric(s.disk)},{L"R  MiB/s",decimal(s.read)},{L"W  MiB/s",decimal(s.write)},{L"NET  MiB/s",networkEnabled&&!data.network.name.empty()?decimal((data.network.up+data.network.down)/1048576.):L"—"},{L"CPU °C",metric(s.cpuHeat,L"°")},{L"CPU W",metric(s.cpuPower,L"")}});
+    if(!game)cells.insert(cells.end(),{{L"DISK",metric(s.disk)},{L"R  MiB/s",decimal(s.read)},{L"W  MiB/s",decimal(s.write)},{L"CPU °C",metric(s.cpuHeat,L"°")},{L"CPU W",metric(s.cpuPower,L"")}});
+    if(!game&&networkEnabled)cells.emplace_back(L"NET  MiB/s",data.network.name.empty()?L"—":decimal((data.network.up+data.network.down)/1048576.));
     if(!game&&s.battery>=0)c.text(tr(L"Заряд ",L"Battery ")+metric(s.battery),23,253,84,24,12,c.muted,1);
     int i=0;
     for(auto& [label,value]:cells){
@@ -87,6 +100,7 @@ inline void drawSystem(Canvas& c,bool game){
         c.text(label,x+10,y+3,88,17,10,c.muted,1);
         bool thermal=label==L"CPU °C"||label==L"GPU °C"||label==L"HOT SPOT";
         c.text(value,x+10,y+18,90,25,16,thermal&&value!=L"—"?(_wtoi(value.c_str())>85?0xff815b:c.accent):c.ink,1);
+    }
     }
     bool frame=game && metrics!=2;
     int count=int(frame?s.graph.size():s.history.size());
@@ -158,7 +172,7 @@ inline void drawPanel(){
         Str labels[]={tr(L"Главная",L"Home"),tr(L"Таймер",L"Timer"),tr(L"События",L"Alerts"),tr(L"Система",L"System"),tr(L"Сеть",L"Network"),tr(L"Экран",L"Display"),tr(L"Игра",L"Game"),tr(L"Дизайн",L"Design"),tr(L"Настройки",L"Settings")};
         int hovered=-1;
         float x=17;
-        int selected=page==6?1:page==8?4:page==9||page==10?5:page;
+        int selected=page==14?3:page==6?1:page==8?4:page==9||page==10?5:page;
         float step=networkEnabled?27.2f:29.f;
         c.box(14,13,networkEnabled?322.f:307.f,35,18,c.ink,.078f);
         for(int i=0;i<9;i++){
@@ -168,6 +182,7 @@ inline void drawPanel(){
             c.hit(x,16,w,29,[index]{
                 if(index==11){section=1;settings();return;}
                 if(index==2&&!monitoring){section=7;settings();return;}
+                if(index==2)detailed=false;
                 selectPage(index);
             });
             bool over=inside(c.hits.back().rect,c.mx,c.my);
@@ -184,6 +199,8 @@ inline void drawPanel(){
         float appear=std::clamp(float(fade.x),0.f,1.f);c.alpha*=appear;
         if(page==11)drawSettings(c);
         if(page==12)design(c);
+        if(page==13)networkScreen(c);
+        if(page==3)gameScreen(c);
         if(page==5)region(c,1,0,6*(1-appear),[&]{homeView(c);});
         if(page==5||page==9||page==10)pill(c,L"\xE712",193,61,24,23,[]{selectPage(page==10?5:10);},false,12);
         region(c,.894f,0,6*(1-appear),[&]{
@@ -191,7 +208,8 @@ inline void drawPanel(){
         if(page==8)focusView(c);
         if(page==9)summaryView(c);
         if(page==10)toolView(c);
-        if(page==2||page==3)drawSystem(c,page==3);
+        if(page==2||page==14)drawSystem(c,page==14);
+        if(page==2&&detailed)pill(c,tr(L"Свернуть",L"Less"),360,306,86,26,[]{detailed=false;});
         if(page==4){
             drawNotices(c);
             pill(c,tr(L"Не беспокоить",L"Do not disturb"),173,70,155,32,[]{selectPage(8);},dnd);

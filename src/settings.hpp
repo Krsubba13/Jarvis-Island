@@ -50,6 +50,8 @@ inline void refresh(){
     if(faceFamily!=families[clockFont]){faceFamily=families[clockFont];panel.styles.clear();}
     indicator=get(L"indicator",0,8);loadMask=get(L"loads",7,15);
     homeBlock=get(L"homeBlock",0,2);textColor=get(L"textColor",0,9);
+    gameMask=get(L"gameMask",13,4095,true);gameStyle=get(L"gameStyle",1,2,true);
+    breakIndex=get(L"break",0,3);
     feedbackDuration=get(L"eventDuration",1450,4000);
     if(panel.hwnd)InvalidateRect(panel.hwnd,nullptr,FALSE);
     ++generation;
