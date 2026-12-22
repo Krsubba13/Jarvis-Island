@@ -140,14 +140,14 @@ struct MediaStateManager {
         }catch(...){level=-1;}
         for(auto cmd:queue){
             if(stop.stop_requested())return;
-            if(cmd.action==15||((cmd.action==10||cmd.action==11||cmd.action==12)&&cmd.key.starts_with(L"YM:"))){
+            if(cmd.action==15||(cmd.action>=20&&cmd.action<=22)){
                 auto source=pick();
                 mediaResult=-15;
-                if(source&&source->id==cmd.id&&last.yandex&&last.id==cmd.id&&cmd.key==L"YM:"+trackKey(last)){
+                if(source&&source->id==cmd.id&&last.yandex&&last.id==cmd.id&&cmd.key==trackKey(last)){
                     try{
                         auto props=bounded(source->session.TryGetMediaPropertiesAsync());
                         if(props&&props.Title()==last.title&&props.Artist()==last.artist)
-                            mediaResult=yandex.invoke(last,cmd.action);
+                            mediaResult=yandex.invoke(last,cmd.action==15?15:cmd.action-10);
                     }catch(...){log("Yandex control unavailable");}
                 }
                 continue;

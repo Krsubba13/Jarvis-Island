@@ -192,9 +192,10 @@ inline void homeView(Canvas& c){
     auto key=[&](float x,wchar_t glyph,int command,bool enabled,bool active=false){
         float side=command==1?42.f:32.f;
         if(enabled||command==10||command==11){
-            c.hit(x-side/2,261-side/2,side,side,[command,id=m.id,ym=m.yandex,keyName=m.yandex?L"YM:"+trackKey(m):command==12?trackKey(m):Str{}]{
+            c.hit(x-side/2,261-side/2,side,side,[command,id=m.id,ym=m.yandex,keyName=(m.yandex||command==12)?trackKey(m):Str{}]{
                 if(command==8)volumeBar.reveal(GetTickCount64());
                 else if(command==4&&ym)transport(15,0,id,keyName);
+                else if(ym&&command>=10&&command<=12)transport(command+10,0,id,keyName);
                 else if(command==4)showList(id==localSession?1:0);
                 else transport(command,0,id,keyName);
             });

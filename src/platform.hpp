@@ -109,7 +109,7 @@ struct Network {
     std::deque<std::pair<double,double>> history;
     double down{},up{};bool active{};
 };
-inline std::atomic<int> networkPeriod{1000},networkThreshold{128};
+inline std::atomic<int> networkPeriod{1000},networkThreshold{0};
 inline std::atomic<unsigned> adapter{};
 inline std::atomic<bool> networkEnabled{true};
 struct Snapshot {

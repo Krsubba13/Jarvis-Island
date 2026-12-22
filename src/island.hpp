@@ -62,10 +62,17 @@ inline void drawAudio(Canvas& c,float x,float y,float width,float height,int cou
     float dx=width/count;
     for(int i=0;i<count;i++){
         int k=i*64/count;
-        float value=visual==1?data.spectrum[k]:data.bars[k];
+        float value=data.bars[k];
+        if(visual==1){
+            // Один столбец покрывает целую полосу. Низкие частоты разделяем
+            // подробнее, верхние объединяем, чтобы не терять узкие пики.
+            int first=i*i*64/(count*count);
+            int end=std::max(first+1,(i+1)*(i+1)*64/(count*count));
+            value=*std::max_element(data.spectrum.begin()+first,data.spectrum.begin()+end);
+        }
         if(visual==2 && i>0)c.line(x+(i-1)*dx,y-data.wave[(i-1)*64/count]*height,x+i*dx,y-data.wave[k]*height,c.accent,1.6f);
         else if(visual!=2 && value>.0001f){
-            float bar=std::min(1.f,sqrtf(value)*1.6f)*height;
+            float bar=std::min(1.f,sqrtf(value)*(visual==1?3.3f:1.6f))*height;
             c.box(x+i*dx,y-bar/2,dx*.62f,bar,dx*.3f,c.accent,.94f);
         }
     }

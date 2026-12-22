@@ -69,8 +69,8 @@ inline void compactView(Canvas& c){
     // определяет только то, какие блоки поместятся на экране.
     float x=8;
     auto layout=activity.order;
-    std::rotate(std::find(layout.begin(),layout.end(),Music),
-                std::find(layout.begin(),layout.end(),Music)+1,layout.end());
+    auto music=std::find(layout.begin(),layout.end(),Music);
+    std::rotate(music,music+1,layout.end());
     for(int i:layout){
         float amount=activity.amount(i);if(amount<=0)continue;
         float width=activity.widths[i]*amount;
@@ -81,7 +81,7 @@ inline void compactView(Canvas& c){
             c.alpha*=std::clamp(float(activity.trackFade.x),0.f,1.f);
             c.cover(m.art,x+4,5,24);
             c.text(m.title,x+36,0,115,34,12,c.ink,1);
-            drawAudio(c,x+156,17,25,17,6);
+            drawAudio(c,x+156,17,25,17,visual==4?4:6);
         }else if(i==NetworkRate){
             c.text(L"↓",x+5,1,13,16,12,0x65e7c1,1);
             c.text(L"↑",x+5,16,13,16,12,0x80baff,1);

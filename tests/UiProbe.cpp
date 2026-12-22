@@ -83,6 +83,10 @@ int main(int argc,char** argv){
         auto mouse=[](UINT msg,int x,int y){
             SendMessageW(panel.hwnd,msg,msg==WM_LBUTTONDOWN?MK_LBUTTON:0,MAKELPARAM(int(x*dpi/96),int(y*dpi/96)));
         };
+        mouse(WM_LBUTTONDOWN,75,223);mouse(WM_MOUSEMOVE,211,223);
+        if(previewKey!=L"seek"||abs(previewValue-50)>1)return 61;
+        mouse(WM_LBUTTONUP,211,223);pump(800);
+        if(data.media.position<14||data.media.position>19||activeScrub)return 62;
         // Реальный указатель остаётся вне стенда. Windows вправе поставить
         // WM_MOUSELEAVE сразу после синтетического движения. Обрабатываем
         // каждый из двух отсчётов до следующей выборки очереди сообщений.
@@ -124,6 +128,11 @@ int main(int argc,char** argv){
     }else{
         pump(3000);capture(panel.hwnd,L"compact");
         if(abs(panel.w-(clock12?104:82))>2)return 58;
+        if(!data.network.name.empty()){
+            change(L"threshold",0);change(L"netBlock",1);pump(900);
+            if(abs(panel.w-(clock12?215:193))>2)return 63;
+            capture(panel.hwnd,L"networkCompact");change(L"netBlock",0);pump(900);
+        }
         for(int i=0;i<56;i++){
             pinned=i<29;pump(17);capture(panel.hwnd,L"motion"+number(100+i));
         }
@@ -174,10 +183,12 @@ int main(int argc,char** argv){
         };
         slide(408,120,408,590);if(scroll!=scrollLimit||activeScrub)return 54;
         slide(408,550,408,80);if(scroll!=0)return 55;
+        slide(188,201,231,201);if(opacity!=70||activeScrub)return 59;
+        slide(230,201,286,201);if(opacity!=100)return 60;
         click(308,170);if(options.size()!=17)return 17;
         slide(398,142,398,530);if(firstOption!=8)return 56;
         slide(398,500,398,90);if(firstOption!=0)return 57;
-        click(172,140);if(!options.empty()||theme!=3)return 18;
+        click(172,272);if(!options.empty()||theme!=3)return 18;
         change(L"skin",6);
         SendMessageW(panel.hwnd,WM_MOUSEWHEEL,MAKEWPARAM(0,-120),0);pump(70);
         if(scroll<80||abs(panel.w-422)>2)return 19;
