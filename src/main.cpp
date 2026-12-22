@@ -101,6 +101,7 @@ inline int tick(){
         if(gameView!=data.system.game || (gameView&&profile!=data.system.app)){
             gameView=data.system.game;profile=gameView?data.system.app:L"";refresh();selectPage(gameView?3:mediaEnabled&&autoMusic&&data.media.playing?0:5);dirty=true;
         }
+        if(endpointState>=0){data.media.volume=endpointState&127;data.media.muted=endpointState>=128;}
         if(data.media.playing && !playing)dirty=true;
         if(!ringing && !dnd && !(gameView&&quietGame) && data.unread>unread){
             selectPage(4);popupUntil=seconds+timeout;noticeIndex=0;
@@ -141,7 +142,7 @@ inline int tick(){
         data.media.updated=ms;
     }
     moving=fade.step(1,dt,1.35)||moving;
-    visual=mediaEnabled&&data.media.playing&&((open&&page==0)||(!open&&musicBlock&&!lite))?mode:0;
+    visual=mediaEnabled&&data.media.playing&&((open&&page==5)||(!open&&musicBlock&&!lite))?mode:0;
     if(IsWindowVisible(prefs.hwnd)&&prefs.animating)InvalidateRect(prefs.hwnd,nullptr,FALSE);
     if((tooltip>=0&&ms-tooltipSince>=450&&lastDraw<tooltipSince+450)||panel.animating||dirty||moving||oldX!=spring.x||oldFade!=fade.x||(visual&&ms-lastDraw>=32)||ms-lastDraw>1000){
         arrange();InvalidateRect(panel.hwnd,nullptr,FALSE);UpdateWindow(panel.hwnd);lastDraw=ms;

@@ -21,7 +21,14 @@ inline Str decimal(double value){
     wchar_t result[48]{};swprintf_s(result,L"%.1f",value);return result;
 }
 inline Str fps(double value){return value>0?decimal(value):L"—";}
-inline void selectPage(int index){page=index;fade={};}
+inline int previousPage=5;
+inline float scroll{},scrollLimit{};
+inline void selectPage(int index){
+    if(index==0)index=5;
+    if(page==index)return;
+    if(index==11)previousPage=page;
+    page=index;fade={};scroll=0;++generation;
+}
 inline void settings();
 inline void refresh();
 inline void arrange();
@@ -55,36 +62,7 @@ inline void drawAudio(Canvas& c,float x,float y,float width,float height,int cou
 #include "routines.hpp"
 #include "signals.hpp"
 #include "activity.hpp"
-inline void drawPlayer(Canvas& c){
-    auto& m=data.media;
-    if(m.art)c.flare(78,128,200,170,m.art->color,.38f);
-    float previousAlpha=c.alpha;
-    if(m.playing)c.alpha*=.2f+.8f*float(std::clamp(activity.trackFade.x,0.,1.));
-    c.cover(m.art,22,72,98);
-    c.text(m.title.empty()?tr(L"Нет медиасессии",L"No media session"):m.title,138,69,316,32,21,c.ink,1);
-    c.text(m.artist.empty()?tr(L"Медиаплеер Windows",L"Windows media"):m.artist,139,102,309,22,14,c.muted);
-    c.text(m.source+(m.album.empty()?L"":L"   ·   "+m.album),139,128,304,20,12,c.muted);
-    c.alpha=previousAlpha;
-    drawAudio(c,139,166,305,34,mode==4?16:64);
-    c.box(23,197,426,5,2,c.ink,.15f);
-    if(m.length>0&&m.length<2147483647.){
-        c.box(23,197,float(std::clamp(m.position/m.length,0.,1.))*426,5,2,c.accent);
-        if(m.seek)c.hit(23,186,426,24,[&c]{transport(7,std::clamp(int((c.mx-23)/4.26f),0,100));});
-        c.text(duration(int(std::clamp(m.position,0.,m.length))),23,207,80,20,11,c.muted);
-        c.text(duration(int(m.length)),397,207,65,20,11,c.muted);
-    }
-    c.box(23,234,124,3,1.5f,c.ink,.16f);
-    if(m.volume>=0)c.box(23,234,m.volume*1.24f,3,1.5f,c.accent);
-    c.hit(22,225,126,18,[&c]{transport(8,int((c.mx-23)/1.24f));});
-    c.button(m.muted?L"\xE74F":L"\xE767",22,245,40,40,[]{transport(9);},m.muted,17);
-    c.text(metric(m.volume),62,245,47,40,13,c.ink,1,true);
-    c.button(L"−",107,245,26,40,[]{transport(5);});
-    c.button(L"+",136,245,26,40,[]{transport(6);});
-    c.button(L"\xE892",174,244,42,42,[]{transport(2);},false,17);
-    c.button(m.playing?L"\xE769":L"\xE768",224,237,56,56,[]{transport(1);},true,22);
-    c.button(L"\xE893",288,244,42,42,[]{transport(3);},false,17);
-    c.button((m.manual?tr(L"Вручную",L"Manual"):tr(L"Авто",L"Auto"))+Str(L" · ")+number(m.count),354,245,96,40,[]{transport(4);});
-}
+#include "dashboard.hpp"
 inline void drawSystem(Canvas& c,bool game){
     auto& s=data.system;
     if(game){
@@ -164,7 +142,7 @@ inline void drawPanel(){
     auto& c=panel;c.begin(dpi);
     float t=std::clamp(float(spring.x),0.f,1.f);
     c.radius=std::min(c.w/2,shapeRadius(t));c.lite=lite;c.glow=shine/100.f;
-    auto color=data.media.art&&page==0?data.media.art->color:tint;
+    auto color=data.media.art&&page==5?data.media.art->color:tint;
     c.glass(theme,blend(0x89939b,color,saturation/100.f),opacity/100.f,blur,t<.12f);
     if(t<.36f){
         c.alpha=1-t/.36f;
@@ -174,45 +152,46 @@ inline void drawPanel(){
         if(position>=6)c.box(c.w/2-2,c.h/2-18,4,36,2,data.media.playing?c.accent:c.ink);
     }else{
         c.alpha=std::clamp((t-.36f)*1.6f,0.f,1.f);
-        // Порядок постоянен. Отключённые модули ведут к собственным настройкам.
-        constexpr int pages[]={5,0,1,8,4,2,3,10,-1,-2};
-        Str labels[]={tr(L"Главная",L"Home"),tr(L"Музыка",L"Music"),tr(L"Таймеры",L"Timers"),tr(L"Не беспокоить",L"Do not disturb"),
-            tr(L"Уведомления",L"Notifications"),tr(L"Система",L"System"),tr(L"Игры",L"Games"),tr(L"Ещё",L"More"),tr(L"Закрепить",L"Pin"),tr(L"Настройки",L"Settings")};
+        constexpr int pages[]={5,1,4,2,13,7,3,12,11};
+        Str labels[]={tr(L"Главная",L"Home"),tr(L"Таймер",L"Timer"),tr(L"События",L"Alerts"),tr(L"Система",L"System"),tr(L"Сеть",L"Network"),tr(L"Экран",L"Display"),tr(L"Игра",L"Game"),tr(L"Дизайн",L"Design"),tr(L"Настройки",L"Settings")};
         int hovered=-1;
-        for(int i=0;i<10;i++){
-            int index=pages[i];float x=15+43.f*i+(i>=8?13:0);
-            bool active=index==page||(index==10&&(page==6||page==7||page==9));
-            c.hit(x,12,41,35,[index]{
-                if(index==-1){pinned=!pinned;return;}
-                if(index==-2){settings();return;}
-                if((index==0&&!mediaEnabled)||(index==2&&!monitoring)||(index==3&&!games)){
-                    section=index==0?4:index==2?7:8;settings();return;
-                }
-                if(page!=index)selectPage(index);
-                if(index==4){std::lock_guard lock(mutex);shared.unread=0;}
+        float x=17;
+        int selected=page==6?1:page==8?4:page==9||page==10?5:page;
+        float step=networkEnabled?27.2f:29.f;
+        c.box(14,13,networkEnabled?322.f:307.f,35,18,c.ink,.078f);
+        for(int i=0;i<9;i++){
+            int index=pages[i];if(index==13&&!networkEnabled)continue;
+            bool active=index==selected;
+            float w=active?98.f:step;
+            c.hit(x,16,w,29,[index]{
+                if(index==11){section=1;settings();return;}
+                if(index==2&&!monitoring){section=7;settings();return;}
+                selectPage(index);
             });
-            bool over=inside(c.hits.back().rect,c.mx,c.my);if(over)hovered=i;
-            float amount=c.animate(x,12,over);
-            bool marked=(index==-1&&pinned)||(index==8&&dnd)||(index==1&&deadline);
-            float press=over&&c.pressed?1.3f:0.f;
-            c.box(x+1+press,12+press,39-press*2,35-press*2,12,c.ink,active?.97f:.066f+.09f*amount);
-            c.text(Str(1,L"\xE80F\xE8D6\xE916\xE708\xEA8F\xE9D9\xE7FC\xE80A\xE718\xE713"[i]),x,12+press,41,35,16,active?c.base:marked?c.accent:over?c.ink:c.muted,2,true);
-            if(marked&&!active)c.box(x+17,42,7,2,1,c.accent);
-            if(index==4&&data.unread)c.box(x+28,17,6,6,3,0xff9459);
+            bool over=inside(c.hits.back().rect,c.mx,c.my);
+            if(over)hovered=i;
+            if(active)c.flare(x+w/2,30,64,23,c.ink,.24f);
+            c.box(x,16,w,29,15,c.ink,active?1.f:c.animate(x,16,over)*.13f);
+            c.text(Str(1,L"\xE80F\xE823\xEA8F\xE9D9\xE701\xE7F4\xE7FC\xE790\xE713"[i]),x,16,active?30.f:w,29,14,active?c.base:c.ink,2,true);
+            if(active)c.text(labels[i],x+27,15,w-29,30,12,c.base,1,true);
+            x+=w;
         }
-        c.line(364,21,364,39,c.ink,1,.16f);
-        c.box(219,4,34,2,1,c.ink,.16f);
+        pill(c,L"\xE718",340,16,29,29,[]{pinned=!pinned;},pinned,14);
+        pill(c,L"\xE921",374,16,29,29,[]{pinned=expanded=false;foldUntilLeave=true;popupUntil=0;if(page==11)selectPage(previousPage);},false,13);
         if(hovered!=tooltip){tooltip=hovered;tooltipSince=GetTickCount64();}
         float appear=std::clamp(float(fade.x),0.f,1.f);c.alpha*=appear;
-        c.target->SetTransform(Matrix3x2F::Translation(0,8*(1-appear)));
-        if(page==0)drawPlayer(c);
+        if(page==5)region(c,1,0,6*(1-appear),[&]{homeView(c);});
+        if(page==5||page==9||page==10)pill(c,L"\xE712",193,61,24,23,[]{selectPage(page==10?5:10);},false,12);
+        region(c,.894f,0,6*(1-appear),[&]{
         if(page==1)timeView(c);
         if(page==8)focusView(c);
         if(page==9)summaryView(c);
         if(page==10)toolView(c);
         if(page==2||page==3)drawSystem(c,page==3);
-        if(page==4)drawNotices(c);
-        if(page==5)homeView(c);
+        if(page==4){
+            drawNotices(c);
+            pill(c,tr(L"Не беспокоить",L"Do not disturb"),173,70,155,32,[]{selectPage(8);},dnd);
+        }
         if(page==6)calendarView(c);
         if(page==7){
             std::vector<Device> devices;
@@ -240,7 +219,7 @@ inline void drawPanel(){
                 c.button(tr(L"Входы и настройки",L"Inputs and settings"),218,254,226,38,[]{section=10;settings();});
             }
         }
-        c.target->SetTransform(Matrix3x2F::Identity());
+        });
         if(tooltip>=0&&GetTickCount64()-tooltipSince>450){
             float x=std::clamp(tooltip*43.f-26,12.f,330.f);
             c.box(x,51,130,29,12,c.ink,.98f);c.text(labels[tooltip],x,51,130,29,12,c.base,1,true);

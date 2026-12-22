@@ -3,7 +3,8 @@
 // абсолютные секунды, пауза сохраняется отдельно от запущенного отсчёта.
 inline time_t quietUntil{},pausedSeconds{},timerSpan{};
 inline bool autoFold{},foldUntilLeave{},summaryEnabled{},timerFinished{};
-inline int clockTool{};
+inline int clockTool{},timerSeconds{};
+inline void pill(Canvas&,Str,float,float,float,float,Action,bool=false,int=0);
 inline void saveTimer(){
     cfg.set(L"deadline",deadline);cfg.set(L"timerSpan",timerSpan);cfg.set(L"pausedSeconds",pausedSeconds);
     ++generation;
@@ -17,7 +18,7 @@ inline void startCountdown(time_t span){
 inline void pauseCountdown(){
     if(deadline){
         pausedSeconds=std::max<time_t>(1,deadline-time(nullptr));deadline=0;saveTimer();
-    }else startCountdown(pausedSeconds?pausedSeconds:minutes*60);
+    }else startCountdown(pausedSeconds?pausedSeconds:minutes*60+timerSeconds);
 }
 inline void quietFor(int length){
     dnd=length!=0;quietUntil=length>0?time(nullptr)+length*60:0;
@@ -63,12 +64,12 @@ struct DayLog {
     }
 };
 inline DayLog dayLog;
-inline void ring(Canvas& c,float cx,float cy,float radius,float ratio,unsigned color){
+inline void ring(Canvas& c,float cx,float cy,float radius,float ratio,unsigned color,float stroke=6){
     auto center=D2D1::Point2F(cx,cy);
-    c.target->DrawEllipse(D2D1::Ellipse(center,radius,radius),c.color(c.ink,.095f),6);
+    c.target->DrawEllipse(D2D1::Ellipse(center,radius,radius),c.color(c.ink,.095f),stroke);
     float span=std::clamp(ratio,0.f,1.f)*6.2831853f;
     if(span<=0)return;
-    if(ratio>=.9999f){c.target->DrawEllipse(D2D1::Ellipse(center,radius,radius),c.color(color),6);return;}
+    if(ratio>=.9999f){c.target->DrawEllipse(D2D1::Ellipse(center,radius,radius),c.color(color),stroke);return;}
     com_ptr<ID2D1PathGeometry> path;com_ptr<ID2D1GeometrySink> sink;
     if(FAILED(factory->CreatePathGeometry(path.put()))||FAILED(path->Open(sink.put())))return;
     auto tip=D2D1::Point2F(cx+sinf(span)*radius,cy-cosf(span)*radius);
@@ -76,8 +77,8 @@ inline void ring(Canvas& c,float cx,float cy,float radius,float ratio,unsigned c
     sink->AddArc(D2D1::ArcSegment(tip,D2D1::SizeF(radius,radius),0,
         D2D1_SWEEP_DIRECTION_CLOCKWISE,ratio>.5f?D2D1_ARC_SIZE_LARGE:D2D1_ARC_SIZE_SMALL));
     sink->EndFigure(D2D1_FIGURE_END_OPEN);
-    if(SUCCEEDED(sink->Close()))c.target->DrawGeometry(path.get(),c.color(color),6);
-    c.target->FillEllipse(D2D1::Ellipse(tip,3,3),c.color(color));
+    if(SUCCEEDED(sink->Close()))c.target->DrawGeometry(path.get(),c.color(color),stroke);
+    c.target->FillEllipse(D2D1::Ellipse(tip,stroke/2,stroke/2),c.color(color));
 }
 inline void timeView(Canvas& c){
     auto now=time(nullptr);
@@ -86,26 +87,33 @@ inline void timeView(Canvas& c){
         c.text(formatTime(now,L"%H:%M"),20,149,432,41,21,c.muted,1,true);
         c.button(tr(L"Остановить сигнал",L"Dismiss"),87,219,298,55,stopSignal,true);return;
     }
-    Str titles[]={tr(L"Таймер",L"Timer"),tr(L"Секундомер",L"Stopwatch"),tr(L"Будильник",L"Alarm")};
-    for(int i=0;i<3;i++)c.button(titles[i],22+144.f*i,65,139,32,[i]{clockTool=i;fade={};},clockTool==i);
+    Str titles[]={tr(L"Таймер",L"Timer"),tr(L"Секундомер",L"Stopwatch"),tr(L"Будильник",L"Alarm"),tr(L"Календарь",L"Calendar")};
+    for(int i=0;i<4;i++)pill(c,titles[i],28+105.f*i,70,102,34,[i]{if(i==3)selectPage(6);else clockTool=i;fade={};},clockTool==i);
     if(clockTool==0){
-        auto left=deadline?std::max<time_t>(0,deadline-now):pausedSeconds?pausedSeconds:minutes*60;
+        auto left=deadline?std::max<time_t>(0,deadline-now):pausedSeconds?pausedSeconds:minutes*60+timerSeconds;
         auto label=duration(left);if(left<3600)label=label.substr(3);
-        ring(c,126,203,79,deadline||pausedSeconds?float(left)/std::max<time_t>(1,timerSpan):1,c.accent);
-        c.text(label,52,166,148,52,left<3600?39:28,c.ink,1,true);
-        c.text(deadline?tr(L"До ",L"Until ")+formatTime(deadline,L"%H:%M"):pausedSeconds?tr(L"Пауза",L"Paused"):tr(L"Минуты",L"Minutes"),52,217,148,24,13,c.muted,1,true);
+        c.text(label,40,107,392,82,59,c.ink,3,true);
         if(!deadline&&!pausedSeconds){
-            int presets[]={5,25,45};
-            for(int i=0;i<3;i++)c.button(number(presets[i])+tr(L" мин",L" min"),232+i*73.f,127,68,39,[n=presets[i]]{startCountdown(n*60);},minutes==presets[i]);
-            c.button(L"−",232,177,49,39,[]{change(L"minutes",std::max(1,minutes-1));});
-            c.text(number(minutes)+tr(L" мин",L" min"),282,177,110,39,16,c.ink,1,true);
-            c.button(L"+",395,177,51,39,[]{change(L"minutes",std::min(180,minutes+1));});
+            for(int i=0;i<2;i++){
+                float y=202+i*45.f;
+                for(int d:{-1,1})pill(c,d>0?L"+":L"−",d>0?307.f:128.f,y,36,36,[i,d]{
+                    if(i)change(L"timerSeconds",std::clamp(timerSeconds+d,0,59));
+                    else change(L"minutes",std::clamp(minutes+d,0,180));
+                });
+                c.box(174,y,78,36,11,c.ink,.09f);
+                c.text(number(i?timerSeconds:minutes),174,y,78,36,16,c.ink,1,true);
+                c.text(i?tr(L"сек",L"sec"):tr(L"мин",L"min"),257,y,45,36,13,c.muted,0,true);
+            }
+            for(int i=0;i<4;i++){
+                int n=std::array{5,10,15,30}[i];
+                pill(c,number(n)+tr(L" мин",L" min"),91+i*73.f,293,66,30,[n]{cfg.set(L"timerSeconds",0);change(L"minutes",n);},minutes==n&&!timerSeconds);
+            }
         }else{
-            c.text(tr(L"Длительность",L"Duration"),232,125,214,24,14,c.muted,1,true);
-            c.text(duration(timerSpan),232,148,214,35,22,c.ink,1,true);
-            c.button(tr(L"Отменить",L"Cancel"),232,186,214,34,[]{deadline=pausedSeconds=timerSpan=0;saveTimer();});
+            ring(c,236,255,52,float(left)/std::max<time_t>(1,timerSpan),c.accent);
+            c.text(deadline?formatTime(deadline,L"%H:%M"):tr(L"Пауза",L"Paused"),184,233,104,44,19,c.ink,1,true);
         }
-        c.button(deadline?tr(L"Пауза",L"Pause"):pausedSeconds?tr(L"Продолжить",L"Resume"):tr(L"Запустить",L"Start"),232,232,214,48,pauseCountdown,true);
+        pill(c,deadline?tr(L"Пауза",L"Pause"):pausedSeconds?tr(L"Продолжить",L"Resume"):tr(L"Старт",L"Start"),110,335,121,44,pauseCountdown,true);
+        pill(c,tr(L"Сброс",L"Reset"),240,335,121,44,[]{deadline=pausedSeconds=timerSpan=0;saveTimer();});
     }else if(clockTool==1){
         c.text(duration(watchSaved+(watchStart?now-watchStart:0)),22,119,428,91,61,c.ink,1,true);
         c.button(watchStart?tr(L"Пауза",L"Pause"):tr(L"Старт",L"Start"),55,232,176,49,[now]{

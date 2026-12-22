@@ -100,3 +100,6 @@ prototype/Island.html. Общая сборка и проверка заплан�
 
 ### Этап 5 · Геометрия капсулы 40 DIP и раскрытого острова 422 DIP, события Core Audio и раскладки
 src/main.cpp, signals.hpp, island.hpp, settings.hpp, glass.hpp, VERSION. Общая сборка и проверка запланированы на этап 11. Далее этап 6
+
+### Этап 6 · Главная с плеером, навигация, стили часов и индикаторов, таймер с секундами
+src/dashboard.hpp, island.hpp, routines.hpp, activity.hpp, glass.hpp, main.cpp, platform.hpp, settings.hpp. Общая сборка и проверка запланированы на этап 11. Далее этап 7

@@ -35,7 +35,7 @@ inline void refresh(){
     quietUntil=cfg.get(L"quietUntil");pausedSeconds=cfg.get(L"pausedSeconds",0,10800);
     timerSpan=cfg.get(L"timerSpan",get(L"minutes",5,180)*60,10800);
     dnd=get(L"dnd",0,1);quietGame=get(L"quiet",1,1,true);timeout=std::max(1,get(L"timeout",5,30));
-    clock12=get(L"12h",0,1);daily=get(L"daily",0,1);minutes=std::max(1,get(L"minutes",5,180));
+    clock12=get(L"12h",0,1);daily=get(L"daily",0,1);minutes=get(L"minutes",25,180);timerSeconds=get(L"timerSeconds",0,59);
     alarmMinute=get(L"minute",480,1439);sound=get(L"sound",0,2);deadline=cfg.get(L"deadline");alarm=cfg.get(L"alarm");
     lite=get(L"lite",0,1)||(gameView&&get(L"gameLite",1,1));
     hotkey=get(L"key",0,2);

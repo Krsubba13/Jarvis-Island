@@ -13,6 +13,7 @@ inline unsigned blend(unsigned a,unsigned b,float t){
     for(int i:{0,8,16})result|=unsigned(((a>>i)&255)*(1-t)+((b>>i)&255)*t)<<i;
     return result;
 }
+inline Str faceFamily=L"Segoe UI";
 struct Canvas {
     HWND hwnd{}; com_ptr<ID2D1HwndRenderTarget> target;com_ptr<ID2D1SolidColorBrush> brush;
     std::map<int,com_ptr<IDWriteTextFormat>> styles;
@@ -73,8 +74,8 @@ struct Canvas {
         if(value.empty()||width<1)return;
         auto& style=styles[size*10+mode*2+center];
         if(!style){
-            winrt::check_hresult(fonts->CreateTextFormat(mode==2?L"Segoe Fluent Icons":L"Segoe UI Variable",nullptr,
-                mode==1?DWRITE_FONT_WEIGHT_SEMI_BOLD:DWRITE_FONT_WEIGHT_NORMAL,DWRITE_FONT_STYLE_NORMAL,
+            winrt::check_hresult(fonts->CreateTextFormat(mode==3?faceFamily.c_str():mode==2?L"Segoe Fluent Icons":L"Segoe UI Variable",nullptr,
+                (mode==1||mode==3)?DWRITE_FONT_WEIGHT_SEMI_BOLD:DWRITE_FONT_WEIGHT_NORMAL,DWRITE_FONT_STYLE_NORMAL,
                 DWRITE_FONT_STRETCH_NORMAL,float(size),L"",style.put()));
             style->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
             style->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
