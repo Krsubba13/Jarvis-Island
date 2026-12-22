@@ -4,7 +4,7 @@
 
 Modern Liquid Glass-inspired dynamic island for Windows 11 with media controls, notifications, hardware monitoring, gaming overlay and Jarvis ecosystem integration.
 
-**0.5.2 Preview, unsigned.** Native C++20 desktop application for x64. Free under MIT with no account, ads, subscription or Jarvis core dependency. No stable release yet.
+**0.5.3 Preview, unsigned.** Native C++20 desktop application for x64. Free under MIT with no account, ads, subscription or Jarvis core dependency. No stable release yet.
 
 ![Live island transition](docs/native-motion.gif)
 

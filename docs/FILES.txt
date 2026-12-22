@@ -23,6 +23,7 @@ docs/REPORT-0.4.1.md
 docs/REPORT-0.4.md
 docs/REPORT-0.5.0.md
 docs/REPORT-0.5.1.md
+docs/REPORT-0.5.2.md
 docs/REPORT.md
 docs/SHELL.md
 docs/calendar.png

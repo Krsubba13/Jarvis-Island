@@ -1,5 +1,10 @@
 # Changes
 
+## 0.5.3 — local preview
+
+- Keep the Win32 window and Direct2D render target at a fixed size during transitions. Animate the visible region with a stable center.
+- Limit the first animation step after idle and avoid hover cycles under a stationary pointer.
+
 ## 0.5.2 — local preview
 
 - Removed window overshoot and bounce controls. Kept independent opening and closing speeds.

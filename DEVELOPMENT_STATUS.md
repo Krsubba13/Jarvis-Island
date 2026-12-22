@@ -161,3 +161,7 @@ docs/REPORT.md и docs/FILES.txt обновлены. Чистый Release x64 ac
 ## 0.5.2 Preview
 
 Убраны отскок и его параметры. На главной добавлены микрофон и выделение области. [Проверки](docs/REPORT.md).
+
+## 0.5.3 Preview
+
+Зафиксирована геометрия HWND и добавлена проверка UiProbe --motion. [Измерения](docs/REPORT.md).
