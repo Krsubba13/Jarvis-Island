@@ -62,6 +62,8 @@ docs/settings.png
 docs/tools.png
 installer/AppxManifest.xml
 installer/Island.iss
+installer/MakeIcon.ps1
+installer/VerifyPreview.ps1
 prototype/Island.html
 prototype/Live.cjs
 prototype/Live.cmd

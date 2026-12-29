@@ -1,4 +1,8 @@
 ﻿[Setup]
+#ifdef EnableSigning
+SignTool=JarvisSign
+SignedUninstaller=yes
+#endif
 AppId={{836571AC-94C7-41AB-A15F-CFE534F1D150}
 AppName=Jarvis Island
 AppVersion={#IslandVersion}

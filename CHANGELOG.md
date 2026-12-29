@@ -1,5 +1,9 @@
 # Changes
 
+## 0.5.8 — preview
+
+- New Windows 11 icons for the app, tray and installer. Self-signed SHA-256 Authenticode release with RFC 3161 timestamps. GitHub Actions builds remain unsigned.
+
 ## 0.5.7 — unsigned preview
 
 - Isolate hover animations by settings section and add a pointer highlight switch. Use in-panel frosted shading instead of the rectangular DWM backdrop.

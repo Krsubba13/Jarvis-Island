@@ -11,7 +11,7 @@ VERSION drives CMake, Inno, package version and filenames. Release links the sta
 
 ## Optional signing and notification identity
 
-The preview is **unsigned**. No keys are stored in this repository. An authorized publisher can use a trusted code signing certificate in the current user's store. Publisher must exactly match its subject.
+CI builds are unsigned. For local EXE previews use -SelfSignedPreview -CertificateThumbprint with a local code signing certificate. This checks the signed PE digest and signer without granting trust. No keys are stored in this repository. An authorized publisher can use a trusted code signing certificate in the current user's store. Publisher must exactly match its subject.
 
 ```powershell
 .\BuildRelease.ps1 -Msix -CertificateThumbprint $thumbprint -Publisher $subject

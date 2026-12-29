@@ -2,9 +2,13 @@
 
 [Русский](README.ru.md) · [Build](BUILD.md) · [Architecture](ARCHITECTURE.md) · [Test report](docs/REPORT.md)
 
+[Windows 11 x64 preview 0.5.8](https://github.com/Krsubba13/Jarvis-Island/releases/tag/v0.5.8) uses a self-signed Jarvis certificate and a DigiCert timestamp. Windows can warn about an unknown publisher. Do not install the certificate as a trusted root. CI artifacts are unsigned.
+
+SHA-256 (Jarvis) `8EC27BEAC15BB01113CB67DA022B5768941F17DC8780771B42B7294F3C7EADBA`
+
 Modern Liquid Glass-inspired dynamic island for Windows 11 with media controls, notifications, hardware monitoring, gaming overlay and Jarvis ecosystem integration.
 
-**0.5.7 Preview, unsigned.** Native C++20 desktop application for x64. Free under MIT with no account, ads, subscription or Jarvis core dependency. No stable release yet.
+**0.5.8 Preview, self-signed.** Native C++20 desktop application for x64. Free under MIT with no account, ads, subscription or Jarvis core dependency. No stable release yet.
 
 Select **Scan TVs** on Display or under Settings → Devices with Jarvis Display Control 1.1.2 running and connected. Select a TV if several are found. Discovery covers LG webOS (SSDP) and Google TV. Approve LG pairing on the TV. For Google TV, enter the screen code in Display Control. The **По IP** button on the search card in Display Control opens manual setup for either platform.
 

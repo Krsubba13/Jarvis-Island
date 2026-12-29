@@ -1,4 +1,4 @@
-param([string]$CertificateThumbprint, [switch]$Msix, [string]$Publisher='CN=Jarvis Island')
+﻿param([ValidatePattern('^[0-9A-Fa-f]{40}$')][string]$CertificateThumbprint, [switch]$SelfSignedPreview, [switch]$Msix, [string]$Publisher='CN=Jarvis Island')
 $ErrorActionPreference='Stop'
 Set-Location $PSScriptRoot
 $version=(Get-Content VERSION -Raw).Trim()
@@ -15,18 +15,29 @@ if(!(Get-Command cmake.exe -ErrorAction SilentlyContinue)){
 $compiler=@("$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe","${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe") | Where-Object {Test-Path $_} | Select-Object -First 1
 if(!$compiler){$compiler=(Get-Command ISCC.exe).Source}
 $sdk=Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\signtool.exe" | Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty DirectoryName
+if ($SelfSignedPreview) {
+    if (!$CertificateThumbprint -or $Msix) {throw 'Preview signing requires a thumbprint and supports EXE only'}
+    . "$PSScriptRoot\installer\VerifyPreview.ps1"
+}
 function Set-IslandSignature([string]$Path){
     if($CertificateThumbprint){
         Invoke-Checked "$sdk\signtool.exe" @('sign','/sha1',$CertificateThumbprint,'/fd','SHA256','/tr','http://timestamp.digicert.com','/td','SHA256',$Path)
-        Invoke-Checked "$sdk\signtool.exe" @('verify','/pa',$Path)
+        if ($SelfSignedPreview) {Test-JarvisPreviewSignature $Path $CertificateThumbprint}
+        else {Invoke-Checked "$sdk\signtool.exe" @('verify','/pa',$Path)}
     }
 }
 Invoke-Checked cmake @('-S','.','-B','build','-A','x64')
 Invoke-Checked cmake @('--build','build','--config','Release','--parallel')
 Invoke-Checked ctest @('--test-dir','build','-C','Release','--output-on-failure')
 Set-IslandSignature 'build\Release\JarvisIsland.exe'
-Invoke-Checked $compiler @('/Qp',"/DIslandVersion=$version",'installer\Island.iss')
-Set-IslandSignature 'dist\JarvisIsland_Setup.exe'
+$flags=@('/Qp',"/DIslandVersion=$version")
+if ($CertificateThumbprint) {
+    $flags+='/DEnableSigning'
+    $flags+=('/SJarvisSign=$q'+$sdk+'\signtool.exe$q sign /sha1 '+$CertificateThumbprint+' /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 $f')
+}
+Invoke-Checked $compiler ($flags+'installer\Island.iss')
+if ($SelfSignedPreview) {Test-JarvisPreviewSignature 'dist\JarvisIsland_Setup.exe' $CertificateThumbprint}
+elseif ($CertificateThumbprint) {Invoke-Checked "$sdk\signtool.exe" @('verify','/pa','dist\JarvisIsland_Setup.exe')}
 $release="JarvisIsland_Setup_v${version}_x64.exe"
 Copy-Item dist\JarvisIsland_Setup.exe "dist\$release" -Force
 $hash=(Get-FileHash "dist\$release" -Algorithm SHA256).Hash.ToLowerInvariant()
