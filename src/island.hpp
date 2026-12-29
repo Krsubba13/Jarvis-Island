@@ -251,8 +251,8 @@ inline void drawPanel(){
             x+=w;
         }
         if(page==5)quickActions(c);
-        pill(c,L"\xE718",340,16,29,29,[]{pinned=!pinned;},pinned,14);
-        pill(c,L"\xE921",374,16,29,29,[]{pinned=expanded=false;foldUntilLeave=true;popupUntil=0;if(page==11)selectPage(previousPage);},false,13);
+        pill(c,L"\xE718",page==5?374.f:340.f,16,29,29,[]{pinned=!pinned;},pinned,14);
+        if(page!=5)pill(c,L"\xE921",374,16,29,29,[]{pinned=expanded=false;foldUntilLeave=true;popupUntil=0;if(page==11)selectPage(previousPage);},false,13);
         float appear=std::clamp(float(fade.x),0.f,1.f);c.alpha*=appear;
         if(page==15)playlist(c);
         if(page==11)drawSettings(c);

@@ -44,8 +44,8 @@ inline void gameStrip(Canvas& c,float x,float y,float width){
 }
 inline void gameScreen(Canvas& c){
     c.box(14,63,394,71,19,0x401c70);
-    c.target->PushAxisAlignedClip(RectF(14,63,408,134),D2D1_ANTIALIAS_MODE_ALIASED);
-    c.flare(32,99,340,122,0xeb1744,.62f);c.target->PopAxisAlignedClip();
+    c.box(14,63,394,71,19,0xa783fe,.42f,true);
+    c.box(21,83,3,31,1.5f,games?0x59e8bf:0xbc9bff);
     c.text(tr(L"Режим игры",L"Game mode"),29,74,250,27,16,0xffffff,1);
     c.text(tr(L"FPS, нагрузка и время игровой сессии",L"FPS, hardware load and play time"),29,99,306,21,12,0xffe6fa);
     c.box(353,87,39,23,12,games?0x40b8a1:0x826299);
@@ -93,9 +93,7 @@ inline void networkScreen(Canvas& c){
         c.text(i?tr(L"↑  Отправка",L"↑  Upload"):tr(L"↓  Получение",L"↓  Download"),x+14,124,165,25,12,c.muted);
         c.text(n.name.empty()?L"—":rate(i?n.up:n.down),x+14,148,173,35,19,i?0x679fff:0x38ba94,1);
     }
-    networkGraph(c,21,208,377,94);
-    c.text(tr(L"Порог активности",L"Activation threshold"),19,321,190,33,13,c.ink);
-    c.text(number(networkThreshold)+L" KB/s",226,321,167,33,14,c.accent,1,true);
-    pill(c,tr(L"В капсуле",L"Compact indicator"),16,362,193,35,[]{change(L"netBlock",!networkBlock);},networkBlock);
-    pill(c,unitName(rateUnit),215,362,191,35,[]{change(L"rateUnit",(rateUnit+1)%4);});
+    c.box(15,204,392,191,17,c.ink,.055f);
+    c.text(tr(L"Активность",L"Activity"),28,211,240,26,13,c.ink,1);
+    networkGraph(c,29,253,364,106);
 }

@@ -113,12 +113,21 @@ inline void compactView(Canvas& c){
 inline void networkGraph(Canvas& c,float x,float y,float width,float height){
     auto& history=data.network.history;double maxRate=1000;
     for(auto& p:history)maxRate=std::max({maxRate,p.first,p.second});
-    for(int i=0;i<3;i++)c.line(x,y+i*height/2,x+width,y+i*height/2,c.ink,1,.055f);
+    // Держим шкалу постоянной между степенями двойки, новые точки справа.
+    maxRate=1000*exp2(ceil(log2(maxRate/1000)));
+    float left=x+92,dx=(width-92)/79;
+    for(int i=0;i<=4;i++){
+        float row=y+i*height/4;
+        c.line(left,row,x+width,row,c.ink,1,.14f);
+        if(i%2==0)c.text(rate(maxRate*(4-i)/4),x,row-10,90,20,11,c.muted);
+    }
     for(size_t i=1;i<history.size();i++){
         auto point=[&](size_t k,bool down){return y+height-height*float((down?history[k].first:history[k].second)/maxRate);};
-        float dx=width/79;
-        for(bool down:{false,true})c.line(x+(i-1)*dx,point(i-1,down),x+i*dx,point(i,down),down?0x43cba3:0x619cfa,1.8f);
+        float right=x+width-(history.size()-1-i)*dx;
+        for(bool down:{false,true})c.line(right-dx,point(i-1,down),right,point(i,down),down?0x38ba94:0x679fff,2);
     }
+    c.text(L"−"+number((79*networkPeriod.load()+500)/1000)+tr(L" с",L" s"),left,y+height+6,97,22,11,c.muted);
+    c.text(tr(L"Сейчас",L"Now"),x+width-49,y+height+6,49,22,11,c.muted);
 }
 inline void calendarView(Canvas& c){
     tm local{};auto now=time(nullptr);localtime_s(&local,&now);int today=local.tm_mday;

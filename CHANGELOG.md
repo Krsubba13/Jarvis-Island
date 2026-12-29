@@ -1,5 +1,10 @@
 # Changes
 
+## 0.5.7 — unsigned preview
+
+- Isolate hover animations by settings section and add a pointer highlight switch. Use in-panel frosted shading instead of the rectangular DWM backdrop.
+- Add Radar, Orbit and Sparks event styles, simplify Home, align the game card and label network history. Network controls live in Settings.
+
 ## 0.5.6 — local preview
 
 - Keep the extra centimetre for the clock alone. Restore the configured music width and the previous widths of other widgets.

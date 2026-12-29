@@ -18,7 +18,7 @@ inline void design(Canvas& c){
     }
     c.text(tr(L"Фон",L"Background"),18,253,130,38,13,c.ink,1);
     pill(c,tr(L"Цвет",L"Solid"),123,255,90,33,[]{clearPhoto();change(L"blur",0);},!blur&&!picture.width);
-    pill(c,tr(L"Блюр",L"Blur"),218,255,90,33,[]{clearPhoto();change(L"blur",1);},blur&&!picture.width);
+    pill(c,tr(L"Матовый",L"Frost"),218,255,90,33,[]{clearPhoto();change(L"blur",1);},blur&&!picture.width);
     pill(c,photoError?tr(L"Ошибка",L"Error"):tr(L"Фото",L"Photo"),313,255,91,33,choosePhoto,picture.width!=0);
     c.text(tr(L"Непрозрачность",L"Opacity"),18,303,165,36,13,c.ink,1);
     c.box(183,319,156,4,2,c.ink,.18f);
@@ -41,9 +41,9 @@ inline void design(Canvas& c){
     for(int i=0;i<4;i++)c.line(18,297+49.f*i,404,297+49.f*i,c.ink,1,.09f);
     pill(c,tr(L"Все настройки",L"All settings"),252,458,152,36,[]{section=1;settings();});
 }
-inline int sectionOrder[]={1,17,18,3,2,16,6,7,4,5,15,8,9,10,0,11,12,13,14};
+inline int sectionOrder[]={1,2,17,18,16,3,6,4,5,7,15,8,9,10,0,11,12,13,14};
 inline float sectionSize(int id){
-    int counts[]={6,theme==4?7:6,7,7,5,7,10,8,8,8,8,4,2,3,3,8,7,4,7};
+    int counts[]={6,theme==4?8:7,7,7,5,7,10,8,7,8,8,4,2,3,3,6,7,4,7};
     return 40+counts[id]*44.f;
 }
 inline void jumpTo(int id){
@@ -86,7 +86,10 @@ inline void drawSettings(Canvas& c){
     for(int id:sectionOrder){
         if(y<c.h&&y+sectionSize(id)>106){
             c.box(14,y+30,383,sectionSize(id)-38,17,c.ink,.049f);
+            // Одинаковые координаты соседних секций относятся к разным кнопкам.
+            c.hoverGroup=id+1;
             region(c,.77f,-194,y-53,[&]{drawSection(c,id);},106);
+            c.hoverGroup=0;
         }
         y+=sectionSize(id);
     }

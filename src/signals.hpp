@@ -156,7 +156,7 @@ struct Feedback{
         if(visibility.x<=0)return;
         int style=kind>=3?2:kind;
         int fx=motion[style]?motion[style]:defaultMotion(theme);
-        if(preview>=0){fx=int(cfg.get(motionKey(kind,preview),0,11));if(!fx)fx=defaultMotion(preview);}
+        if(preview>=0){fx=int(cfg.get(motionKey(kind,preview),0,14));if(!fx)fx=defaultMotion(preview);}
         float a=lite||fx==11?float(GetTickCount64()<until):float(visibility.x);
         float phase=float(GetTickCount64()-start)*.009f;
         float x=c.h>80?(page==5?29.f:62.f):(c.w-226)/2,y=(c.h>80?15.f:5.f)+(1-a)*5;
@@ -165,6 +165,15 @@ struct Feedback{
         c.box(x,y,226,30,15,c.light?0xe2e7ef:0x10141b);
         if(fx==2||fx==10)c.flare(x+108,y+15,120,23,col,.36f);
         if(fx==3)c.box(x+1,y+1,224,28,14,c.ink,.32f,true);
+        // Стиль состояния применяется также к микрофону и снимку области.
+        if(!lite && fx>=12){
+            for(int j=0;j<6;j++){
+                float angle=phase-j*.38f;
+                float px=fx==13?18+12*cosf(angle):14+198*(.5f+.5f*sinf(angle));
+                float py=fx==13?15+12*sinf(angle):fx==14?15+11*sinf(angle*3):27;
+                c.box(x+px-1.5f,y+py-1.5f,3,3,1.5f,col,1-j*.15f);
+            }
+        }
         if(kind>=3){
             // Вспышка и расходящееся кольцо сопровождают подтверждённый
             // результат команды, без имитации сигнала микрофона.
@@ -183,6 +192,7 @@ struct Feedback{
         for(int i=0;i<32;i++){
             float wave=sinf(phase-i*.38f);
             float h=fx==5?10+6*wave:fx==8?4+12*abs(wave):fx==9?8+4*wave:fx==4?11:5;
+            if(!lite&&fx>=12)h=fx==12?4+13*powf(std::max(0.f,wave),6):fx==13?7+4*wave:3+11*abs(sinf(i*13.7f+phase));
             unsigned rgb=fx==10?blend(col,0xfc7cef,i/31.f):col;
             if(fx==7||fx==2)c.flare(x+40+i*4,y+15,10,9,rgb,fx==7?.28f*(1+wave):.13f);
             c.box(x+40+i*4,y+15-h/2,fx==4||fx==5?2.6f:4.1f,h,1,rgb,i<amount*32?(fx==9?.7f+.3f*wave:1.f):.19f);

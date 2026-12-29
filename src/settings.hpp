@@ -19,7 +19,7 @@ inline void refresh(){
     };
     english=get(L"en",0,1); position=get(L"position",1,7,true);dockHeight=get(L"dockHeight",500,1000);monitorIndex=get(L"screen",0,32);
     theme=get(L"skin",6,16,true);
-    for(int i=0;i<3;i++)motion[i]=get(motionKey(i,theme),0,11);
+    for(int i=0;i<3;i++)motion[i]=get(motionKey(i,theme),0,14);
     networkEnabled=get(L"network",1,1);networkPeriod=std::max(250,get(L"netPeriod",1000,5000));
     networkThreshold=get(L"threshold",0,10000);rateUnit=get(L"rateUnit",get(L"bytes",0,1),3);
     followQuiet=get(L"syncQuiet",1,1);
@@ -28,6 +28,7 @@ inline void refresh(){
     musicBlock=get(L"musicBlock",1,1);gameBlock=get(L"gameBlock",1,1);timerBlock=get(L"timerBlock",1,1);
     networkBlock=get(L"netBlock",0,1);priority=get(L"priority",0,2);opacity=std::max(40,get(L"opacity",100,100,true));
     shine=get(L"shine",85,100);rounding=std::max(10,get(L"radius",32,44));blur=get(L"blur",0,1);
+    panel.pointerGlow=get(L"pointerGlow",1,1);
     speed=std::max(25,get(L"speed",100,200));delayIn=get(L"open",130,2000);delayOut=get(L"close",360,3000);
     compactWidth=std::max(70,get(L"compactWidth",82,144));
     musicWidth=std::max(230,get(L"musicWidth",274,420));
@@ -162,10 +163,11 @@ inline void drawSection(Canvas& c,int group){
     case 1:
         choices(tr(L"Тема",L"Theme"),L"skin",theme,themes,true);
         range(tr(L"Непрозрачность",L"Opacity"),L"opacity",opacity,40,100,5,L"%",true);
-        toggle(tr(L"Размытие DWM",L"DWM blur"),L"blur",blur);
+        toggle(tr(L"Матовое стекло",L"Frosted glass"),L"blur",blur);
         range(tr(L"Блики",L"Highlights"),L"shine",shine,0,100,5,L"%");
         range(tr(L"Насыщенность",L"Saturation"),L"saturation",saturation,0,100,5,L"%");
         range(tr(L"Скругление",L"Radius"),L"radius",rounding,10,44,2,L"");
+        toggle(tr(L"Подсветка при наведении",L"Pointer highlight"),L"pointerGlow",panel.pointerGlow);
         if(theme==4)for(int i=0;i<6;i++){
             unsigned rgb=std::array<unsigned,6>{0xff7099,0x5987ff,0x30bfb1,0xf5a240,0xa079ff,0x94b935}[i];
             float x=288+i*57.f;c.box(x,y+11,40,40,20,rgb);c.hit(x,y+11,40,40,[rgb]{change(L"tint",rgb);});
@@ -181,9 +183,9 @@ inline void drawSection(Canvas& c,int group){
     case 3:{
         int id=motionTheme<0?theme:motionTheme;
         row(tr(L"Для темы",L"For theme"),themeNames[id],[id]{picker({std::begin(themeNames),std::end(themeNames)},id,[](int index){motionTheme=index;});},true);
-        Str names[]={tr(L"Авто",L"Auto"),tr(L"Плавно",L"Smooth"),tr(L"Неон",L"Neon"),tr(L"Стекло",L"Glass"),tr(L"Сегменты",L"Steps"),tr(L"Волна",L"Wave"),tr(L"Пружина",L"Spring"),tr(L"Комета",L"Comet"),tr(L"Затвор",L"Shutter"),tr(L"Эхо",L"Echo"),tr(L"Призма",L"Prism"),tr(L"Статика",L"Still")};
+        Str names[]={tr(L"Авто",L"Auto"),tr(L"Плавно",L"Smooth"),tr(L"Неон",L"Neon"),tr(L"Стекло",L"Glass"),tr(L"Сегменты",L"Steps"),tr(L"Волна",L"Wave"),tr(L"Пружина",L"Spring"),tr(L"Комета",L"Comet"),tr(L"Затвор",L"Shutter"),tr(L"Эхо",L"Echo"),tr(L"Призма",L"Prism"),tr(L"Статика",L"Still"),tr(L"Радар",L"Radar"),tr(L"Орбита",L"Orbit"),tr(L"Искры",L"Sparks")};
         for(int i=0;i<3;i++){
-            auto key=motionKey(i,id);int n=int(cfg.get(key,0,11));
+            auto key=motionKey(i,id);int n=int(cfg.get(key,0,14));
             choices(i==0?tr(L"Раскладка",L"Layout"):i==1?tr(L"Громкость",L"Volume"):tr(L"Мьют",L"Mute"),key,n,names,false,n?names[n]:names[0]+L" · "+names[defaultMotion(id)]);
             pill(c,L"▷",494,y-49,42,38,[i,id]{feedback.show(i,69,i==2,L"RU");feedback.preview=id;});
         }
@@ -261,7 +263,6 @@ inline void drawSection(Canvas& c,int group){
     case 8:
         toggle(tr(L"DXGI через ETW",L"DXGI via ETW"),L"trace",cfg.get(L"trace",1));
         toggle(tr(L"Игра в капсуле",L"Compact game"),L"gameBlock",gameBlock);
-        toggle(tr(L"Обнаружение игр",L"Game detection"),L"gaming",games);
         toggle(tr(L"История сессий",L"Session history"),L"stats",stats);
         row(tr(L"История",L"History"),tr(L"Очистить",L"Clear"),[]{DeleteFileW((home/L"sessions.tsv").c_str());});
         cycle(tr(L"Показатели",L"Metrics"),L"metrics",metrics,2,metrics==0?tr(L"Все",L"All"):metrics==1?L"FPS":L"CPU / GPU",true);
@@ -353,8 +354,7 @@ inline void drawSection(Canvas& c,int group){
             if(adapter==0)it=list.begin();else if(it!=list.end())++it;
             change(L"adapter",it==list.end()?0:it->first);
         });
-        row(data.network.name,rate(data.network.down));
-        networkGraph(c,286,522,458,50);break;}
+        break;}
     case 16:{
         Str names[]={tr(L"Часы",L"Clock"),tr(L"Уведомления",L"Notifications"),tr(L"Система",L"System"),tr(L"Сеть",L"Network"),tr(L"Устройства",L"Devices"),tr(L"Игра",L"Game"),tr(L"Дизайн",L"Design")};
         for(int i=0;i<7;i++){

@@ -4,7 +4,7 @@
 
 Modern Liquid Glass-inspired dynamic island for Windows 11 with media controls, notifications, hardware monitoring, gaming overlay and Jarvis ecosystem integration.
 
-**0.5.6 Preview, unsigned.** Native C++20 desktop application for x64. Free under MIT with no account, ads, subscription or Jarvis core dependency. No stable release yet.
+**0.5.7 Preview, unsigned.** Native C++20 desktop application for x64. Free under MIT with no account, ads, subscription or Jarvis core dependency. No stable release yet.
 
 Select **Scan TVs** on Display or under Settings → Devices with Jarvis Display Control 1.1.2 running and connected. Select a TV if several are found. Discovery covers LG webOS (SSDP) and Google TV. Approve LG pairing on the TV. For Google TV, enter the screen code in Display Control. The **По IP** button on the search card in Display Control opens manual setup for either platform.
 

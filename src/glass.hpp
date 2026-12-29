@@ -31,7 +31,8 @@ struct Canvas {
     std::vector<Hit> hits;
     float w{},h{},mx=-1,my=-1,alpha=1,glow=.8f,radius=24;
     unsigned ink{},muted{},accent{},base{}; bool pressed{},light{},lite{};
-    int backdrop=-1;
+    bool pointerGlow=true;
+    int hoverGroup=0;
     // Градиентные кисти принадлежат конкретной цели Direct2D. При смене
     // геометрии обновляются только параметры, без повторного создания стопов.
     std::map<uint64_t,com_ptr<ID2D1RadialGradientBrush>> gradients;
@@ -41,10 +42,10 @@ struct Canvas {
     // Альфа изменяется по фактическому времени между кадрами, даже если
     // монитор меняет частоту. В покое дополнительная перерисовка не нужна.
     float animate(float x,float y,bool over){
-        auto& fx=effects[int(y)*1024+int(x)];
+        auto& fx=effects[hoverGroup*2000000+int(y)*1024+int(x)];
         auto now=GetTickCount64();
         float elapsed=std::min(32.f,float(now-fx.stamp));fx.stamp=now;
-        float goal=over?(pressed?1.5f:1.f):0.f;
+        float goal=over&&(pressed||pointerGlow)?(pressed?1.5f:1.f):0.f;
         fx.intensity+=(goal-fx.intensity)*(1-expf(-elapsed/47));
         if(std::abs(goal-fx.intensity)<.025f||lite)fx.intensity=goal;
         else animating=true;
@@ -58,7 +59,7 @@ struct Canvas {
         if(!target){
             winrt::check_hresult(factory->CreateHwndRenderTarget(RenderTargetProperties(
                 D2D1_RENDER_TARGET_TYPE_DEFAULT,PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM,D2D1_ALPHA_MODE_PREMULTIPLIED)),
-                HwndRenderTargetProperties(hwnd,size,D2D1_PRESENT_OPTIONS_IMMEDIATELY),target.put()));
+                HwndRenderTargetProperties(hwnd,size,D2D1_PRESENT_OPTIONS_NONE),target.put()));
             target->SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
             winrt::check_hresult(target->CreateSolidColorBrush(ColorF(0u),brush.put()));
         }
@@ -136,12 +137,15 @@ struct Canvas {
         light=theme==0 || (theme==3&&appsLight); ink=light?0x171933:0xf9f8ff;muted=light?0x515371:0xc2c3dc;
         base=light?0xf7f8ff:theme==2?0x211638:theme==5?0x030406:0x10151c;
         accent=blend(tint,light?0x132335:0xe3f4ff,light?.44f:.36f);
-        int effect=blur&&!lite?3:1;
-        if(backdrop!=effect){
-            MARGINS margins{-1,-1,-1,-1};DwmExtendFrameIntoClientArea(hwnd,&margins);
-            DwmSetWindowAttribute(hwnd,DWMWA_SYSTEMBACKDROP_TYPE,&effect,sizeof(effect));backdrop=effect;
-        }
+        // Системный Acrylic заполняет весь прямоугольный HWND, включая
+        // незанятую часть анимационного буфера. Рассеиваем свет внутри маски.
+        bool frost=blur&&!lite;
         if(theme>6)base=surfaces[theme];
+        if(frost&&!compact){
+            box(0,0,w,h,0,light?0xd4e1f4:0x101824,.88f);
+            opacity*=.61f;
+            flare(w*.66f,h*.23f,w*.74f,h*.85f,accent,.54f);
+        }
         if(theme==6){
             base=0;ink=0xf5f7fc;muted=0xa7afc0;
             box(0,0,w,h,0,base,opacity);
@@ -160,7 +164,7 @@ struct Canvas {
         box(2,2,w-4,h-4,std::max(1.f,radius-2),0xffffff,.035f,true);
         if(!lite){
             // Тонкие отражения двух противоположных кромок следуют за указателем.
-            float focus=mx<0?.29f:std::clamp(mx/w,.14f,.86f);
+            float focus=!pointerGlow||mx<0?.29f:std::clamp(mx/w,.14f,.86f);
             flare(w*focus,1,w*.26f,3.8f,0xffffff,.27f);
             flare(w*(1-focus),h-1,w*.32f,4.4f,accent,.18f);
             box(3,3,w-6,h-6,std::max(1.f,radius-3),0x060514,.10f,true);
