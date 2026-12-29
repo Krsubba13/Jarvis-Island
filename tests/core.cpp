@@ -1,6 +1,28 @@
 #include "../src/core.hpp"
 using namespace island::v1;
 int main(){
+    for(int hz:{60,120,144,240}){
+        ScrollMotion motion;
+        motion.shift(98.4,500);
+        motion.advance(.05,hz);
+        if(motion.position.x<=0 || motion.position.x>=20)return 51;
+        for(int i=0;i<3;i++)motion.shift(98.4,500);
+        for(int i=0;i<hz/12;i++)motion.advance(1./hz,hz);
+        double mid=motion.position.x;
+        motion.shift(-49.2,500);motion.advance(1./hz,hz);
+        if(motion.position.x>=mid)return 52;
+        motion.shift(1000,500);
+        for(int i=0;i<hz;i++)motion.advance(1./hz,hz);
+        if(motion.position.x!=500 || motion.advance(1.,hz))return 53;
+        motion.reset(0);motion.shift(-100,500);
+        if(motion.advance(1.,hz))return 54;
+    }
+    for(double factor:{1.,1.25,1.5,2.}){
+        auto width=closedSpan(82,factor,110);
+        if(std::abs((width-82)*factor-110./2.54)>.01)return 41;
+        if(islandSpan(width,422,1)!=422 || closedSpan(594,factor,110)>602)return 42;
+        if(std::abs(closedSpan(82,factor,0)-82-96./2.54)>.01)return 43;
+    }
     for(int rate:{60,120,144,240}){
         Spring s;
         for(int target:{1,0}){

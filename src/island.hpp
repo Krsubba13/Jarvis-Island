@@ -25,6 +25,7 @@ inline ULONGLONG motionDue{};
 inline Str profile;
 inline std::vector<RECT> monitors;
 inline float dpi=96;
+inline unsigned panelRawDpi=0; // Горизонтальная плотность текущего дисплея.
 inline Str tr(const wchar_t* ru,const wchar_t* en){return english?en:ru;}
 inline Str metric(int value,Str unit=L"%"){return value<0?L"—":number(value)+unit;}
 inline Str decimal(double value){
@@ -35,10 +36,12 @@ inline Str fps(double value){return value>0?decimal(value):L"—";}
 inline int previousPage=5;
 inline std::vector<Str> options;
 inline int firstOption{},currentOption{};
+inline ScrollMotion settingsMotion,optionMotion;
 inline std::function<void(int)> chooseOption;
 inline void picker(std::vector<Str> entries,int current,std::function<void(int)> select){
     options=std::move(entries);currentOption=current;chooseOption=select;
     firstOption=std::max(0,std::min(int(options.size())-9,current-3));
+    optionMotion.reset(firstOption*44.);
 }
 inline float scroll{},scrollLimit{};
 inline void selectPage(int index){
@@ -46,7 +49,7 @@ inline void selectPage(int index){
     if(page==index)return;
     if(index==11)previousPage=page;
     if(listingSessions.exchange(index==15)!=(index==15))++mediaEvents;
-    options.clear();page=index;fade={};scroll=0;++generation;
+    options.clear();page=index;fade={};scroll=0;settingsMotion.reset(0);++generation;
 }
 inline void settings();
 inline void refresh();
@@ -199,7 +202,8 @@ inline void toolView(Canvas& c){
 inline void drawPanel(){
     auto& c=panel;c.begin(dpi);
     float t=std::clamp(float(spring.x),0.f,1.f);
-    c.radius=std::min(c.w/2,shapeRadius(t));c.lite=lite;c.glow=shine/100.f;
+    c.radius=std::min({c.w/2,c.h/2,shapeRadius(t)});
+    c.beginShape();c.lite=lite;c.glow=shine/100.f;
     auto color=data.media.art&&page==5?data.media.art->color:tint;
     c.glass(theme,blend(0x89939b,color,saturation/100.f),opacity/100.f,blur,t<.12f);
     drawPhoto(c);
@@ -272,17 +276,19 @@ inline void drawPanel(){
         if(page==7){
             std::vector<Device> devices;
             {std::lock_guard lock(bridge.guard);devices=bridge.devices;}
-            static size_t selected=0;
+
             if(devices.empty()){
                 c.text(L"Jarvis Display Control",24,87,424,40,23,c.ink,1,true);
                 c.text(tr(L"Нет подключения к JDC/1",L"JDC/1 disconnected"),24,134,424,32,15,c.muted,0,true);
                 pill(c,tr(L"Повторить",L"Retry"),47,210,178,46,[]{bridge.send(L"LIST");},true);
                 pill(c,tr(L"Параметры",L"Settings"),240,210,185,46,[]{section=10;settings();});
             }else{
-                auto d=devices[selected%devices.size()];
+                auto current=bridge.index(devices);
+                auto d=devices[current];
                 c.text(d.name,24,71,249,37,21,c.ink,1);
-                c.button(number(selected%devices.size()+1)+L" / "+number(devices.size())+L"   ›",345,72,100,34,[]{++selected;});
+                c.button(number(current+1)+L" / "+number(devices.size())+L"   ›",345,72,100,34,[]{bridge.next();});
                 c.text(d.online?tr(L"В сети",L"Online"):tr(L"Нет связи",L"Offline"),25,109,365,25,14,c.muted);
+                pill(c,tr(L"Автопоиск ТВ",L"Scan TVs"),296,108,149,30,[]{bridge.send(L"SCAN");});
                 auto adjust=[&](Str title,Str key,int value,float y){
                     value=sliderValue(d.id+key,value);
                     c.text(title,25,y,196,39,16,c.ink,1);
@@ -295,11 +301,11 @@ inline void drawPanel(){
                         // нагрузку на медленную шину DDC/CI при настройке.
                         c.hit(22,y+26,179,24,[]{});
                         slider(c,d.id+key,27*.894f,165*.894f,0,100,1,[=](int target){
-                            bridge.send(L"SET\t"+d.id+L"\t"+key+L"\t"+number(target));
+                            bridge.adjust(d.id,key,target,0);
                         });
                     }
                     if(value>=0&&d.online)for(int delta:{-5,5})c.button(delta<0?L"−":L"+",delta<0?216.f:352.f,y,49,39,[=]{
-                        bridge.send(L"SET\t"+d.id+L"\t"+key+L"\t"+number(std::clamp(value+delta,0,100)));
+                        bridge.adjust(d.id,key,value,delta);
                     });
                 };
                 adjust(tr(L"Яркость",L"Brightness"),L"brightness",d.brightness,144);

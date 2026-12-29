@@ -304,20 +304,20 @@ inline void drawSection(Canvas& c,int group){
         c.button(tr(L"Тишина",L"Quiet"),272,y,239,42,[app]{cfg.set(L"quiet",!cfg.get(L"quiet",1,1,app),app);refresh();},cfg.get(L"quiet",1,1,app)!=0);
         c.button(tr(L"Музыка",L"Music"),524,y,242,42,[app]{cfg.set(L"media",!cfg.get(L"media",1,1,app),app);refresh();},cfg.get(L"media",1,1,app)!=0);break;}
     case 10:{
-        static size_t selected=0;
-        bridge.enabled=true;
+
         std::vector<Device> devices;
         {std::lock_guard lock(bridge.guard);devices=bridge.devices;}
         if(devices.empty()){row(L"Jarvis Display Control",tr(L"Нет сервера JDC/1",L"No JDC/1 server"));break;}
-        auto d=devices[selected%devices.size()];
-        row(tr(L"Устройство",L"Device"),d.name,[]{++selected;});
+        auto d=devices[bridge.index(devices)];
+        row(tr(L"Устройство",L"Device"),d.name,[]{bridge.next();});
+        row(L"LG / Google TV",tr(L"Автопоиск ТВ",L"Scan TVs"),[]{bridge.send(L"SCAN");});
         row(L"JDC/1",d.online?tr(L"В сети",L"Online"):tr(L"Отключено",L"Offline"));
         if(!d.online)break;
         auto controlValue=[&](Str key,Str label,int value){
             if(value<0)return;
             row(label,metric(value));
             for(int step:{-5,5})c.button(step<0?L"−":L"+",step<0?425.f:475.f,y-49,42,35,[=]{
-                bridge.send(L"SET\t"+d.id+L"\t"+key+L"\t"+number(std::clamp(value+step,0,100)));
+                bridge.adjust(d.id,key,value,step);
             });
         };
         controlValue(L"brightness",tr(L"Яркость",L"Brightness"),d.brightness);

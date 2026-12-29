@@ -87,10 +87,12 @@ inline void loads(Canvas& c){
 }
 // Вертикальный бегунок сохраняет смещение места захвата. Нажатие
 // вне бегунка перемещает его середину к указателю.
-template<class T> void scrollBar(Canvas& c,float x,float y,float height,float visible,T& offset,T limit){
+template<class T> void scrollBar(Canvas& c,float x,float y,float height,float visible,T& offset,T limit,float displayed=-1){
     if(limit<=0)return;
     float thumb=std::max(28.f,height*visible/(visible+limit));
-    float path=height-thumb,top=y+path*offset/limit;
+    // При плавной прокрутке ползунок следует за видимой строкой,
+    // даже если индекс конечной строки уже изменился.
+    float path=height-thumb,top=y+path*(displayed<0?float(offset):displayed)/limit;
     c.hit(x-7,y,14,height,[]{});
     c.hits.back().scrub=[=,&offset,grab=-1.f](float,float py,bool)mutable{
         if(grab<0)grab=py>=top&&py<top+thumb?py-top:thumb/2;

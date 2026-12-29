@@ -43,30 +43,42 @@ inline void design(Canvas& c){
 }
 inline int sectionOrder[]={1,17,18,3,2,16,6,7,4,5,15,8,9,10,0,11,12,13,14};
 inline float sectionSize(int id){
-    int counts[]={6,theme==4?7:6,7,7,5,7,10,8,8,8,7,4,2,3,3,8,7,4,7};
+    int counts[]={6,theme==4?7:6,7,7,5,7,10,8,8,8,8,4,2,3,3,8,7,4,7};
     return 40+counts[id]*44.f;
 }
 inline void jumpTo(int id){
     scroll=0;
     for(int k:sectionOrder){if(k==id)break;scroll+=sectionSize(k);}
+    settingsMotion.reset(scroll);
 }
 inline void drawSection(Canvas&,int);
 inline void drawSettings(Canvas& c){
     c.text(tr(L"Настройки",L"Settings"),20,60,220,43,20,c.ink,1);
     pill(c,tr(L"←   Назад",L"←   Back"),312,65,90,32,[]{selectPage(previousPage);});
     float height=0;for(int id:sectionOrder)height+=sectionSize(id);
-    scrollLimit=height-470;scroll=std::clamp(scroll,0.f,scrollLimit);
+    scrollLimit=height-470;
+    if(scroll>scrollLimit || settingsMotion.goal>scrollLimit){
+        scroll=std::min(scroll,scrollLimit);settingsMotion.reset(scroll);
+    }
     if(c.h<126)return;
     if(!options.empty()){
         c.hit(0,55,422,550,[]{options.clear();});
         c.box(16,108,390,461,18,c.ink,.065f);
-        for(int i=firstOption;i<std::min(int(options.size()),firstOption+9);i++){
-            pill(c,options[i],32,121+(i-firstOption)*44.f,358,38,[i]{chooseOption(i);options.clear();},currentOption==i);
+        // Дополнительная строка плавно появляется снизу. Обрезаем и
+        // отрисовку, и области нажатия, чтобы не перекрывать кнопки внизу.
+        float offset=float(optionMotion.position.x);
+        int start=int(offset/44);
+        c.target->PushAxisAlignedClip(RectF(20,118,390,514),D2D1_ANTIALIAS_MODE_ALIASED);
+        for(int i=start;i<std::min(int(options.size()),start+10);i++){
+            pill(c,options[i],32,121+i*44.f-offset,358,38,[i]{chooseOption(i);options.clear();},currentOption==i);
+            auto& hit=c.hits.back().rect;
+            hit.top=std::max(hit.top,118.f);hit.bottom=std::min(hit.bottom,514.f);
         }
-        scrollBar(c,398,121,390,9,firstOption,int(options.size())-9);
-        pill(c,L"↑",34,522,80,33,[]{firstOption=std::max(0,firstOption-9);});
+        c.target->PopAxisAlignedClip();
+        scrollBar(c,398,121,390,9,firstOption,int(options.size())-9,offset/44.f);
+        pill(c,L"↑",34,522,80,33,[]{firstOption=std::max(0,firstOption-9);optionMotion.goal=firstOption*44.;});
         pill(c,tr(L"Закрыть",L"Close"),126,522,170,33,[]{options.clear();});
-        pill(c,L"↓",308,522,80,33,[]{firstOption=std::min(std::max(0,int(options.size())-9),firstOption+9);});
+        pill(c,L"↓",308,522,80,33,[]{firstOption=std::min(std::max(0,int(options.size())-9),firstOption+9);optionMotion.goal=firstOption*44.;});
         return;
     }
     c.target->PushAxisAlignedClip(RectF(0,106,422,c.h-12),D2D1_ANTIALIAS_MODE_ALIASED);

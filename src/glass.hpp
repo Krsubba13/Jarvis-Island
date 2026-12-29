@@ -70,8 +70,25 @@ struct Canvas {
         alpha=1;hits.clear();animating=false;
         target->BeginDraw();target->SetTransform(origin);target->Clear(ColorF(0u,0.f));
     }
-    void reset(){background=nullptr;gradients.clear();brush=nullptr;bitmap=nullptr;cached.reset();target=nullptr;}
-    void end(){if(FAILED(target->EndDraw()))reset();}
+    // Маска охватывает весь кадр, включая фон, фотографию и блики.
+    // Кэшируем слой и геометрию, пока форма не меняется.
+    com_ptr<ID2D1RoundedRectangleGeometry> outlineMask;
+    com_ptr<ID2D1Layer> shapeLayer;
+    float maskWidth{},maskHeight{},maskRadius{};
+    void beginShape(){
+        if(!outlineMask || maskWidth!=w || maskHeight!=h || maskRadius!=radius){
+            outlineMask=nullptr;
+            winrt::check_hresult(factory->CreateRoundedRectangleGeometry(
+                RoundedRect(RectF(0,0,w,h),radius,radius),outlineMask.put()));
+            maskWidth=w;maskHeight=h;maskRadius=radius;
+        }
+        if(!shapeLayer)winrt::check_hresult(target->CreateLayer(nullptr,shapeLayer.put()));
+        target->SetAntialiasMode(D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
+        target->PushLayer(LayerParameters(RectF(0,0,w,h),outlineMask.get(),
+            D2D1_ANTIALIAS_MODE_PER_PRIMITIVE),shapeLayer.get());
+    }
+    void reset(){shapeLayer=nullptr;background=nullptr;gradients.clear();brush=nullptr;bitmap=nullptr;cached.reset();target=nullptr;}
+    void end(){target->PopLayer();if(FAILED(target->EndDraw()))reset();}
     ID2D1Brush* color(unsigned rgb,float opacity=1){
         brush->SetColor(ColorF(rgb,std::clamp(opacity*alpha,0.f,1.f)));return brush.get();
     }
@@ -97,7 +114,7 @@ struct Canvas {
             com_ptr<IDWriteInlineObject> dots;
             fonts->CreateEllipsisTrimmingSign(style.get(),dots.put());style->SetTrimming(&trim,dots.get());
         }
-        target->DrawText(value.data(),UINT(value.size()),style.get(),RectF(x,y,x+width,y+height),color(rgb),D2D1_DRAW_TEXT_OPTIONS_CLIP);
+        target->DrawText(value.data(),UINT(value.size()),style.get(),RectF(x,y,x+width,y+height),color(rgb),D2D1_DRAW_TEXT_OPTIONS(D2D1_DRAW_TEXT_OPTIONS_CLIP|D2D1_DRAW_TEXT_OPTIONS_NO_SNAP));
     }
     void flare(float x,float y,float rx,float ry,unsigned rgb,float opacity){
         if(lite)return;
@@ -127,15 +144,15 @@ struct Canvas {
         if(theme>6)base=surfaces[theme];
         if(theme==6){
             base=0;ink=0xf5f7fc;muted=0xa7afc0;
-            box(0,0,w,h,radius,base,opacity);
+            box(0,0,w,h,0,base,opacity);
             box(.6f,.6f,w-1.2f,h-1.2f,radius,ink,.1f,true);return;
         }
         if(compact){
             light=false;ink=0xf8f9fa;muted=0xb6bec8;
-            box(0,0,w,h,radius,0x050608,.98f);
+            box(0,0,w,h,0,0x050608,.98f);
             return;
         }
-        box(0,0,w,h,radius,base,theme==5?std::min(1.f,opacity+.115f):opacity);
+        box(0,0,w,h,0,base,theme==5?std::min(1.f,opacity+.115f):opacity);
         flare(w*.12f,0,w*.76f,h*1.1f,tint,theme==5?.038f:.32f);
         flare(w*.97f,h,w*.55f,h*.93f,theme==5?0x90b4ce:0x528fea,theme==5?.055f:.22f);
         flare(w*.3f,-h*.19f,w*.58f,h*.46f,0xffffff,.125f);

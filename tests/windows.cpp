@@ -13,6 +13,23 @@ int main(){
     if(c.read(L"label")!=L"Музыка"||c.get(L"interval",1,10,L"game.exe")!=10)return 1;
     if(!listed(L"A.exe;Игра.exe",L"игра.EXE")||listed(L"abc.exe",L"bc.exe"))return 2;
     if(Bridge::token(L"x\tSET")||Bridge::token(L"../test")||!Bridge::token(L"screen-1"))return 3;
+    // Проверяем очередь без обращения к установленной панели. Разные
+    // свойства не должны затирать друг друга, шаги одной шкалы суммируются.
+    Bridge test;
+    test.adjust(L"display-2",L"volume",30,5);
+    test.adjust(L"display-2",L"volume",30,5);
+    test.send(L"SET\tdisplay-2\tmute\t1");
+    test.adjust(L"display-2",L"brightness",99,5);
+    test.send(L"SCAN");
+    if(test.pending.size()!=4 || test.pending.front().text!=L"SET\tdisplay-2\tvolume\t40" ||
+       test.pending[2].text!=L"SET\tdisplay-2\tbrightness\t100" || test.pending.back().text!=L"SCAN")return 51;
+    Device offline{},online{};
+    offline.id=L"display-1";online.id=L"display-2";online.online=true;
+    test.devices={offline,online};
+    if(test.index(test.devices)!=1)return 52;
+    std::reverse(test.devices.begin(),test.devices.end());
+    if(test.index(test.devices)!=0)return 53;
+    test.next();if(test.index(test.devices)!=1)return 54;
     auto path=home/L"present.csv";
     std::ofstream(path)<<"Application,ProcessID,SwapChainAddress,MsBetweenPresents\nold,100,1,25\n";
     System systemState;systemState.pid=100;

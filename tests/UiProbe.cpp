@@ -57,6 +57,59 @@ int main(int argc,char** argv){
     RegisterClassW(&cls);
     auto create=[&]{return CreateWindowExW(WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE,cls.lpszClassName,L"Jarvis Island Test",WS_POPUP,0,0,148,34,nullptr,nullptr,cls.hInstance,nullptr);};
     panel.hwnd=create();refresh();selectPage(5);arrange();ShowWindow(panel.hwnd,SW_SHOWNOACTIVATE);
+    if(argc>1&&std::string_view(argv[1])=="--smooth"){
+        // Изолированный профиль, имитация сообщения медиасеанса без плеера.
+        hoverOpen=hoverClose=false;mediaEnabled=musicBlock=true;
+        position=0;
+        // Белая подложка только под тестовым окном даёт контрольный цвет
+        // для проверки субпиксельного покрытия после композиции DWM.
+        auto anchor=monitors[monitorIndex];
+        auto plate=CreateWindowExW(WS_EX_NOACTIVATE|WS_EX_TOOLWINDOW,L"STATIC",L"",
+            WS_POPUP|SS_WHITERECT,anchor.left+14,anchor.top+12,100,100,nullptr,nullptr,cls.hInstance,nullptr);
+        SetWindowPos(plate,panel.hwnd,0,0,0,0,SWP_NOACTIVATE|SWP_SHOWWINDOW|SWP_NOMOVE|SWP_NOSIZE);
+        arrange();
+        pump(850);
+        std::cout<<"clock="<<panel.w<<std::endl;
+        if(std::abs(panel.w-closedSpan(compactWidth,dpi/96,panelRawDpi))>2)return 101;
+        capture(panel.hwnd,L"clock");
+        DwmFlush();
+        POINT point{panel.viewport.left,panel.viewport.top};ClientToScreen(panel.hwnd,&point);
+        auto surface=GetDC(nullptr);
+        int middle=0,white=0,black=0;
+        int corner=std::min(95,int(std::lround(20*dpi/96)));
+        for(int y=0;y<corner;y++){
+            for(int x=0;x<corner;x++){
+                int level=GetRValue(GetPixel(surface,point.x+x,point.y+y));
+                if(level>235)++white;else if(level<40)++black;else ++middle;
+            }
+        }
+        ReleaseDC(nullptr,surface);DestroyWindow(plate);
+        std::cout<<"corner white="<<white<<" dark="<<black<<" blended="<<middle<<std::endl;
+        if(!white || !black || middle<corner/2)return 108;
+        {std::lock_guard lock(mutex);shared.media.playing=true;shared.media.title=L"Music";}
+        ++generation;pump(1200);
+        std::cout<<"music="<<panel.w<<std::endl;
+        if(std::abs(panel.w-musicWidth)>2)return 102;
+        capture(panel.hwnd,L"music");
+        {std::lock_guard lock(mutex);shared.media.playing=false;}
+        ++generation;pump(1200);
+        if(std::abs(panel.w-closedSpan(compactWidth,dpi/96,panelRawDpi))>2)return 103;
+        settings();pump(850);jumpTo(1);pump(80);
+        if(std::abs(panel.w-openWidth)>2)return 104;
+        SendMessageW(panel.hwnd,WM_MOUSEWHEEL,MAKEWPARAM(0,-120),0);
+        int changes=0;float last=0;
+        for(int i=0;i<60;i++){
+            pump(6);if(scroll<last || scroll>98.41f)return 105;
+            if(scroll!=last)++changes;last=scroll;
+        }
+        std::cout<<"settings="<<panel.w<<" steps="<<changes<<" final="<<scroll<<std::endl;
+        if(changes<6 || std::abs(scroll-98.4)>.1)return 106;
+        capture(panel.hwnd,L"settings");
+        picker(std::vector<Str>(17,L"Choice"),0,[](int){});
+        SendMessageW(panel.hwnd,WM_MOUSEWHEEL,MAKEWPARAM(0,-120),0);pump(420);
+        if(firstOption!=2 || optionMotion.position.x!=88)return 107;
+        panel.reset();DestroyWindow(panel.hwnd);return 0;
+    }
     if(argc>1&&std::string_view(argv[1])=="--motion"){
         // Одинаковая последовательность шагов до и после смены отрисовки.
         // Измеряем геометрию реального окна, не частоту физического дисплея.
@@ -181,7 +234,7 @@ int main(int argc,char** argv){
         selectPage(5);pump(550);capture(panel.hwnd,L"dashboard");
     }else{
         pump(3000);capture(panel.hwnd,L"compact");
-        if(abs(panel.w-(clock12?104:82))>2)return 58;
+        if(abs(panel.w-closedSpan(clock12?104:82,dpi/96,panelRawDpi))>2)return 58;
         if(!data.network.name.empty()){
             change(L"threshold",0);change(L"netBlock",1);pump(900);
             if(abs(panel.w-(clock12?215:193))>2)return 63;
@@ -302,7 +355,7 @@ int main(int argc,char** argv){
         click(172,272);if(!options.empty()||theme!=3)return 18;
         change(L"skin",6);
         SendMessageW(panel.hwnd,WM_MOUSEWHEEL,MAKEWPARAM(0,-120),0);pump(70);
-        if(scroll<80||abs(panel.w-422)>2)return 19;
+        if(scroll<45||scroll>99||abs(panel.w-422)>2)return 19;
         jumpTo(3);InvalidateRect(panel.hwnd,nullptr,FALSE);pump(110);
         click(206,211);if(feedback.preview!=6)return 20;
         feedback.show(1,65,false);pump(300);capture(panel.hwnd,L"volume");

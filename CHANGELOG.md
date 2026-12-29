@@ -1,5 +1,19 @@
 # Changes
 
+## 0.5.6 — local preview
+
+- Keep the extra centimetre for the clock alone. Restore the configured music width and the previous widths of other widgets.
+- Smooth wheel scrolling in settings and option lists. Use a Direct2D mask for the outer curve and include drawing time in frame scheduling.
+
+## 0.5.5 — local preview
+
+- Widen the closed horizontal island by approximately one centimetre using monitor density. Label the shared LG and Google TV scan command.
+
+## 0.5.4 — local preview
+
+- Start Google TV discovery in Display Control 1.1.1 from Display or Devices.
+- Wake the bridge on demand, coalesce queued slider changes and refresh reported values after commands. Keep selection by device ID.
+
 ## 0.5.3 — local preview
 
 - Keep the Win32 window and Direct2D render target at a fixed size during transitions. Animate the visible region with a stable center.

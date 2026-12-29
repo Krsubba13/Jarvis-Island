@@ -46,6 +46,35 @@ struct IslandLayout {
     float localX(float x)const{return (x-left)/zoom;}
     float localY(float y)const{return (y-top)/zoom;}
 };
+// Колесо и тачпад изменяют общую цель, без очереди отдельных анимаций.
+// Первый кадр после простоя ограничен периодом монитора. Тормозим до
+// границы без отскока, при смене направления сразу гасим старую скорость.
+struct ScrollMotion {
+    Spring position;
+    double goal{};
+    bool starting{};
+    void reset(double value){position={value};goal=value;starting=false;}
+    void shift(double distance,double limit){
+        if(!distance)return;
+        if(position.x==goal)starting=true;
+        if((goal-position.x)*distance<0)goal=position.x;
+        goal=std::clamp(goal+distance,0.,limit);
+    }
+    bool advance(double dt,int hz){
+        if(position.x==goal)return false;
+        position.approach(goal,starting?std::min(dt,1./std::max(hz,1)):dt,1.52);
+        starting=false;
+        if(std::abs(goal-position.x)<.06)reset(goal);
+        return true;
+    }
+};
+// Добавляем сантиметр только к часам, пока нет других виджетов.
+// Если драйвер не сообщает плотность матрицы, используем масштаб интерфейса.
+// У предельной ширины оставляем контент видимым в границах буфера окна.
+inline double closedSpan(double content,double factor,unsigned rawDpi){
+    const double pixels=(rawDpi>=30 && rawDpi<=1000 ? double(rawDpi) : 96.*factor)/2.54;
+    return std::min(602.,content+pixels/factor);
+}
 inline double islandSpan(double closed,double opened,double progress){
     return std::lerp(closed,opened,std::clamp(progress,0.,1.));
 }

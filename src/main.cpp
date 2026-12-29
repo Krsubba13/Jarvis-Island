@@ -98,7 +98,9 @@ inline void arrange(){
         SetWindowPos(panel.hwnd,HWND_TOPMOST,x,y,hostW,hostH,SWP_NOACTIVATE|SWP_NOREDRAW|SWP_NOCOPYBITS);
         lastBounds=host;
     }
-    int radius=std::min({width,height,int(2*shapeRadius(t)*factor)});
+    // Регион Win32 задаёт область ввода. Даём маске Direct2D запас
+    // на полупрозрачные пиксели дуги, иначе GDI срезает их ступеньками.
+    int radius=std::max(1,std::min({width,height,int(2*shapeRadius(t)*factor)})-4);
     static int lastRadius{};
     if(relocate||!EqualRect(&visible,&panel.viewport)||radius!=lastRadius){
         HRGN clip=CreateRoundRectRgn(left,top,left+width+1,top+height+1,radius,radius);
@@ -162,14 +164,25 @@ inline int tick(){
     static ULONGLONG sampledDisplay{};
     static int oldScale=-1,oldMonitor=-1;
     if(dirty){
-        bridge.enabled=(page==7||page==11)&&spring.x>.5&&!hidden;
         auto r=monitors[monitorIndex%monitors.size()];
         HMONITOR display=MonitorFromRect(&r,2);UINT dx=96,dy=96;
         if(ms-sampledDisplay>=1000||oldScale!=scale||oldMonitor!=monitorIndex){
         sampledDisplay=ms;oldScale=scale;oldMonitor=monitorIndex;
         GetDpiForMonitor(display,MDT_EFFECTIVE_DPI,&dx,&dy);
+        UINT rawX=0,rawY=0;
+        panelRawDpi=SUCCEEDED(GetDpiForMonitor(display,MDT_RAW_DPI,&rawX,&rawY))?rawX:0;
         dpi=std::min({dx*scale/100.f,(r.right-r.left-30)*96.f/602,(r.bottom-r.top-30)*96.f/650});
         MONITORINFOEXW info{};info.cbSize=sizeof(info);GetMonitorInfoW(display,&info);
+        // Если MDT_RAW_DPI недоступен, получаем ширину именно этого экрана
+        // в миллиметрах и пикселях. Коэффициент масштабирования Windows
+        // не влияет на физическую длину добавленных полей.
+        if(!panelRawDpi && info.szDevice[0]){
+            if(auto dc=CreateDCW(L"DISPLAY",info.szDevice,nullptr,nullptr)){
+                int mm=GetDeviceCaps(dc,HORZSIZE),pixels=GetDeviceCaps(dc,DESKTOPHORZRES);
+                DeleteDC(dc);
+                if(mm>0 && pixels>0)panelRawDpi=UINT(std::lround(25.4*pixels/mm));
+            }
+        }
         DEVMODEW dm{};dm.dmSize=sizeof(dm);
         if(EnumDisplaySettingsW(info.szDevice,ENUM_CURRENT_SETTINGS,&dm))refreshRate=std::clamp(int(dm.dmDisplayFrequency),60,360);
         }
@@ -178,7 +191,7 @@ inline int tick(){
     bool invisible=hidden||hideFull;
     if(areaCapture.window){visual=0;return 100;}
     if(occluded!=invisible){occluded=invisible;ShowWindow(panel.hwnd,invisible?SW_HIDE:SW_SHOWNOACTIVATE);dirty=true;}
-    if(invisible){hoverAnchor={};bridge.enabled=false;visual=0;return 160;}
+    if(invisible){hoverAnchor={};bridge.active(false);visual=0;return 160;}
     POINT cursor{};GetCursorPos(&cursor);
     bool over=hoverAnchor.update(!pass&&WindowFromPoint(cursor)==panel.hwnd,cursor,
         expanded&&!pass&&!foldUntilLeave&&!drag.moving);
@@ -195,7 +208,16 @@ inline int tick(){
     if(motionTest==MotionTest::Resting&&ms>=motionDue)motionTest=MotionTest::Opening;
     if(motionTest==MotionTest::Opening&&spring.x==1)motionTest=MotionTest::Idle;
     if(motionTest==MotionTest::Closing||motionTest==MotionTest::Resting)open=false;
-    if(open&&page==7)bridge.enabled=true;
+    // Обмен нужен лишь при видимой панели дисплея или секции устройств.
+    bool showDevices=false;
+    if(open && page==11 && options.empty()){
+        float top=106-scroll;
+        for(int id:sectionOrder){
+            if(id==10){showDevices=top<panel.h && top+sectionSize(id)>106;break;}
+            top+=sectionSize(id);
+        }
+    }
+    bridge.active(open && (page==7 || showDevices));
     auto oldX=spring.x;auto oldFade=fade.x;
     // Время ожидания в покое не должно превращаться в первый шаг
     // анимации на 50 мс. При смене цели начинаем с одного кадра.
@@ -208,7 +230,19 @@ inline int tick(){
     if(volumeBar.dragging&&(page!=5||!mediaEnabled||!data.media.connected||data.media.volume<0))ReleaseCapture();
     moving|=volumeBar.update(ms,dt,open&&spring.x>.94&&page==5&&mediaEnabled&&data.media.connected&&data.media.volume>=0,panel.mx,panel.my);
     moving|=feedback.update(ms,dt);
-    moving|=capsule.approach(ms<feedback.until?242:activity.total,dt,1.1);
+    // Ширина строки музыки уже рассчитана из musicWidth. Убираем поля
+    // часов синхронно с появлением первого блока, включая уведомления.
+    double widgetVisibility=0;
+    for(auto& block:activity.animation)widgetVisibility=std::max(widgetVisibility,block.x);
+    double compact=std::lerp(closedSpan(activity.total,dpi/96,panelRawDpi),
+                             double(activity.total),std::clamp(widgetVisibility,0.,1.));
+    moving|=capsule.approach(ms<feedback.until?242:compact,dt,1.1);
+    if(page==11 && !activeScrub){
+        if(options.empty()){
+            moving|=settingsMotion.advance(dt,refreshRate);
+            scroll=float(settingsMotion.position.x);
+        }else moving|=optionMotion.advance(dt,refreshRate);
+    }
     moving|=extent.approach(pageHeight(),dt,speed/100.);
     if(data.media.playing&&data.media.updated&&ms>data.media.updated){
         data.media.position+=(ms-data.media.updated)*data.media.rate/1000.;
@@ -258,9 +292,12 @@ LRESULT CALLBACK procedure(HWND w,UINT msg,WPARAM key,LPARAM param){
             InvalidateRect(w,nullptr,FALSE);return 0;
         }
         if(page==11){
-            if(!options.empty())firstOption=std::clamp(firstOption+(GET_WHEEL_DELTA_WPARAM(key)>0?-2:2),0,std::max(0,int(options.size())-9));
-            else scroll=std::clamp(scroll-GET_WHEEL_DELTA_WPARAM(key)*.82f,0.f,scrollLimit);
-            InvalidateRect(w,nullptr,FALSE);return 0;
+            const double delta=-GET_WHEEL_DELTA_WPARAM(key)/double(WHEEL_DELTA);
+            if(!options.empty()){
+                optionMotion.shift(delta*88.,44.*std::max(0,int(options.size())-9));
+                firstOption=int(std::lround(optionMotion.goal/44));
+            }else settingsMotion.shift(delta*98.4,scrollLimit);
+            return 0;
         }
         if(main && (page==0||page==5) && spring.x>.9 && mediaEnabled){
             transport(GET_WHEEL_DELTA_WPARAM(key)>0?6:5);return 0;
@@ -283,6 +320,12 @@ LRESULT CALLBACK procedure(HWND w,UINT msg,WPARAM key,LPARAM param){
         if(motionTest!=MotionTest::Idle&&msg==WM_LBUTTONDOWN){motionTest=MotionTest::Idle;return 0;}
         c.mx=contentLayout.localX((GET_X_LPARAM(param)-c.viewport.left)*factor);
         c.my=contentLayout.localY((GET_Y_LPARAM(param)-c.viewport.top)*factor);
+        if(main&&msg==WM_LBUTTONDOWN&&page==11){
+            // Останавливаем ленту под пальцем до выбора строки или ползунка.
+            settingsMotion.reset(scroll);
+            optionMotion.reset(optionMotion.position.x);
+            firstOption=int(std::lround(optionMotion.position.x/44));
+        }
         if(main&&msg==WM_LBUTTONDOWN&&spring.x>.94){
             for(auto it=c.hits.rbegin();it!=c.hits.rend();++it){
                 if(!inside(it->rect,c.mx,c.my))continue;
@@ -296,6 +339,10 @@ LRESULT CALLBACK procedure(HWND w,UINT msg,WPARAM key,LPARAM param){
                 finish(c.mx,c.my,true);
                 activeScrub={};previewKey.clear();ReleaseCapture();
             }else activeScrub(c.mx,c.my,false);
+            if(page==11){
+                settingsMotion.reset(scroll);
+                optionMotion.reset(firstOption*44.);
+            }
             InvalidateRect(w,nullptr,FALSE);return 0;
         }
         if(msg==WM_LBUTTONDOWN&&volumeBar.open&&page==5&&spring.x>.94&&volumeBar.onTrack(c.mx,c.my)){
@@ -398,7 +445,13 @@ int run(HINSTANCE instance,Str arguments){
             TranslateMessage(&message);DispatchMessageW(&message);
         }
         if(!running)break;
-        int delay=tick();LARGE_INTEGER due{};due.QuadPart=-10000LL*delay;
+        // Время рисования входит в бюджет кадра. Не добавляем после него
+        // ещё один полный период дисплея во время прокрутки.
+        auto start=std::chrono::steady_clock::now();
+        int delay=tick();
+        auto elapsed=std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now()-start);
+        auto remaining=std::max<long long>(1000,1000LL*delay-elapsed.count());
+        LARGE_INTEGER due{};due.QuadPart=-10LL*remaining;
         if(timer)SetWaitableTimer(timer,&due,0,nullptr,nullptr,FALSE);
         MsgWaitForMultipleObjectsEx(timer?1:0,&timer,delay+2,QS_ALLINPUT,MWMO_INPUTAVAILABLE);
     }
